@@ -47,6 +47,20 @@ def _storage_failed(exc: Exception) -> ApiError:
                     status.HTTP_503_SERVICE_UNAVAILABLE)
 
 
+def _invalidate_impacts(store: FactStore, contact: str) -> None:
+    """A changed fact makes this account's impact verdicts stale: drop them.
+
+    They are recomputed the next time they are viewed. (Their inputs hash
+    would catch the change anyway; this makes it immediate and explicit.)
+    """
+    try:
+        from backend.app.impact.repository import ImpactStore
+
+        ImpactStore(getattr(store, "_url", None)).invalidate_user(contact)
+    except Exception as exc:  # noqa: BLE001 - never block saving a fact
+        logger.warning("impact invalidation skipped (%s)", type(exc).__name__)
+
+
 def _payload(store: FactStore, contact: str) -> Dict[str, Any]:
     rows = store.list(contact)
 
@@ -97,6 +111,7 @@ def save_fact(body: FactIn, request: Request, store: FactStore = Depends(get_fac
         store.confirm(contact, body.key, value,
                       source="chat" if from_chat else "manual",
                       said=offered["said"] if from_chat else None)
+        _invalidate_impacts(store, contact)
         return _payload(store, contact)
     except Exception as exc:  # noqa: BLE001
         raise _storage_failed(exc) from exc
@@ -108,6 +123,7 @@ def delete_fact(key: str, request: Request, proposed_only: bool = False,
     contact = require_contact(request)
     try:
         store.delete(contact, key, "proposed" if proposed_only else None)
+        _invalidate_impacts(store, contact)
         return _payload(store, contact)
     except Exception as exc:  # noqa: BLE001
         raise _storage_failed(exc) from exc
@@ -118,6 +134,7 @@ def delete_all_facts(request: Request, store: FactStore = Depends(get_fact_store
     contact = require_contact(request)
     try:
         store.delete_all(contact)
+        _invalidate_impacts(store, contact)
         return _payload(store, contact)
     except Exception as exc:  # noqa: BLE001
         raise _storage_failed(exc) from exc

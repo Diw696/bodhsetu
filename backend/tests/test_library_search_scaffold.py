@@ -269,6 +269,15 @@ def test_the_api_exposes_exactly_the_documented_paths():
         "/api/watch/{document_id}/check",
         "/api/watch/runs/{run_id}",
         "/api/watch/alerts/{alert_id}/read",
+        # The agent layer, added by backend/app/agents/.
+        "/api/agent/ask",
+        "/api/agent/tools",
+        # Policy impact, added by backend/app/impact/.
+        "/api/impact",
+        "/api/impact/explain",
+        "/api/impact/dismiss",
+        "/api/impact/briefing",
+        "/api/impact/facts",
     }
 
 

@@ -427,6 +427,19 @@ class AskService:
             response.metadata.setdefault("corpus", self._snapshot.summary())
         return response
 
+    def retrieve(self, query: RAGQuery) -> List[Any]:
+        """Evidence only, no generation: the passages ``ask`` would use."""
+        self.ensure_ready()
+        if self._pipeline is None or not (self._snapshot and self._snapshot.size):
+            return []
+        return list(self._pipeline.retrieve(query).passages)
+
+    @property
+    def generator_available(self) -> bool:
+        """Whether a language model is configured for written answers."""
+        self.ensure_ready()
+        return getattr(self, "_provider", None) is not None
+
     def _empty_corpus_response(self, query: RAGQuery) -> RAGResponse:
         """There is nothing to answer from, and saying so is the answer."""
         return RAGResponse(

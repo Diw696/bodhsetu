@@ -41,7 +41,10 @@
         <p class="state inline" id="message" role="status" aria-live="polite"></p>
       </section>
       <section>
-        <h2 class="section">Schemes checked for you</h2>
+        <h2 class="section">Used to work out policy impact</h2>
+        <p class="meta">What the impact checks read about you, and where it came from. Change it on your profile or here; affected results are recomputed.</p>
+        <div id="impactFacts"><p class="meta">Loading…</p></div>
+        <h2 class="section" style="margin-top:24px">Schemes checked for you</h2>
         <div id="eligibility"></div>
       </section>
     </div>
@@ -171,12 +174,53 @@
       });
     }
 
+    /** Facts the impact engine used, where each came from, and what it still needs. */
+    function renderImpactFacts(data) {
+      const box = $('impactFacts');
+      clear(box);
+      const used = data.used || [];
+      if (!used.length) box.appendChild(el('p', 'meta', 'Nothing yet. Complete your profile (occupation and state).'));
+      used.forEach((u) => {
+        const row = el('div', 'fact');
+        const text = el('div');
+        text.appendChild(el('div', 'meta', u.label + ' · ' + (u.source === 'signup' ? 'from your profile' : 'confirmed by you')));
+        text.appendChild(el('div', 'v', u.display));
+        row.appendChild(text);
+        box.appendChild(row);
+      });
+      const missing = data.missing || [];
+      if (missing.length) {
+        box.appendChild(el('div', 'elig-label', 'Still unknown, and needed by a change in your policies:'));
+        missing.forEach((m) => {
+          if (m.kind === 'profile') {
+            const p = el('p', 'meta', m.label + ': ' + m.question);
+            box.appendChild(p);
+          } else {
+            box.appendChild(askForm(Object.assign({ fact_key: m.key }, m),
+              m.question + (m.changes > 1 ? ` (helps decide ${m.changes} changes)` : '')));
+          }
+        });
+      } else if (used.length) {
+        box.appendChild(el('p', 'meta', 'Nothing more is needed for the changes in your policies.'));
+      }
+    }
+
     async function load() {
       try {
         const [facts, eligibility] = await Promise.all([apiGet('/me/facts'), apiGet('/me/eligibility')]);
         $('content').hidden = false;
         renderFacts(facts);
         renderEligibility(eligibility);
+        apiGet('/impact/facts').then(renderImpactFacts).catch((err) => showError($('impactFacts'), err, 'the facts used for impact'));
+        // ?ask=nri_family (from a "needs to know" link) opens that question.
+        const ask = param('ask');
+        if (ask && available.some((a) => a.key === ask)) {
+          $('addKey').value = ask;
+          renderAdd();
+          $('addValue').scrollIntoView({ block: 'center' });
+          const input = $('addValue').querySelector('input, select');
+          if (input) input.focus();
+        }
       } catch (err) {
         if (err.status === 401) {
           $('content').hidden = true;

@@ -9,9 +9,11 @@ Provides:
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import secrets
-from typing import Any, Dict, List, Optional
+import time
+from typing import Any, Dict, List, Optional, Tuple
 
 from fastapi import APIRouter, HTTPException, Request, status
 from fastapi.responses import JSONResponse
@@ -24,6 +26,15 @@ from backend.app.api.passwords import (
     hash_password,
     needs_rehash,
     verify_password,
+)
+from backend.app.api.ratelimit import (
+    LOGIN_PER_ACCOUNT,
+    LOGIN_PER_ADDRESS,
+    LOGIN_PER_PAIR,
+    LOOKUP_PER_ADDRESS,
+    REGISTER_PER_ADDRESS,
+    SlidingWindow,
+    account_key,
 )
 from backend.app.db.engine import connection
 
@@ -72,7 +83,9 @@ CREATE TABLE IF NOT EXISTS user_documents (
 
 # In-memory fallback if database is unavailable
 _MEMORY_USERS: Dict[str, Dict[str, Any]] = {}
-_MEMORY_SESSIONS: Dict[str, str] = {}
+#: Only for sessions the database could not store: digest -> (contact, expiry).
+_MEMORY_SESSIONS: Dict[str, Tuple[str, float]] = {}
+_SESSION_SECONDS = 30 * 24 * 3600
 
 
 def _ensure_user_table() -> None:
@@ -95,63 +108,71 @@ def normalize_contact(contact: Optional[str]) -> Optional[str]:
     return cleaned
 
 
+def session_digest(token: str) -> str:
+    """What is stored for a session token: its fingerprint, never the token.
+
+    A copy of the sessions table then signs nobody in. A fast hash is right
+    here, unlike for passwords: the token is 256 random bits, so there is
+    nothing to guess.
+    """
+    return "s256:" + hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
 def create_session_token(contact: str) -> str:
     token = secrets.token_urlsafe(32)
-    _MEMORY_SESSIONS[token] = normalize_contact(contact) or contact
+    owner = normalize_contact(contact) or contact
     try:
         with connection() as conn:
             conn.execute(
-                text(
-                    "INSERT INTO app_sessions (token, contact) VALUES (:token, :contact) "
-                    "ON CONFLICT (token) DO UPDATE SET contact = EXCLUDED.contact, "
-                    "expires_at = NOW() + INTERVAL '30 days'"
-                ),
-                {"token": token, "contact": normalize_contact(contact)},
+                text("INSERT INTO app_sessions (token, contact) VALUES (:token, :contact)"),
+                {"token": session_digest(token), "contact": owner},
             )
             conn.commit()
-    except Exception:
-        pass
+    except Exception as exc:  # noqa: BLE001 - keep working without a database
+        LOGGER.warning("session kept in memory only: %s", type(exc).__name__)
+        _MEMORY_SESSIONS[session_digest(token)] = (owner, time.time() + _SESSION_SECONDS)
     return token
 
 
 def resolve_session_contact(token: Optional[str]) -> Optional[str]:
+    """The account behind a token. The database decides, so that expiry and
+    revocation take effect at once rather than at the next restart."""
+    token = (token or "").strip()
     if not token:
         return None
-    token = token.strip()
-    if not token:
+    digest = session_digest(token)
+    held = _MEMORY_SESSIONS.get(digest)
+    if held:
+        if held[1] > time.time():
+            return held[0]
+        _MEMORY_SESSIONS.pop(digest, None)
         return None
-    contact = _MEMORY_SESSIONS.get(token)
-    if contact:
-        return contact
     try:
         with connection() as conn:
             row = conn.execute(
                 text(
                     "SELECT contact FROM app_sessions WHERE token = :token AND expires_at > NOW() LIMIT 1"
                 ),
-                {"token": token},
+                {"token": digest},
             ).first()
-            if row:
-                return normalize_contact(row[0])
     except Exception:
         return None
-    return None
+    return normalize_contact(row[0]) if row else None
 
 
 def invalidate_session_token(token: Optional[str]) -> bool:
+    token = (token or "").strip()
     if not token:
         return False
-    key = token.strip()
-    if not key:
-        return False
-    _MEMORY_SESSIONS.pop(key, None)
+    digest = session_digest(token)
+    held = _MEMORY_SESSIONS.pop(digest, None)
     try:
         with connection() as conn:
-            conn.execute(text("DELETE FROM app_sessions WHERE token = :token"), {"token": key})
+            conn.execute(text("DELETE FROM app_sessions WHERE token = :token"), {"token": digest})
             conn.commit()
         return True
     except Exception:
-        return False
+        return held is not None
 
 
 def link_document_owner(contact: str, document_public_id: str, url: Optional[str] = None) -> bool:
@@ -304,7 +325,7 @@ def profile_for_contact(contact: str, url: Optional[str] = None) -> Dict[str, st
         with connection(url) as conn:
             row = conn.execute(
                 text(
-                    "SELECT state, age_group, primary_occupation FROM app_users "
+                    "SELECT state, age_group, primary_occupation, district, residence_area FROM app_users "
                     "WHERE LOWER(contact) = LOWER(:contact) LIMIT 1"
                 ),
                 {"contact": contact},
@@ -313,7 +334,7 @@ def profile_for_contact(contact: str, url: Optional[str] = None) -> Dict[str, st
         return {}
     if row is None:
         return {}
-    return {k: v for k, v in zip(("state", "age_group", "primary_occupation"), row) if v}
+    return {k: v for k, v in zip(("state", "age_group", "primary_occupation", "district", "residence_area"), row) if v}
 
 
 def get_first_name(request: Request) -> Optional[str]:
@@ -421,6 +442,33 @@ class LoginResponse(BaseModel):
 
 
 # --------------------------------------------------------------------------- #
+# Attempt limits
+# --------------------------------------------------------------------------- #
+
+def _limiter(request: Request) -> SlidingWindow:
+    """One per application, so separate apps (as in tests) do not share counts."""
+    limiter = getattr(request.app.state, "auth_limiter", None)
+    if limiter is None:
+        limiter = request.app.state.auth_limiter = SlidingWindow()
+    return limiter
+
+
+def _address(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
+
+
+def _too_many(wait_seconds: int) -> JSONResponse:
+    minutes = max(1, round(wait_seconds / 60))
+    return JSONResponse(
+        {"success": False,
+         "error": f"Too many attempts. Try again in about {minutes} "
+                  f"minute{'s' if minutes != 1 else ''}."},
+        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        headers={"Retry-After": str(wait_seconds)},
+    )
+
+
+# --------------------------------------------------------------------------- #
 # Routes
 # --------------------------------------------------------------------------- #
 
@@ -430,7 +478,11 @@ class LoginResponse(BaseModel):
     summary="Check if a user exists by email or mobile number",
     include_in_schema=False,
 )
-def check_user(req: CheckUserRequest) -> CheckUserResponse:
+def check_user(req: CheckUserRequest, request: Request) -> CheckUserResponse:
+    # This answers "is there an account?", so it must not be cheap to ask in bulk.
+    wait = _limiter(request).attempt([(LOOKUP_PER_ADDRESS, _address(request))])
+    if wait:
+        return _too_many(wait)
     variants = _normalize_contact(req.contact)
     _ensure_user_table()
 
@@ -460,7 +512,10 @@ def check_user(req: CheckUserRequest) -> CheckUserResponse:
     summary="Register a new user account",
     include_in_schema=False,
 )
-def register(req: RegisterRequest) -> RegisterResponse:
+def register(req: RegisterRequest, request: Request) -> RegisterResponse:
+    wait = _limiter(request).attempt([(REGISTER_PER_ADDRESS, _address(request))])
+    if wait:
+        return _too_many(wait)
     contact_norm = req.contact.strip().lower()
     variants = _normalize_contact(contact_norm)
     pwd_hash = hash_password(req.password)
@@ -549,7 +604,23 @@ def register(req: RegisterRequest) -> RegisterResponse:
     summary="Sign in with email/mobile and password",
     include_in_schema=False,
 )
-def login(req: LoginRequest) -> LoginResponse:
+def login(req: LoginRequest, request: Request) -> LoginResponse:
+    # Counted before the password is looked at, whether or not the account
+    # exists, so the limit tells a guesser nothing.
+    limiter, address = _limiter(request), _address(request)
+    account = account_key(req.contact)
+    pair = f"{account}|{address}"
+    wait = limiter.attempt(
+        [(LOGIN_PER_PAIR, pair), (LOGIN_PER_ACCOUNT, account), (LOGIN_PER_ADDRESS, address)]
+    )
+    if wait:
+        return _too_many(wait)
+
+    def signed_in() -> None:
+        limiter.clear(LOGIN_PER_PAIR, pair)
+        limiter.clear(LOGIN_PER_ACCOUNT, account)
+        limiter.forgive(LOGIN_PER_ADDRESS, address)
+
     contact_norm = req.contact.strip().lower()
     variants = _normalize_contact(contact_norm)
     _ensure_user_table()
@@ -571,6 +642,7 @@ def login(req: LoginRequest) -> LoginResponse:
                 stored_hash = row[1]
                 if verify_password(req.password, stored_hash):
                     _upgrade_stored_hash(conn, row[0], req.password, stored_hash)
+                    signed_in()
                     token = create_session_token(row[0])
                     return LoginResponse(
                         success=True,
@@ -596,6 +668,7 @@ def login(req: LoginRequest) -> LoginResponse:
         if v in _MEMORY_USERS:
             u = _MEMORY_USERS[v]
             if verify_password(req.password, u["password_hash"]):
+                signed_in()
                 token = create_session_token(u["contact"])
                 return LoginResponse(
                     success=True,

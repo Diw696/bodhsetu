@@ -71,7 +71,7 @@ their own steps. Say it that way.
 
 ## Verified
 
-- 1,792 tests pass, including account separation against real PostgreSQL.
+- 1,809 tests pass, including account separation against real PostgreSQL.
 - End to end on the test database with the real model: two accounts get
   different verdicts and cannot see each other's data; a new RBI issue raises
   exactly one alert; the same file again raises none.
@@ -100,9 +100,11 @@ the summary is labelled "only figures are checked, not the wording".
 - The change table inherits Compare's limits: no alignment accuracy figure, and
   tables are flattened (D-12).
 - Source checks only help where the official file changes at the same address.
-- Passwords use salted scrypt (fixed 2026-11-30, `backend/app/api/passwords.py`).
-  Still missing before any public deployment: a limit on sign-in attempts,
-  password reset, and hashed session tokens.
+- Passwords use salted scrypt, session tokens are stored as fingerprints, and
+  sign-in is rate limited (2026-11-30). Still missing before any public
+  deployment: password reset, contact verification, HTTPS. See the README.
+- **Demo:** five wrong passwords for one account from one machine block that
+  account there for 5 minutes. Restarting the server clears it.
 
 ## Demo script (about 4 minutes)
 

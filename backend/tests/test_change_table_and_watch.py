@@ -80,11 +80,77 @@ def test_new_and_removed_provisions():
     assert {r["category"] for r in result["rows"]} == {"New provision", "Removed provision"}
 
 
-def test_relevance_only_claims_what_the_text_mentions():
-    farmer = {"primary_occupation": "Farmer"}
+def test_relevance_never_turns_a_mention_into_a_verdict():
+    farmer = {"primary_occupation": "Farmer", "state": "Rajasthan"}
     row = table([modified(OLD, NEW)], profile=farmer)["rows"][0]
-    assert row["relevance"]["level"] == "mentions_you" and "Mentions" in row["relevance"]["reason"]
-    assert table([modified(OLD, NEW)])["rows"][0]["relevance"]["level"] == "unknown"
+    # Names farmers but no state: "may be relevant", never "directly relevant".
+    assert row["relevance"]["level"] == "possible" and "May be relevant" in row["relevance"]["reason"]
+    assert table([modified(OLD, NEW)])["rows"][0]["relevance"]["level"] == "cannot_determine"
+
+
+def test_relevance_uses_the_state_and_who_the_passage_addresses():
+    from backend.app.comparison.change_table import relevance
+
+    farmer = {"primary_occupation": "Farmer", "state": "Rajasthan"}
+    other_state = relevance("", "For identification of farmers in Nagaland the committee approved", farmer)
+    assert other_state["level"] == "not_specific" and "Nagaland" in other_state["reason"]
+    assert relevance("", "Farmers in Rajasthan will receive the amount.", farmer)["level"] == "direct"
+    conditional = relevance("", "Farmers in Rajasthan who are NRIs shall be excluded.", farmer)
+    assert conditional["level"] == "possible"
+    assert relevance("", "States/UTs shall upload the data on the portal.", farmer)["level"] == "indirect"
+    no_state = relevance("", "Farmers in Assam get an extension.", {"primary_occupation": "Farmer"})
+    assert no_state["level"] == "cannot_determine" and "state" in no_state["reason"]
+
+
+def test_minor_wording_is_set_apart_from_policy_changes():
+    from backend.app.comparison.change_table import classify_row
+
+    def row(category, before, after, topic="Section 9", **kw):
+        return {"category": category, "before": before, "after": after, "topic": topic, **kw}
+
+    assert classify_row(row("Wording", "(http://pmkisan.nic.in)", "(http://pmkisan.gov.in)"))["tier"] == "minor"
+    assert classify_row(row("Wording", "self declaration", "self-declaration"))["tier"] == "minor"
+    assert classify_row(row("Wording", "own", "owns"))["tier"] == "minor"
+    assert classify_row(row("Wording", "may", "shall not"))["tier"] == "needs_review"
+    assert classify_row(row("New provision", "no matching passage", "NRIs are excluded"))["tier"] == "important"
+    dated = classify_row(row("Dates", "31.3.2020", "31.3.2021", before_context="Assam and Meghalaya till 31.3.2020"))
+    assert dated["tier"] == "important" and dated["headline"] == "Date changed from 31.3.2020 to 31.3.2021"
+    assert dated["states"] == ["Assam", "Meghalaya"]
+    header = classify_row(row("Dates", "21.6.2019", "29.03.2020", topic="OPERATIONAL GUIDELINES"))
+    assert header["tier"] == "administrative"
+    assert classify_row(row("Who is responsible", "A", "B"))["tier"] == "administrative"
+    assert classify_row(row("Numbers", "2", "5", uncertain_match=True))["tier"] == "needs_review"
+
+
+def test_editorial_edits_are_minor_but_real_changes_are_not():
+    """Seen in the PM-KISAN 2019 -> 2020 pair: these were surfacing as 'may affect you'."""
+    from backend.app.comparison.change_table import _noise_only
+
+    editorial = [("its … units", "their … units,"), ("This", "The"),
+                 ("farmers … PFMS … farmers", "farmer’s … Public Financial Management System (PFMS) … farmers’"),
+                 ("State/UT … Government … beneficiary", "State … / UT Governments … beneficiaries"),
+                 ("(http://pmkisan.nic.in)", "(http://pmkisan.gov.in)"), ("own", "owns")]
+    real = [("may", "shall not"), ("Rs. 2 lakh", "Rs. 5 lakh"),
+            ("Ministry of Land Resources", "Ministry of Rural Development"),
+            ("Following Farmer Attributes need to be entered:", "not in this passage")]
+    assert all(_noise_only(a, b) for a, b in editorial)
+    assert not any(_noise_only(a, b) for a, b in real)
+
+
+def test_chronology_uses_printed_dates_and_never_upload_order():
+    from backend.app.comparison.chronology import chronology
+
+    pages = {"A": "OPERATIONAL GUIDELINES (REVISED AS ON 21.6.2019)",
+             "B": "OPERATIONAL GUIDELINES (REVISED AS ON 29.03.2020)"}
+    ok = chronology({"version_id": "A"}, {"version_id": "B"}, page_reader=pages.get)
+    assert ok["status"] == "confirmed_by_text" and "21.6.2019" in ok["message"]
+    swapped = chronology({"version_id": "B"}, {"version_id": "A"}, page_reader=pages.get)
+    assert swapped["status"] == "reversed"
+    unknown = chronology({"version_id": "X"}, {"version_id": "Y"}, page_reader=lambda v: "No dates here.")
+    assert unknown["status"] == "unknown" and "order selected" in unknown["message"]
+    clash = chronology({"version_id": "A", "publication_date": "2021-01-01"},
+                       {"version_id": "B", "publication_date": "2020-01-01"}, page_reader=pages.get)
+    assert clash["status"] == "conflict"
 
 
 def test_a_date_that_only_moved_is_not_reported_as_removed():
@@ -167,6 +233,23 @@ class ScriptedModel(BaseLLMProvider):
 
 
 ROWS = table([modified(OLD, NEW)])["rows"]
+
+
+def test_a_date_is_not_called_a_deadline_unless_the_table_says_so():
+    """Seen live: "the deadline moved" for a date the documents never called a deadline."""
+    model = ScriptedModel("- The deadline was extended from 30 days to 15 days.",
+                          "- The period changed from 30 days to 15 days.")
+    result = explain_changes(ROWS, model)
+    assert result["status"] == "verified" and result["attempts"] == 2
+    assert "deadline" in model.prompts[1] and "deadline" not in result["text"]
+
+
+def test_minor_wording_is_counted_not_explained():
+    rows = [dict(ROWS[0]), {**ROWS[0], "row_id": "m", "tier": "minor", "category": "Wording",
+                            "before": "self declaration", "after": "self-declaration"}]
+    model = ScriptedModel("- The limit rose from Rs. 2 lakh to Rs. 5 lakh.")
+    result = explain_changes(rows, model)
+    assert result["minor_count"] == 1 and "self-declaration" not in model.prompts[0]
 
 
 def test_a_faithful_summary_passes_first_time():
@@ -255,7 +338,7 @@ def test_a_new_issue_triggers_a_checked_alert_through_every_agent():
     assert by_contact["farmer@x.in"]["mentions_you"] > 0
     assert by_contact["student@x.in"]["mentions_you"] == 0
     assert by_contact["farmer@x.in"]["summary_status"] == "verified"
-    assert world.records[-1] == (7, "changed")
+    assert world.records[-1] == (len(AGENTS), "changed")
     assert len(world.records) > 7, "the trace is written while the run happens"
 
 
@@ -303,3 +386,28 @@ def test_a_failure_is_shown_without_internal_detail():
 def test_a_source_check_needs_an_official_address():
     outcome = run_watch(job(content=None), World().tools())
     assert outcome["status"] == "failed" and "official source" in outcome["result"]["error"]
+
+
+def test_with_the_impact_engine_followers_hear_why_and_holders_only_when_it_concerns_them():
+    """Policy Watch reassesses every account that can see the policy. A holder
+    who does not follow it is alerted only for an evidence-backed relationship."""
+    from types import SimpleNamespace
+
+    world = World(followers=["student@x.in"])
+    impact = SimpleNamespace(row_id="R1", headline="An amount changed", tier="important",
+                             affected_groups=[SimpleNamespace(label="Farmers", role="direct")])
+    verdicts = {"farmer@x.in": "POSSIBLE_IMPACT", "student@x.in": "NO_DEMONSTRATED_IMPACT",
+                "trader@x.in": "NO_DEMONSTRATED_IMPACT"}
+    tools = world.tools()
+    tools.impacts = lambda old, new: [impact]
+    tools.assess = lambda contact, old, new: [SimpleNamespace(row_id="R1", verdict=verdicts[contact],
+                                                               reason="It concerns farmers.")]
+    tools.owners = lambda document_id: ["farmer@x.in", "trader@x.in", "student@x.in"]
+    outcome = run_watch(job(), tools)
+    assert outcome["status"] == "changed"
+    told = {a[0]: a[4] for a in world.alerts}
+    assert set(told) == {"student@x.in", "farmer@x.in"}       # the trader is neither following nor concerned
+    assert told["farmer@x.in"]["impact"]["relevant"][0]["verdict"] == "POSSIBLE_IMPACT"
+    assert told["farmer@x.in"]["surfaced_because"].startswith("a change may concern")
+    assert told["student@x.in"]["mentions_you"] == 0 and told["student@x.in"]["surfaced_because"] == "you follow this policy"
+    assert "may concern you" in [a[3] for a in world.alerts if a[0] == "farmer@x.in"][0]

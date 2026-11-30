@@ -335,6 +335,24 @@ def _list_terms(terms: Sequence[str], limit: int = 4) -> str:
     return ", ".join(shown[:-1]) + " or " + shown[-1]
 
 
+@dataclass
+class RetrievalResult:
+    """What retrieval decided for one question, before any generation."""
+
+    profile: Dict[str, str]
+    resolved: str
+    followed_up: bool
+    normalized: Any
+    search_text: str
+    personalization_meta: Dict[str, Any]
+    conversation_meta: Dict[str, Any]
+    detailed: List[Any]
+    passages: List[RetrievedPassage]
+    fusion_detail: Dict[str, Any]
+    document_id: Optional[str]
+    version_id: Optional[str]
+
+
 class AskPipeline:
     """Retrieve, generate and verify. Owns no corpus and no connections."""
 
@@ -413,6 +431,35 @@ class AskPipeline:
                 status="question_too_long",
             )
 
+        found = self._retrieve(query, question)
+        profile = found.profile
+        resolved, followed_up, normalized = found.resolved, found.followed_up, found.normalized
+        search_text = found.search_text
+        personalization_meta = found.personalization_meta
+        conversation_meta = found.conversation_meta
+        detailed, passages, fusion_detail = found.detailed, found.passages, found.fusion_detail
+        document_id, version_id = found.document_id, found.version_id
+
+        # "Summarise this policy" is not a lookup: the top 5 keyword hits give a
+        # lopsided summary. Spread the evidence across the whole document.
+        summary_mode = bool(passages) and bool(_SUMMARY_RE.search(question))
+        return self._answer_from(
+            query, question, started, found, summary_mode,
+            profile, resolved, followed_up, normalized, search_text,
+            personalization_meta, conversation_meta, detailed, passages,
+            fusion_detail, document_id, version_id,
+        )
+
+    # ------------------------------------------------------------- retrieve
+
+    def retrieve(self, query: RAGQuery) -> "RetrievalResult":
+        """Retrieval only: follow-up, normalisation, hybrid search, access
+        filter and rerank -- exactly the evidence ``ask`` would use, with no
+        model call. The agent layer uses this to share evidence between agents.
+        """
+        return self._retrieve(query, query.question.strip())
+
+    def _retrieve(self, query: RAGQuery, question: str) -> "RetrievalResult":
         document_id = _single(query.document_ids)
         version_id = _single(query.version_ids)
 
@@ -481,10 +528,21 @@ class AskPipeline:
         fusion_detail = {
             passage.clause_id: detail for passage, detail in detailed
         }
+        return RetrievalResult(
+            profile=profile, resolved=resolved, followed_up=followed_up,
+            normalized=normalized, search_text=search_text,
+            personalization_meta=personalization_meta,
+            conversation_meta=conversation_meta, detailed=detailed,
+            passages=passages, fusion_detail=fusion_detail,
+            document_id=document_id, version_id=version_id,
+        )
 
-        # "Summarise this policy" is not a lookup: the top 5 keyword hits give a
-        # lopsided summary. Spread the evidence across the whole document.
-        summary_mode = bool(passages) and bool(_SUMMARY_RE.search(question))
+    def _answer_from(
+        self, query, question, started, found, summary_mode,
+        profile, resolved, followed_up, normalized, search_text,
+        personalization_meta, conversation_meta, detailed, passages,
+        fusion_detail, document_id, version_id,
+    ) -> RAGResponse:
         if summary_mode:
             overview = self._overview_passages(passages[0])
             if overview:

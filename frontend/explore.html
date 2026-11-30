@@ -228,15 +228,15 @@
         results.appendChild(noteNode(
           null,
           'You haven’t added any documents yet',
-          'Ask BodhSetu which government schemes suit you — each suggestion has an “Add to my documents” button. '
-          + 'Or upload a policy PDF you already have.'
+          'Add an official policy PDF. When a newer issue of it arrives, add that too and BodhSetu '
+          + 'will show exactly what changed and which changes concern you.'
         ));
         const row = el('div', 'row keep');
         row.style.gap = '10px';
-        const find = el('a', 'btn', 'Find schemes for me');
-        find.href = 'chat.html?q=' + encodeURIComponent('Which government schemes suit me?');
-        const link = el('a', 'btn ghost', 'Upload a PDF');
-        link.href = 'add-document.html';
+        const find = el('a', 'btn', 'Add a policy');
+        find.href = 'add-document.html';
+        const link = el('a', 'btn ghost', 'How Policy Watch works');
+        link.href = 'watch.html';
         row.appendChild(find);
         row.appendChild(link);
         results.appendChild(row);

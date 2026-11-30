@@ -330,15 +330,14 @@ function removeSaved(item) {
 
 /* ---------------------------------------------------------------------- shell */
 
+// Ordered by BodhSetu's purpose: what changed, and what it means for you.
 const NAV = [
-  { href: 'user_home.html', label: 'Home', key: 'home' },
-  { href: 'chat.html', label: 'Ask', key: 'ask' },
-  { href: 'explore.html', label: 'Explore Policies', key: 'explore' },
-  { href: 'updates.html', label: 'My Updates', key: 'updates' },
+  { href: 'user_home.html', label: 'Briefing', key: 'home' },
+  { href: 'updates.html', label: 'What changed', key: 'updates' },
   { href: 'watch.html', label: 'Policy Watch', key: 'watch' },
-  { href: 'persona.html', label: 'My Profile', key: 'persona' },
-  { href: 'saved.html', label: 'Saved', key: 'saved' },
-  { href: 'add-document.html', label: 'Add Document', key: 'add' },
+  { href: 'explore.html', label: 'Library', key: 'explore' },
+  { href: 'chat.html', label: 'Ask', key: 'ask' },
+  { href: 'persona.html', label: 'My profile', key: 'persona' },
 ];
 
 /**
@@ -350,6 +349,13 @@ const NAV = [
  */
 function mountHeader(activeKey) {
   const header = el('header', 'site');
+
+  const brand = el('a', 'brand');
+  brand.href = 'user_home.html';
+  brand.setAttribute('aria-label', 'BodhSetu briefing');
+  brand.appendChild(el('span', 'brand-mark', 'ब'));
+  brand.appendChild(el('span', 'brand-name', 'BodhSetu'));
+  header.appendChild(brand);
 
   const nav = el('nav');
   nav.setAttribute('aria-label', 'Main navigation');
@@ -408,7 +414,7 @@ function mountHeader(activeKey) {
 
     const profile = el('button', 'account-item', 'Profile / account');
     profile.type = 'button';
-    profile.addEventListener('click', () => { window.location.href = 'user_home.html'; });
+    profile.addEventListener('click', () => { window.location.href = 'persona.html'; });
     menu.appendChild(profile);
 
     const about = el('div', 'account-item account-detail', user.about || user.residence_area || 'About information not added yet');
@@ -456,6 +462,9 @@ function mountHeader(activeKey) {
     accountWrap.appendChild(account);
   }
 
+  const add = el('a', 'header-cta' + (activeKey === 'add' ? ' active' : ''), '+ Add a policy');
+  add.href = 'add-document.html';
+  right.appendChild(add);
   right.appendChild(select);
   right.appendChild(accountWrap);
   header.appendChild(nav);

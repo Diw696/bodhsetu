@@ -34,6 +34,8 @@ from backend.app.comparison.api import compare_router
 from backend.app.library_search.api import library_router, search_router
 from backend.app.persona.api import persona_router
 from backend.app.watch.api import watch_router
+from backend.app.agents.api import agent_router
+from backend.app.impact.api import impact_router
 from backend.app.watch.service import start_scheduler
 
 __all__ = ["create_app", "app", "API_PREFIX"]
@@ -163,6 +165,10 @@ def create_app(settings: Settings | None = None, *, warm_up: bool = False) -> Fa
     application.include_router(persona_router, prefix=API_PREFIX)
     # Policy Watch: the agent workflow, its trace and in-app alerts.
     application.include_router(watch_router, prefix=API_PREFIX)
+    # The agent layer: intent detection, a plan, specialist agents, verification.
+    application.include_router(agent_router, prefix=API_PREFIX)
+    # Policy impact: what each change means for the signed-in person.
+    application.include_router(impact_router, prefix=API_PREFIX)
 
     # A browser frontend on a different port cannot read this API without
     # CORS, and the search UI is exactly that. Origins come from the

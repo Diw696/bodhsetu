@@ -70,6 +70,11 @@ FACTS: Dict[str, FactSpec] = {
                  "Does anyone in your family get a pension? How much per month? (0 if none)"),
         _yes_no("registered_professional", "Practising registered professional",
                 "Is anyone in your family a practising doctor, engineer, lawyer, CA or architect?"),
+        # Asked only when a policy change depends on them (backend/app/impact/).
+        _yes_no("nri_family", "A family member is a Non-Resident Indian (NRI)",
+                "Is anyone in your family a Non-Resident Indian (NRI) for income-tax purposes?"),
+        _yes_no("msme_registered", "Enterprise registered as an MSME (Udyam)",
+                "Is your business registered as an MSME (Udyam registration)?"),
     )
 }
 
@@ -96,7 +101,7 @@ def _rupees(number: str, unit: Optional[str]) -> int:
 _AMOUNT = r"(?:rs\.?\s*|₹\s*|inr\s*)?(?P<n>\d[\d,]*(?:\.\d+)?)\s*(?P<u>lakhs?|lacs?|crores?|thousand|hazar|hazaar|k\b)?"
 # The speaker's own household: a possessive, or the clause opening with it.
 # One parent's pay ("my father earns") is deliberately not family income.
-_FAMILY = r"(?:(?:my|our)\s+(?:family|parents?|household)(?:'s)?|meri\s+family|mere\s+parents|^(?:family|parents))"
+_FAMILY = r"(?:(?:my|our)\s+(?:family|parents?|household)(?:'s)?|meri\s+family(?:\s+ki)?|mere\s+parents(?:\s+ki)?|hamari\s+family(?:\s+ki)?|^(?:family|parents))"
 _RELATIVE = r"(?:my\s+(?:father|mother|parent|husband|wife|brother|sister)|someone in my family|a family member)"
 
 Reader = Callable[["re.Match[str]"], Optional[str]]
@@ -129,6 +134,7 @@ _PATTERNS: Tuple[Tuple[str, str, Reader], ...] = (
      _money),
     ("monthly_pension",
      rf"\b(?:{_RELATIVE}|i)\s+(?:gets?|receives?|has|have)\s+(?:a\s+)?(?:monthly\s+)?pension\s+of\s+{_AMOUNT}", _money),
+    ("age", r"\b(?:i am|i'm|im)\s+(?:an?\s+)?(?P<n>\d{1,2})[- ]?(?:years?|yrs?|saal)[- ]?old\b", _number),
     ("age", r"\b(?:i am|i'm|im|my age is|meri (?:umar|umr|age))\s+(?P<n>\d{1,2})(?:\s*(?:years?(?:\s*old)?|yrs?|saal))?(?!\s*(?:%|percent|th\b|st\b|nd\b|rd\b|lakh|marks))\b", _number),
     ("class12_percentile", r"\b(?:i am|i'm|i was|i got|i scored|my (?:class 12 |12th )?percentile (?:is|was))\s+(?:in the\s+)?(?P<n>\d{1,2}(?:\.\d+)?)(?:th|st|nd|rd)?\s*percentile", _number),
     ("class12_percentile", r"\bmy (?:class 12|12th|class xii) percentile (?:is|was)\s+(?P<n>\d{1,2}(?:\.\d+)?)", _number),
@@ -152,7 +158,9 @@ _PATTERNS: Tuple[Tuple[str, str, Reader], ...] = (
     ("owns_farmland", r"\b(?:i|we|my family) (?:do not|don't|dont|does not|doesn't) (?:own|have) (?:any )?(?:farm ?land|agricultural land|cultivable land|land)", _const("no")),
     ("owns_farmland", r"\b(?:i|we|my family) (?:own|owns|have|has) (?:\d+(?:\.\d+)?\s*(?:acres?|hectares?|bigha)\s*(?:of\s*)?)?(?:farm ?land|agricultural land|cultivable land|(?<=acre of )land|(?<=acres of )land)", _const("yes")),
     ("pays_income_tax", r"\b(?:i|we|my (?:family|father|mother|parents?)) (?:do not|don't|dont|does not|doesn't|did not|didn't) pay (?:any )?income tax", _const("no")),
-    ("pays_income_tax", r"\b(?:i|we|my (?:family|father|mother|parents?)) (?:pays?|paid) income tax", _const("yes")),
+    # "nobody in my family pays income tax" must not be read as "my family pays".
+    ("pays_income_tax", r"\b(?:no ?one|nobody|none of us|no member) (?:in|of) (?:my|our) (?:family|household) (?:pays?|paid|has paid|files?) (?:any )?income tax", _const("no")),
+    ("pays_income_tax", r"(?<!in )(?<!of )\b(?:i|we|my (?:family|father|mother|parents?)) (?:pays?|paid) income tax", _const("yes")),
     ("registered_professional", r"\b(?:i am|i'm|my (?:father|mother|husband|wife) is) (?:a )?(?:practi[sc]ing )(?:doctor|engineer|lawyer|chartered accountant|ca\b|architect)", _const("yes")),
     ("premier_institute", r"\bi (?:graduated|passed out|did my (?:degree|b\.?tech|graduation)) from (?:an? )?(?:iit|iim|nlu|iiser|nid|iiit)\b", _const("yes")),
 )

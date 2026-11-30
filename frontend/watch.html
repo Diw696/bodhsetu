@@ -208,7 +208,16 @@
     function alertCard(alert) {
       const card = el('article', 'alert' + (alert.read_at ? '' : ' unread'));
       card.appendChild(el('h3', null, alert.headline));
-      card.appendChild(el('p', 'meta', `${fmtDate(alert.created_at)} · ${plural(alert.body.mentions_you || 0, 'change')} mention your kind of reader`));
+      card.appendChild(el('p', 'meta', `${fmtDate(alert.created_at)} · ${plural(alert.body.mentions_you || 0, 'change')} may concern you`
+        + (alert.body.surfaced_because ? ` · shown because ${alert.body.surfaced_because}` : '')));
+      // Why each change may concern this reader: the deterministic verdict and its reason.
+      const relevant = ((alert.body.impact || {}).relevant || []).slice(0, 3);
+      if (relevant.length) {
+        const ul = el('ul', 'meta');
+        relevant.forEach((r) => ul.appendChild(el('li', null,
+          (r.verdict === 'DIRECT_IMPACT' ? 'Applies to you: ' : 'Check applicability: ') + r.headline + ' — ' + r.reason)));
+        card.appendChild(ul);
+      }
       const open = el('button', 'ghost', 'See what changed');
       open.type = 'button';
       const details = el('div');

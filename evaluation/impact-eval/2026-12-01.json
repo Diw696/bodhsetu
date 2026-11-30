@@ -1,0 +1,854 @@
+{
+  "report": {
+    "date": "2026-12-01",
+    "labels": "data\\annotations\\impact-eval\\labels.jsonl",
+    "labelled_changes": 18,
+    "labelled_by": "the builder of the system (not independent); see data/annotations/impact-eval/README.md",
+    "found_by_phrase": {
+      "n": 18,
+      "hits": 18,
+      "rate": 1.0
+    },
+    "change_type": {
+      "n": 18,
+      "hits": 14,
+      "rate": 0.778
+    },
+    "direction": {
+      "n": 18,
+      "hits": 17,
+      "rate": 0.944
+    },
+    "groups": {
+      "precision": 0.308,
+      "recall": 0.8,
+      "tp": 4,
+      "fp": 9,
+      "fn": 1
+    },
+    "verdict_by_persona": {
+      "rohit": {
+        "n": 18,
+        "hits": 16,
+        "rate": 0.889
+      },
+      "rohit_no_nri_owns_land": {
+        "n": 18,
+        "hits": 16,
+        "rate": 0.889
+      },
+      "student_pb": {
+        "n": 18,
+        "hits": 16,
+        "rate": 0.889
+      },
+      "msme_mh": {
+        "n": 18,
+        "hits": 16,
+        "rate": 0.889
+      }
+    },
+    "verdict_overall": {
+      "n": 72,
+      "hits": 64,
+      "rate": 0.889
+    },
+    "missing_info_reported": {
+      "n": 2,
+      "hits": 2,
+      "rate": 1.0
+    },
+    "citation_validity": {
+      "n": 65,
+      "hits": 65,
+      "rate": 1.0
+    },
+    "explanations": {
+      "pmkisan": {
+        "status": "verified",
+        "ms": 1258,
+        "overclaims_in_shown_text": [],
+        "unknown_markers_in_shown_text": [],
+        "rejected_drafts": [],
+        "usage": {
+          "llm_calls": 1,
+          "prompt_tokens": 851,
+          "completion_tokens": 275
+        },
+        "words": 170
+      },
+      "rbi_minority": {
+        "status": "verified",
+        "ms": 959,
+        "overclaims_in_shown_text": [],
+        "unknown_markers_in_shown_text": [],
+        "rejected_drafts": [],
+        "usage": {
+          "llm_calls": 1,
+          "prompt_tokens": 544,
+          "completion_tokens": 216
+        },
+        "words": 90
+      }
+    },
+    "unsupported_claims_shown": 0,
+    "extraction_ms": {
+      "pmkisan": 3220,
+      "rbi_minority": 1456
+    },
+    "model_usage_extraction": {
+      "llm_calls": 4,
+      "prompt_tokens": 1788,
+      "completion_tokens": 385
+    },
+    "changes_extracted": {
+      "pmkisan": 28,
+      "rbi_minority": 5
+    }
+  },
+  "rows": [
+    {
+      "id": "pk-01",
+      "found": true,
+      "type": {
+        "expected": "EXCLUSION",
+        "got": "EXCLUSION"
+      },
+      "direction": {
+        "expected": "INTRODUCED",
+        "got": "INTRODUCED"
+      },
+      "groups": {
+        "expected": [
+          "farmer_household",
+          "nri"
+        ],
+        "got": [
+          "beneficiary",
+          "farmer",
+          "farmer_household",
+          "nri"
+        ]
+      },
+      "verdicts": {
+        "rohit": {
+          "expected": "POSSIBLE_IMPACT",
+          "got": "POSSIBLE_IMPACT",
+          "reason": "This exclusion concerns farmer families, farmers and applies only where: families with a non-resident indian (nri) member. Your profile does not say whether that is true for you."
+        },
+        "rohit_no_nri_owns_land": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This exclusion covers: families with a non-resident indian (nri) member. Your details say that does not apply. The reviewed policy text does not show this provision applying to your current profile."
+        },
+        "student_pb": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This provision concerns farmer families, farmers; your profile says Student. The reviewed policy text does not show this provision applying to your current profile."
+        },
+        "msme_mh": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This provision concerns farmer families, farmers; your profile says Self-employed / Business owner. The reviewed policy text does not show this provision applying to your current profile."
+        }
+      }
+    },
+    {
+      "id": "pk-02",
+      "found": true,
+      "type": {
+        "expected": "PROCEDURAL",
+        "got": "PROCEDURAL"
+      },
+      "direction": {
+        "expected": "INTRODUCED",
+        "got": "INTRODUCED"
+      },
+      "groups": {
+        "expected": [
+          "beneficiary"
+        ],
+        "got": []
+      },
+      "verdicts": {
+        "rohit": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This part names Nagaland; your profile says Rajasthan. The reviewed policy text does not show this provision applying to your current profile."
+        },
+        "rohit_no_nri_owns_land": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This part names Nagaland; your profile says Rajasthan. The reviewed policy text does not show this provision applying to your current profile."
+        },
+        "student_pb": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This part names Nagaland; your profile says Punjab. The reviewed policy text does not show this provision applying to your current profile."
+        },
+        "msme_mh": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This part names Nagaland; your profile says Maharashtra. The reviewed policy text does not show this provision applying to your current profile."
+        }
+      }
+    },
+    {
+      "id": "pk-03",
+      "found": true,
+      "type": {
+        "expected": "PROCEDURAL",
+        "got": "PROCEDURAL"
+      },
+      "direction": {
+        "expected": "INTRODUCED",
+        "got": "INTRODUCED"
+      },
+      "groups": {
+        "expected": [
+          "beneficiary"
+        ],
+        "got": [
+          "beneficiary"
+        ]
+      },
+      "verdicts": {
+        "rohit": {
+          "expected": "POSSIBLE_IMPACT",
+          "got": "POSSIBLE_IMPACT",
+          "reason": "The passage around this change names Assam, Meghalaya, Jammu and Kashmir, not Rajasthan; the text does not make clear whether this part is limited to them."
+        },
+        "rohit_no_nri_owns_land": {
+          "expected": "POSSIBLE_IMPACT",
+          "got": "POSSIBLE_IMPACT",
+          "reason": "The passage around this change names Assam, Meghalaya, Jammu and Kashmir, not Rajasthan; the text does not make clear whether this part is limited to them."
+        },
+        "student_pb": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This provision concerns farmer families, farmers; your profile says Student. The reviewed policy text does not show this provision applying to your current profile."
+        },
+        "msme_mh": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This provision concerns farmer families, farmers; your profile says Self-employed / Business owner. The reviewed policy text does not show this provision applying to your current profile."
+        }
+      }
+    },
+    {
+      "id": "pk-04",
+      "found": true,
+      "type": {
+        "expected": "OBLIGATION",
+        "got": "ELIGIBILITY"
+      },
+      "direction": {
+        "expected": "REMOVED",
+        "got": "REMOVED"
+      },
+      "groups": {
+        "expected": [],
+        "got": []
+      },
+      "verdicts": {
+        "rohit": {
+          "expected": "POSSIBLE_IMPACT",
+          "got": "POSSIBLE_IMPACT",
+          "reason": "This changes what state governments and uts must do in running a scheme for farmer families, farmers. It can reach you only through them; it does not set a rule for you directly."
+        },
+        "rohit_no_nri_owns_land": {
+          "expected": "POSSIBLE_IMPACT",
+          "got": "POSSIBLE_IMPACT",
+          "reason": "This changes what state governments and uts must do in running a scheme for farmer families, farmers. It can reach you only through them; it does not set a rule for you directly."
+        },
+        "student_pb": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This changes what state governments and uts do, for people outside your profile's group. The reviewed policy text does not show this provision applying to your current profile."
+        },
+        "msme_mh": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This changes what state governments and uts do, for people outside your profile's group. The reviewed policy text does not show this provision applying to your current profile."
+        }
+      }
+    },
+    {
+      "id": "pk-05",
+      "found": true,
+      "type": {
+        "expected": "DEADLINE",
+        "got": "DEADLINE"
+      },
+      "direction": {
+        "expected": "EXTENDED",
+        "got": "EXTENDED"
+      },
+      "groups": {
+        "expected": [],
+        "got": [
+          "beneficiary",
+          "farmer",
+          "farmer_household"
+        ]
+      },
+      "verdicts": {
+        "rohit": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This part names Assam, Meghalaya; your profile says Rajasthan. The reviewed policy text does not show this provision applying to your current profile."
+        },
+        "rohit_no_nri_owns_land": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This part names Assam, Meghalaya; your profile says Rajasthan. The reviewed policy text does not show this provision applying to your current profile."
+        },
+        "student_pb": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This part names Assam, Meghalaya; your profile says Punjab. The reviewed policy text does not show this provision applying to your current profile."
+        },
+        "msme_mh": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This part names Assam, Meghalaya; your profile says Maharashtra. The reviewed policy text does not show this provision applying to your current profile."
+        }
+      }
+    },
+    {
+      "id": "pk-06",
+      "found": true,
+      "type": {
+        "expected": "DEADLINE",
+        "got": "DEADLINE"
+      },
+      "direction": {
+        "expected": "EXTENDED",
+        "got": "EXTENDED"
+      },
+      "groups": {
+        "expected": [],
+        "got": [
+          "beneficiary",
+          "farmer"
+        ]
+      },
+      "verdicts": {
+        "rohit": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This part names Assam, Meghalaya, Jammu and Kashmir; your profile says Rajasthan. The reviewed policy text does not show this provision applying to your current profile."
+        },
+        "rohit_no_nri_owns_land": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This part names Assam, Meghalaya, Jammu and Kashmir; your profile says Rajasthan. The reviewed policy text does not show this provision applying to your current profile."
+        },
+        "student_pb": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This part names Assam, Meghalaya, Jammu and Kashmir; your profile says Punjab. The reviewed policy text does not show this provision applying to your current profile."
+        },
+        "msme_mh": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This part names Assam, Meghalaya, Jammu and Kashmir; your profile says Maharashtra. The reviewed policy text does not show this provision applying to your current profile."
+        }
+      }
+    },
+    {
+      "id": "pk-07",
+      "found": true,
+      "type": {
+        "expected": "ELIGIBILITY",
+        "got": "FINANCIAL"
+      },
+      "direction": {
+        "expected": "EXPANDED",
+        "got": "EXPANDED"
+      },
+      "groups": {
+        "expected": [
+          "farmer"
+        ],
+        "got": [
+          "farmer"
+        ]
+      },
+      "verdicts": {
+        "rohit": {
+          "expected": "POSSIBLE_IMPACT",
+          "got": "POSSIBLE_IMPACT",
+          "reason": "This change concerns farmers, but it depends on whether the family owns cultivable land in the land records, which your profile does not say yet."
+        },
+        "rohit_no_nri_owns_land": {
+          "expected": "POSSIBLE_IMPACT",
+          "got": "POSSIBLE_IMPACT",
+          "reason": "The wording about farmers changed, but whether its meaning changed needs a closer look, so it is not treated as a confirmed effect."
+        },
+        "student_pb": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This provision concerns farmers; your profile says Student. The reviewed policy text does not show this provision applying to your current profile."
+        },
+        "msme_mh": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This provision concerns farmers; your profile says Self-employed / Business owner. The reviewed policy text does not show this provision applying to your current profile."
+        }
+      }
+    },
+    {
+      "id": "pk-08",
+      "found": true,
+      "type": {
+        "expected": "INFORMATIONAL",
+        "got": "INFORMATIONAL"
+      },
+      "direction": {
+        "expected": "CLARIFIED",
+        "got": "CLARIFIED"
+      },
+      "groups": {
+        "expected": [],
+        "got": []
+      },
+      "verdicts": {
+        "rohit": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This is a wording, reference or revision-date update. The reviewed policy text does not show this provision applying to your current profile."
+        },
+        "rohit_no_nri_owns_land": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This is a wording, reference or revision-date update. The reviewed policy text does not show this provision applying to your current profile."
+        },
+        "student_pb": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This is a wording, reference or revision-date update. The reviewed policy text does not show this provision applying to your current profile."
+        },
+        "msme_mh": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This is a wording, reference or revision-date update. The reviewed policy text does not show this provision applying to your current profile."
+        }
+      }
+    },
+    {
+      "id": "pk-09",
+      "found": true,
+      "type": {
+        "expected": "INFORMATIONAL",
+        "got": "INFORMATIONAL"
+      },
+      "direction": {
+        "expected": "CLARIFIED",
+        "got": "CLARIFIED"
+      },
+      "groups": {
+        "expected": [],
+        "got": []
+      },
+      "verdicts": {
+        "rohit": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This is a wording, reference or revision-date update. The reviewed policy text does not show this provision applying to your current profile."
+        },
+        "rohit_no_nri_owns_land": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This is a wording, reference or revision-date update. The reviewed policy text does not show this provision applying to your current profile."
+        },
+        "student_pb": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This is a wording, reference or revision-date update. The reviewed policy text does not show this provision applying to your current profile."
+        },
+        "msme_mh": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This is a wording, reference or revision-date update. The reviewed policy text does not show this provision applying to your current profile."
+        }
+      }
+    },
+    {
+      "id": "pk-10",
+      "found": true,
+      "type": {
+        "expected": "INFORMATIONAL",
+        "got": "INFORMATIONAL"
+      },
+      "direction": {
+        "expected": "CLARIFIED",
+        "got": "CLARIFIED"
+      },
+      "groups": {
+        "expected": [],
+        "got": []
+      },
+      "verdicts": {
+        "rohit": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This is a wording, reference or revision-date update. The reviewed policy text does not show this provision applying to your current profile."
+        },
+        "rohit_no_nri_owns_land": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This is a wording, reference or revision-date update. The reviewed policy text does not show this provision applying to your current profile."
+        },
+        "student_pb": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This is a wording, reference or revision-date update. The reviewed policy text does not show this provision applying to your current profile."
+        },
+        "msme_mh": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This is a wording, reference or revision-date update. The reviewed policy text does not show this provision applying to your current profile."
+        }
+      }
+    },
+    {
+      "id": "pk-11",
+      "found": true,
+      "type": {
+        "expected": "ADMINISTRATIVE",
+        "got": "ADMINISTRATIVE"
+      },
+      "direction": {
+        "expected": "CLARIFIED",
+        "got": "UNCERTAIN"
+      },
+      "groups": {
+        "expected": [],
+        "got": [
+          "farmer"
+        ]
+      },
+      "verdicts": {
+        "rohit": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "INSUFFICIENT_EVIDENCE",
+          "reason": "The two versions' passages may not be the same provision, so this change is not confirmed."
+        },
+        "rohit_no_nri_owns_land": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "INSUFFICIENT_EVIDENCE",
+          "reason": "The two versions' passages may not be the same provision, so this change is not confirmed."
+        },
+        "student_pb": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "INSUFFICIENT_EVIDENCE",
+          "reason": "The two versions' passages may not be the same provision, so this change is not confirmed."
+        },
+        "msme_mh": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "INSUFFICIENT_EVIDENCE",
+          "reason": "The two versions' passages may not be the same provision, so this change is not confirmed."
+        }
+      }
+    },
+    {
+      "id": "pk-12",
+      "found": true,
+      "type": {
+        "expected": "INFORMATIONAL",
+        "got": "INFORMATIONAL"
+      },
+      "direction": {
+        "expected": "CLARIFIED",
+        "got": "CLARIFIED"
+      },
+      "groups": {
+        "expected": [],
+        "got": []
+      },
+      "verdicts": {
+        "rohit": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This is a wording, reference or revision-date update. The reviewed policy text does not show this provision applying to your current profile."
+        },
+        "rohit_no_nri_owns_land": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This is a wording, reference or revision-date update. The reviewed policy text does not show this provision applying to your current profile."
+        },
+        "student_pb": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This is a wording, reference or revision-date update. The reviewed policy text does not show this provision applying to your current profile."
+        },
+        "msme_mh": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This is a wording, reference or revision-date update. The reviewed policy text does not show this provision applying to your current profile."
+        }
+      }
+    },
+    {
+      "id": "pk-13",
+      "found": true,
+      "type": {
+        "expected": "ADMINISTRATIVE",
+        "got": "ADMINISTRATIVE"
+      },
+      "direction": {
+        "expected": "TRANSFERRED",
+        "got": "TRANSFERRED"
+      },
+      "groups": {
+        "expected": [],
+        "got": [
+          "farmer"
+        ]
+      },
+      "verdicts": {
+        "rohit": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This changes which office handles the scheme, not what anyone receives or must do. The reviewed policy text does not show this provision applying to your current profile."
+        },
+        "rohit_no_nri_owns_land": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This changes which office handles the scheme, not what anyone receives or must do. The reviewed policy text does not show this provision applying to your current profile."
+        },
+        "student_pb": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This changes which office handles the scheme, not what anyone receives or must do. The reviewed policy text does not show this provision applying to your current profile."
+        },
+        "msme_mh": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This changes which office handles the scheme, not what anyone receives or must do. The reviewed policy text does not show this provision applying to your current profile."
+        }
+      }
+    },
+    {
+      "id": "rb-01",
+      "found": true,
+      "type": {
+        "expected": "INFORMATIONAL",
+        "got": "BENEFIT"
+      },
+      "direction": {
+        "expected": "INTRODUCED",
+        "got": "INTRODUCED"
+      },
+      "groups": {
+        "expected": [],
+        "got": []
+      },
+      "verdicts": {
+        "rohit": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This provision concerns minority communities; your profile says Farmer. The reviewed policy text does not show this provision applying to your current profile."
+        },
+        "rohit_no_nri_owns_land": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This provision concerns minority communities; your profile says Farmer. The reviewed policy text does not show this provision applying to your current profile."
+        },
+        "student_pb": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This provision concerns minority communities; your profile says Student. The reviewed policy text does not show this provision applying to your current profile."
+        },
+        "msme_mh": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This provision concerns minority communities; your profile says Self-employed / Business owner. The reviewed policy text does not show this provision applying to your current profile."
+        }
+      }
+    },
+    {
+      "id": "rb-02",
+      "found": true,
+      "type": {
+        "expected": "INFORMATIONAL",
+        "got": "FINANCIAL"
+      },
+      "direction": {
+        "expected": "UNCERTAIN",
+        "got": "UNCERTAIN"
+      },
+      "groups": {
+        "expected": [],
+        "got": []
+      },
+      "verdicts": {
+        "rohit": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "INSUFFICIENT_EVIDENCE",
+          "reason": "The two versions' passages may not be the same provision, so this change is not confirmed."
+        },
+        "rohit_no_nri_owns_land": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "INSUFFICIENT_EVIDENCE",
+          "reason": "The two versions' passages may not be the same provision, so this change is not confirmed."
+        },
+        "student_pb": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "INSUFFICIENT_EVIDENCE",
+          "reason": "The two versions' passages may not be the same provision, so this change is not confirmed."
+        },
+        "msme_mh": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "INSUFFICIENT_EVIDENCE",
+          "reason": "The two versions' passages may not be the same provision, so this change is not confirmed."
+        }
+      }
+    },
+    {
+      "id": "rb-03",
+      "found": true,
+      "type": {
+        "expected": "ADMINISTRATIVE",
+        "got": "ADMINISTRATIVE"
+      },
+      "direction": {
+        "expected": "UNCERTAIN",
+        "got": "UNCERTAIN"
+      },
+      "groups": {
+        "expected": [],
+        "got": []
+      },
+      "verdicts": {
+        "rohit": {
+          "expected": "INSUFFICIENT_EVIDENCE",
+          "got": "INSUFFICIENT_EVIDENCE",
+          "reason": "The two versions' passages may not be the same provision, so this change is not confirmed."
+        },
+        "rohit_no_nri_owns_land": {
+          "expected": "INSUFFICIENT_EVIDENCE",
+          "got": "INSUFFICIENT_EVIDENCE",
+          "reason": "The two versions' passages may not be the same provision, so this change is not confirmed."
+        },
+        "student_pb": {
+          "expected": "INSUFFICIENT_EVIDENCE",
+          "got": "INSUFFICIENT_EVIDENCE",
+          "reason": "The two versions' passages may not be the same provision, so this change is not confirmed."
+        },
+        "msme_mh": {
+          "expected": "INSUFFICIENT_EVIDENCE",
+          "got": "INSUFFICIENT_EVIDENCE",
+          "reason": "The two versions' passages may not be the same provision, so this change is not confirmed."
+        }
+      }
+    },
+    {
+      "id": "rb-04",
+      "found": true,
+      "type": {
+        "expected": "INFORMATIONAL",
+        "got": "INFORMATIONAL"
+      },
+      "direction": {
+        "expected": "CLARIFIED",
+        "got": "CLARIFIED"
+      },
+      "groups": {
+        "expected": [],
+        "got": []
+      },
+      "verdicts": {
+        "rohit": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This is a wording, reference or revision-date update. The reviewed policy text does not show this provision applying to your current profile."
+        },
+        "rohit_no_nri_owns_land": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This is a wording, reference or revision-date update. The reviewed policy text does not show this provision applying to your current profile."
+        },
+        "student_pb": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This is a wording, reference or revision-date update. The reviewed policy text does not show this provision applying to your current profile."
+        },
+        "msme_mh": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This is a wording, reference or revision-date update. The reviewed policy text does not show this provision applying to your current profile."
+        }
+      }
+    },
+    {
+      "id": "rb-05",
+      "found": true,
+      "type": {
+        "expected": "ADMINISTRATIVE",
+        "got": "ADMINISTRATIVE"
+      },
+      "direction": {
+        "expected": "CLARIFIED",
+        "got": "CLARIFIED"
+      },
+      "groups": {
+        "expected": [],
+        "got": []
+      },
+      "verdicts": {
+        "rohit": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This changes which office handles the scheme, not what anyone receives or must do. The reviewed policy text does not show this provision applying to your current profile."
+        },
+        "rohit_no_nri_owns_land": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This changes which office handles the scheme, not what anyone receives or must do. The reviewed policy text does not show this provision applying to your current profile."
+        },
+        "student_pb": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This changes which office handles the scheme, not what anyone receives or must do. The reviewed policy text does not show this provision applying to your current profile."
+        },
+        "msme_mh": {
+          "expected": "NO_DEMONSTRATED_IMPACT",
+          "got": "NO_DEMONSTRATED_IMPACT",
+          "reason": "This changes which office handles the scheme, not what anyone receives or must do. The reviewed policy text does not show this provision applying to your current profile."
+        }
+      }
+    }
+  ],
+  "explanations": {
+    "pmkisan": {
+      "status": "verified",
+      "ms": 1258,
+      "overclaims_in_shown_text": [],
+      "unknown_markers_in_shown_text": [],
+      "rejected_drafts": [],
+      "usage": {
+        "llm_calls": 1,
+        "prompt_tokens": 851,
+        "completion_tokens": 275
+      },
+      "words": 170,
+      "text": "The newer version adds an exclusion for farmer families that have a non‑resident Indian (NRI) member and own cultivable land [E1]. It may affect you, but the text does not tell whether any family member is an NRI or whether your family owns cultivable land, so that detail is still unknown [E1].\n\nA new procedural rule says that states will block‑user certified uploads and transfer funds electronically via State Notional Accounts, using beneficiaries’ bank account numbers and IFSC codes [E2]. Because the quoted passage mentions only Assam, Meghalaya, Jammu and Kashmir, it is unclear if the same process applies to Rajasthan [E2].\n\nThe older requirement that states complete Aadhaar enrolment before releasing installments has been removed [E3]. This change does not set a direct rule for you, but it means the state will no longer need Aadhaar‑seeded data to trigger payments [E3].\n\nNext step: check your family’s NRI status and land‑ownership records, then contact the local agriculture office to confirm whether the electronic transfer procedure is being used in Rajasthan."
+    },
+    "rbi_minority": {
+      "status": "verified",
+      "ms": 959,
+      "overclaims_in_shown_text": [],
+      "unknown_markers_in_shown_text": [],
+      "rejected_drafts": [],
+      "usage": {
+        "llm_calls": 1,
+        "prompt_tokens": 544,
+        "completion_tokens": 216
+      },
+      "words": 90,
+      "text": "The newer version of the policy adds a benefit that is aimed at minority communities, but the reviewed text does not show it applying to a farmer from Rajasthan [E1]. This means that, for now, you cannot rely on that provision to affect your situation [E1]. There are no missing details listed for this change, so nothing further is unknown [E1]. If you want to be sure whether any future revisions might include you, you can check the latest policy updates on the official website or contact the issuing authority."
+    }
+  }
+}

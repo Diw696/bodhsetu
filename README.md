@@ -95,6 +95,34 @@ which includes the demo script and the limitations.
   checked against its page.
 - **Policy Watch** is a fixed agent workflow. Only its summary step uses a model.
 
+### Policy impact: what a change means for you
+
+For every verified change between two versions, BodhSetu works out whom it
+concerns, what kind of change it is, the conditions and dates it sets, and the
+quoted clause and page behind each. Your profile is then matched to it by fixed
+rules: **applies to you**, **may apply (check)**, **not shown to apply to your
+profile**, or **not enough evidence**, with the reason and the details still
+missing. The AI model only explains those verdicts, and its draft is checked
+before you see it. It appears on What changed, the Briefing, Ask ("how does this
+affect me?"), Policy Watch alerts and My profile. Details, rules, measurements
+and limits: [`backend/docs/POLICY_IMPACT.md`](backend/docs/POLICY_IMPACT.md).
+
+### One chat, several agents
+
+The Ask page now talks to `POST /api/agent/ask`. One message can ask several
+things ("Am I eligible for this scheme, what documents do I need, and what
+changed in the latest version?"). An intent step routes it, mostly by rules;
+then only the needed agents run: retrieval, eligibility (rules, never the
+model), comparison (the verified change table), guidance (quoted documents,
+steps and deadlines) and an independent citation check. The page shows each
+step as it really runs. A greeting or single question costs no extra model
+call. Details and limits:
+[`backend/docs/AGENT_ORCHESTRATION.md`](backend/docs/AGENT_ORCHESTRATION.md).
+
+A clean database for testing freshly uploaded PDFs:
+`python -m backend.scripts.knowledge_base create --name niyamsetu_hackathon`
+(and `reset --db NAME`, a dry run unless `--confirm NAME` is given).
+
 ### What changed, in detail
 
 - **A verdict at the top.** One plain-language sentence, such as *"Mostly the
@@ -337,7 +365,7 @@ Full reference: [`backend/docs/api.md`](backend/docs/api.md) and Swagger at `/do
 .venv\Scripts\python -m evaluation.data_quality      :: 13 data-quality checks
 ```
 
-**Current run (2026-11-30): 1,792 passed, 0 failed.** This includes the
+**Current run (2026-11-30): 1,809 passed, 0 failed.** This includes the
 integration tests against `niyamsetu_test`.
 
 The measured results below are **diagnostics, not validated benchmarks**. Each
@@ -432,12 +460,17 @@ predecessor: [`data/version_pairs/README.md`](data/version_pairs/README.md).
 - **The official-source list is hand-curated and short.** Occupations such as
   salaried and retired have only a few entries. myScheme and data.gov.in are not
   integrated yet.
-- **Accounts are not ready for the public internet.** Passwords are stored with
-  salted scrypt, but there is no limit on sign-in attempts, no password reset,
-  the account check reveals whether an email or number is registered, and
-  session tokens are stored unhashed.
+- **Accounts are still prototype-grade.** Passwords use salted scrypt, only a
+  fingerprint of each session token is stored, and sign-in, sign-up and account
+  lookups are rate limited. Still missing: password reset and email or phone
+  verification. The account check still reveals whether an email or number is
+  registered (only more slowly now). The limits are held in memory, so they reset
+  on restart, assume one server process, and behind a proxy would treat every
+  visitor as one address. A public deployment also needs HTTPS.
 - **After upgrading an older database,** run
-  `python -m backend.scripts.upgrade_password_hashes --apply` (back up first).
+  `python -m backend.scripts.upgrade_password_hashes --apply` (back up first),
+  then restart the server. It protects old password hashes and session tokens
+  without changing passwords or signing anyone out.
 - **Evaluation uses one annotator throughout.** See §7.
 
 ---

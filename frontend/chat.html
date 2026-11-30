@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BodhSetu — Policy & Scheme Assistant</title>
+  <title>BodhSetu — Ask about a policy</title>
   <meta name="description"
     content="Direct, source-grounded guidance on government policies, rules, notifications and welfare entitlements.">
 
@@ -268,6 +268,34 @@
 
     .cite:hover { background: var(--accent); color: #fff; }
 
+    /* Comfortable reading: a line length people can follow, calm spacing. */
+    .msg-bot .bubble { max-width: 720px; line-height: 1.62; font-size: 0.97rem; }
+    .ans-label {
+      font-size: 0.74rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+      color: var(--accent); margin: 14px 0 4px;
+    }
+    .ans-label:first-child { margin-top: 0; }
+
+    /* Evidence and detail fold away: the answer comes first, the proof is one click away. */
+    details.fold { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
+    details.fold > summary {
+      list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+      font-size: 0.84rem; font-weight: 600; color: var(--accent);
+      padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: #fafaf6;
+    }
+    details.fold > summary::-webkit-details-marker { display: none; }
+    details.fold > summary::after { content: '▾'; font-size: 0.75rem; transition: transform 0.15s; }
+    details.fold[open] > summary::after { transform: rotate(180deg); }
+    details.fold > summary:hover, details.fold > summary:focus-visible { border-color: var(--accent); outline: none; }
+    details.fold .fold-body { margin-top: 10px; }
+    details.fold .srcrow + .srcrow { border-top: 1px dashed var(--line); padding-top: 8px; }
+    .note-small { color: var(--muted); font-size: 0.78rem; margin-top: 6px; }
+    /* Phones: keep only the pills that say how far to trust the answer. */
+    @media (max-width: 600px) {
+      .pill-row .pill:not(.good):not(.warn) { display: none; }
+      .pill-row .pill { font-size: 0.7rem; }
+    }
+
     .sources { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
 
     .sources h3 { font-size: 0.8rem; color: var(--muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.04em; }
@@ -376,6 +404,29 @@
     .elig-row small, .elig-foot { color: var(--muted); font-size: 0.78rem; display: block; }
     .elig-row summary { cursor: pointer; color: #1f5a45; font-size: 0.78rem; }
     .elig-row blockquote { border-left: 3px solid var(--line); padding-left: 8px; margin: 4px 0 0; color: var(--muted); }
+    .elig-row.verify b { color: #5a4f8a; }
+    /* Agent progress: one line per real backend step, updated as it runs. */
+    .agent-steps { list-style: none; margin: 0; padding: 0; font-size: 0.86rem; }
+    .agent-steps li { display: flex; gap: 8px; padding: 3px 0; align-items: baseline; }
+    .agent-steps li .ic { width: 16px; flex: none; text-align: center; }
+    .agent-steps li.running .ic { color: #8a6a1f; }
+    .agent-steps li.done .ic { color: #1f5a45; }
+    .agent-steps li.failed .ic { color: #8a3b2f; }
+    .agent-steps li.skipped { color: var(--muted); }
+    .agent-steps small { color: var(--muted); display: block; font-size: 0.76rem; }
+    .agent-trace { margin-top: 10px; font-size: 0.8rem; }
+    .agent-trace summary { cursor: pointer; color: var(--muted); }
+    .section-title { font-weight: 700; font-size: 0.92rem; margin: 14px 0 6px; }
+    .guide-list { margin: 0; padding-left: 18px; font-size: 0.86rem; }
+    .guide-list li { margin: 4px 0; }
+    .guide-list a, .ct-mini a { color: #1f5a45; font-size: 0.76rem; margin-left: 4px; }
+    .ct-wrap { overflow-x: auto; margin-top: 6px; }
+    .ct-mini { border-collapse: collapse; width: 100%; font-size: 0.8rem; min-width: 420px; }
+    .ct-mini th, .ct-mini td { border-top: 1px solid var(--line); padding: 6px; text-align: left; vertical-align: top; }
+    .ct-mini th { color: var(--muted); font-weight: 600; }
+    .ct-mini td.cat { font-weight: 600; white-space: nowrap; }
+    .ct-mini td a { display: block; white-space: nowrap; margin-left: 0; }
+    .choice-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
     .warnbox {
       margin-top: 10px;
       border: 1px solid #8a6a1f;
@@ -432,9 +483,9 @@
 
 <body>
   <header>
-    <a href="user_home.html">← Home</a>
-    <a href="explore.html" style="font-weight:500;color:var(--muted)">Explore Policies</a>
-    <span class="title">Policy &amp; Scheme Assistant</span>
+    <a href="user_home.html">← Briefing</a>
+    <a href="updates.html" style="font-weight:500;color:var(--muted)">What changed</a>
+    <span class="title">Ask about a policy</span>
     <a class="account-pill" href="login.html" aria-label="Citizen account" title="Citizen account">
       <span class="avatar" id="avatar">C</span>
       <span class="account-label">Citizen account</span>
@@ -443,7 +494,7 @@
 
   <main id="stream">
     <div class="thread" id="thread">
-      <div class="empty" id="empty">Ask a question about the policy documents in the collection.</div>
+      <div class="empty" id="empty">Ask what a policy says, what changed in its latest version, or how a change affects you.</div>
 
       <div class="note" id="note" hidden>
         <h2 id="noteTitle">Checking what this assistant can answer from</h2>
@@ -454,11 +505,11 @@
 
   <footer>
     <form id="form" novalidate>
-      <input type="text" id="input" autocomplete="off" placeholder="Ask a follow-up question or search policies..."
+      <input type="text" id="input" autocomplete="off" placeholder="Ask what changed, or how a policy affects you…"
         aria-label="Ask a follow-up question">
       <button type="submit">Send</button>
     </form>
-    <p class="foot">BodhSetu simplifies public administration rules for Indian citizens.</p>
+    <p class="foot">Understand policy · Discover changes · Know your impact. Every answer cites its clause and page.</p>
   </footer>
 
   <script>
@@ -534,7 +585,7 @@
       all.href = 'chat.html';
       bar.appendChild(all);
       thread.parentNode.insertBefore(bar, thread);
-      empty.textContent = 'Ask anything about this document — who it is for, what it offers, how to apply.';
+      empty.textContent = 'Ask anything about this document — what it requires, what changed, who it affects.';
     }
 
     /* --------------------------------------------------------- the thread */
@@ -645,32 +696,74 @@
     }
 
     /** Turn the answer's blank-line / bullet structure into DOM nodes. */
+    /**
+     * The answer, with "**What this means for you:**"-style lines shown as
+     * small section labels. Runs of bullet lines become a list; everything
+     * else is a short paragraph. Text only ever enters through textContent.
+     */
+    const LABEL_LINE = /^\s*(?:#{1,4}\s*)?\*\*([^*]{2,40}?):?\*\*:?\s*(.*)$/;
     function renderAnswer(bubble, answer, byMarker) {
-      const blocks = String(answer || '').split(/\n{2,}/);
-      blocks.forEach((block) => {
-        const lines = block.split('\n').filter((l) => l.trim());
-        if (!lines.length) return;
-        const bulleted = lines.every((l) => /^\s*[-*•]\s+/.test(l));
-        if (bulleted) {
-          const ul = el('ul');
-          lines.forEach((line) => {
-            const li = el('li');
-            renderWithCitations(li, line.replace(/^\s*[-*•]\s+/, ''), byMarker);
-            ul.appendChild(li);
-          });
-          bubble.appendChild(ul);
-        } else {
-          const p = el('p');
-          renderWithCitations(p, lines.join(' '), byMarker);
-          bubble.appendChild(p);
+      const lines = String(answer || '').split('\n');
+      let para = [];
+      let list = null;
+      const flushPara = () => {
+        if (!para.length) return;
+        const p = el('p');
+        renderWithCitations(p, para.join(' '), byMarker);
+        bubble.appendChild(p);
+        para = [];
+      };
+      const flushList = () => { if (list) { bubble.appendChild(list); list = null; } };
+      lines.forEach((raw) => {
+        const line = raw.trim();
+        if (!line) { flushPara(); flushList(); return; }
+        const label = line.match(LABEL_LINE);
+        if (label && label[1].split(' ').length <= 6) {
+          flushPara(); flushList();
+          bubble.appendChild(el('div', 'ans-label', label[1].replace(/:$/, '')));
+          if (label[2]) para.push(label[2]);
+          return;
         }
+        if (/^[-*•]\s+|^\d+[.)]\s+/.test(line)) {
+          flushPara();
+          if (!list) list = el('ul');
+          const li = el('li');
+          renderWithCitations(li, line.replace(/^[-*•]\s+|^\d+[.)]\s+/, ''), byMarker);
+          list.appendChild(li);
+          return;
+        }
+        flushList();
+        para.push(line);
+      });
+      flushPara(); flushList();
+    }
+
+    /** A folded panel: a pill-shaped summary, the content only when opened. */
+    function fold(parent, label, build) {
+      const box = el('details', 'fold');
+      box.appendChild(el('summary', null, label));
+      const body = el('div', 'fold-body');
+      build(body);
+      box.appendChild(body);
+      parent.appendChild(box);
+      return box;
+    }
+
+    /**
+     * Verified sources, folded behind "View sources (N)". The count is the
+     * number of citations the server returned: a citation that failed
+     * verification was already removed there, so it is neither counted nor
+     * shown here. No citations, no panel.
+     */
+    function renderSources(bubble, citations) {
+      if (!citations.length) return;
+      fold(bubble, '📄 View sources (' + citations.length + ')', (box) => {
+        box.setAttribute('aria-label', 'Verified sources');
+        sourceRows(box, citations);
       });
     }
 
-    function renderSources(bubble, citations) {
-      if (!citations.length) return;
-      const box = el('div', 'sources');
-      box.appendChild(el('h3', null, citations.length === 1 ? 'Source' : 'Sources'));
+    function sourceRows(box, citations) {
       citations.forEach((c) => {
         const row = el('div', 'srcrow');
         row.appendChild(el('span', 'tagnum', c.marker || '—'));
@@ -706,7 +799,6 @@
         row.appendChild(body);
         box.appendChild(row);
       });
-      bubble.appendChild(box);
     }
 
     /**
@@ -717,9 +809,9 @@
      * would imply an answer rests on them.
      */
     function renderFoundPassages(bubble, passages) {
-      const box = el('div', 'sources');
-      box.appendChild(el('h3', null, 'Clauses that matched your question'));
-      passages.slice(0, 4).forEach((p) => {
+      const shown = passages.slice(0, 4);
+      fold(bubble, 'Clauses that matched your question (' + shown.length + ') — not used as an answer', (box) => {
+      shown.forEach((p) => {
         const row = el('div', 'srcrow');
         row.appendChild(el('span', 'tagnum', String(p.rank)));
         const body = el('div', 'body');
@@ -737,7 +829,7 @@
         row.appendChild(body);
         box.appendChild(row);
       });
-      bubble.appendChild(box);
+      });
     }
 
     /**
@@ -887,29 +979,230 @@
         head.appendChild(el('span', null, r.short));
         head.appendChild(el('span', 'elig-badge ' + r.status, words[r.status] || r.status));
         box.appendChild(head);
-        r.checks.forEach((c) => {
+        const statusWords = { SATISFIED: 'satisfied', NOT_SATISFIED: 'not satisfied',
+          UNKNOWN: 'unknown — needs a detail from you', NEEDS_VERIFICATION: 'check this yourself' };
+        const decided = r.checks.filter((c) => c.outcome !== 'verify');
+        const toCheck = r.checks.filter((c) => c.outcome === 'verify');
+        const drawCheck = (c, target) => {
           const row = el('div', 'elig-row ' + c.outcome);
-          row.appendChild(el('b', null, c.outcome === 'met' ? '✓' : c.outcome === 'not_met' ? '✕' : '?'));
+          row.appendChild(el('b', null, c.outcome === 'met' ? '✓' : c.outcome === 'not_met' ? '✕'
+            : c.outcome === 'verify' ? '!' : '?'));
           const text = el('div');
           text.appendChild(el('div', null, c.label));
+          if (c.condition_status) text.appendChild(el('small', null, statusWords[c.condition_status] || c.condition_status));
           if (c.your_value) text.appendChild(el('small', null, 'Yours: ' + c.your_value + ' (' + c.value_from + ')'));
-          const why = el('details');
-          why.appendChild(el('summary', null, 'Source, page ' + c.page));
-          why.appendChild(el('blockquote', null, c.quote));
-          if (c.caveat) why.appendChild(el('small', null, c.caveat));
-          text.appendChild(why);
+          if (c.quote) {
+            const why = el('details');
+            why.appendChild(el('summary', null, c.page ? 'Source, page ' + c.page : 'Source'));
+            why.appendChild(el('blockquote', null, c.quote));
+            if (c.clause_id && c.document_id) {
+              const open = el('a', null, 'Open in the document');
+              open.href = docHref(c);
+              why.appendChild(open);
+            }
+            if (c.caveat) why.appendChild(el('small', null, c.caveat));
+            text.appendChild(why);
+          }
           row.appendChild(text);
-          box.appendChild(row);
-        });
-        const foot = el('p', 'elig-foot', r.as_of + ' ');
-        const link = el('a', null, 'Official document ↗');
-        link.href = r.url;
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
-        foot.appendChild(link);
+          target.appendChild(row);
+        };
+        if (r.summary && r.source === 'document_conditions') box.appendChild(el('p', 'note-small', r.summary));
+        decided.forEach((c) => drawCheck(c, box));
+        if (toCheck.length) {
+          // Quoted conditions BodhSetu cannot decide: still shown, but folded.
+          fold(box, toCheck.length + ' more condition' + (toCheck.length === 1 ? '' : 's')
+            + ' to check yourself', (inner) => toCheck.forEach((c) => drawCheck(c, inner)));
+        }
+        const foot = el('p', 'elig-foot', (r.as_of || '') + ' ');
+        if (r.url) {
+          const link = el('a', null, r.source === 'document_conditions' ? 'Open the document' : 'Official document ↗');
+          link.href = r.url;
+          if (r.source !== 'document_conditions') { link.target = '_blank'; link.rel = 'noopener noreferrer'; }
+          foot.appendChild(link);
+        }
+        if (r.source === 'document_conditions') {
+          foot.appendChild(el('small', null, 'Conditions were read from this document by fixed rules; '
+            + 'nothing here was decided by the AI model.'));
+        }
         box.appendChild(foot);
         bubble.appendChild(box);
       });
+    }
+
+    /* ------------------------------------------------- agent-layer renders */
+
+    const STEP_ICON = { running: '…', done: '✓', failed: '✕', skipped: '–' };
+
+    /** A live list of the backend's real steps, updated by streamed events. */
+    function progressPanel(bubble) {
+      const list = el('ul', 'agent-steps');
+      bubble.appendChild(list);
+      const rows = {};
+      return {
+        list: list,
+        update(ev) {
+          let li = rows[ev.step];
+          if (!li) {
+            li = el('li');
+            rows[ev.step] = li;
+            list.appendChild(li);
+          }
+          clear(li);
+          li.className = ev.status;
+          li.appendChild(el('span', 'ic', STEP_ICON[ev.status] || '•'));
+          const body = el('div', null, ev.label);
+          if (ev.detail) body.appendChild(el('small', null,
+            ev.agent + ' · ' + ev.detail + (ev.ms != null ? ' · ' + Math.round(ev.ms) + ' ms' : '')));
+          li.appendChild(body);
+          scroll();
+        }
+      };
+    }
+
+    function renderTrace(bubble, agent) {
+      if (!agent || !(agent.trace || []).length) return;
+      const box = el('details', 'agent-trace');
+      const m = agent.metrics || {};
+      box.appendChild(el('summary', null, 'How this was answered: ' + agent.trace.length + ' steps · '
+        + (m.llm_calls || 0) + ' model call' + (m.llm_calls === 1 ? '' : 's') + ' · '
+        + (m.tool_calls || 0) + ' tool calls · ' + Math.round(m.total_ms || 0) + ' ms'));
+      const panel = progressPanel(box);
+      agent.trace.forEach((ev) => panel.update(ev));
+      bubble.appendChild(box);
+    }
+
+    function renderGuidance(bubble, items) {
+      if (!items || !items.length) return;
+      const groups = { document: 'Documents to keep ready', step: 'How to apply', deadline: 'Dates and deadlines' };
+      fold(bubble, 'Documents, steps and dates quoted from the document (' + items.length + ')', (box) => {
+        Object.keys(groups).forEach((kind) => {
+          const mine = items.filter((i) => i.kind === kind);
+          if (!mine.length) return;
+          box.appendChild(el('div', 'section-title', groups[kind]));
+          const ul = el('ul', 'guide-list');
+          mine.slice(0, 6).forEach((i) => {
+            const li = el('li', null, i.text);
+            const a = el('a', null, 'p. ' + i.page);
+            a.href = docHref(i);
+            li.appendChild(a);
+            ul.appendChild(li);
+          });
+          box.appendChild(ul);
+        });
+        box.appendChild(el('p', 'note-small', 'Quoted from the document; each line links to its page.'));
+      });
+    }
+
+    /** "VER-5a1d66c7…" is an internal id: show the label, the date, or older/newer. */
+    function versionName(v, fallback) {
+      const label = String((v && v.version_label) || '').trim();
+      if (label && !/^VER-[0-9a-f]{6,}/i.test(label)) return label;
+      if (v && v.publication_date) return v.publication_date;
+      return fallback;
+    }
+
+    const TIER_WORDS = { important: '', needs_review: 'needs review', administrative: 'administrative', minor: 'minor wording' };
+
+    function changeLine(r) {
+      const li = el('li');
+      li.appendChild(el('span', null, r.headline || (r.category + ': ' + r.before + ' → ' + r.after)));
+      if (r.states && r.states.length) li.appendChild(el('small', null, ' · applies to ' + r.states.slice(0, 3).join(', ')));
+      if (TIER_WORDS[r.tier]) li.appendChild(el('small', null, ' · ' + TIER_WORDS[r.tier]));
+      [['old', r.old_source], ['new', r.new_source]].forEach(([name, s]) => {
+        if (!s || !s.clause_id) return;
+        const a = el('a', null, name + ' p. ' + s.page_start);
+        a.href = docHref(s);
+        li.appendChild(a);
+      });
+      return li;
+    }
+
+    function renderComparison(bubble, comp) {
+      if (!comp || comp.status !== 'compared') return;
+      const b = comp.base_version || {}, c = comp.compare_version || {};
+      bubble.appendChild(el('div', 'ans-label', 'What changed: ' + versionName(b, 'older version')
+        + ' → ' + versionName(c, 'newer version')));
+      const rows = comp.rows || [];
+      if (!rows.length) {
+        bubble.appendChild(el('p', null, 'No substantive changes: only spacing or headings differ.'));
+        return;
+      }
+      const key = rows.filter((r) => r.tier === 'important' || r.tier === 'needs_review').slice(0, 4);
+      const ul = el('ul', 'guide-list');
+      (key.length ? key : rows.slice(0, 3)).forEach((r) => ul.appendChild(changeLine(r)));
+      bubble.appendChild(ul);
+      const rest = rows.filter((r) => key.indexOf(r) === -1);
+      if (rest.length) {
+        fold(bubble, 'More changes in this comparison (' + rest.length + ')', (box) => {
+          const list = el('ul', 'guide-list');
+          rest.forEach((r) => list.appendChild(changeLine(r)));
+          box.appendChild(list);
+        });
+      }
+      const link = el('a', null, 'Open the full comparison');
+      link.href = 'updates.html?base=' + encodeURIComponent(b.version_id) + '&compare=' + encodeURIComponent(c.version_id);
+      const foot = el('p', 'note-small', 'Every change was checked against both versions. ');
+      foot.appendChild(link);
+      bubble.appendChild(foot);
+    }
+
+    /** The impact verdicts behind an impact answer: counts, missing details, a way into the full view. */
+    function renderImpact(bubble, impact) {
+      if (!impact || impact.error || !impact.counts) return;
+      const c = impact.counts;
+      const row = el('div', 'pill-row');
+      [['DIRECT_IMPACT', 'apply to you', 'good'], ['POSSIBLE_IMPACT', 'may apply — check', 'warn'],
+       ['NO_DEMONSTRATED_IMPACT', 'not shown to apply', ''], ['INSUFFICIENT_EVIDENCE', 'not enough evidence', '']]
+        .forEach(([k, label, cls]) => {
+          if (c[k]) row.appendChild(el('span', 'pill ' + cls, c[k] + ' ' + label));
+        });
+      row.appendChild(el('span', 'pill good', 'decided by fixed rules, not the AI'));
+      bubble.appendChild(row);
+      if (impact.hypothetical) {
+        const who = (impact.profile_used || []).map((u) => u.display).filter(Boolean).join(', ');
+        bubble.appendChild(el('p', 'note-small', 'Checked for a hypothetical reader (' + who + '), not your saved details.'));
+      }
+      const missing = (impact.missing || []).slice(0, 4);
+      if (missing.length && !impact.hypothetical) {
+        const p = el('p', 'note-small', 'To be more certain, add: ');
+        missing.forEach((m, i) => {
+          const a = el('a', null, m.label);
+          a.href = 'persona.html?ask=' + encodeURIComponent(m.key);
+          a.title = m.question;
+          p.appendChild(a);
+          if (i < missing.length - 1) p.appendChild(document.createTextNode(' · '));
+        });
+        bubble.appendChild(p);
+      }
+      const first = (impact.results || []).find((r) => r.base_version_id && r.compare_version_id);
+      if (first) {
+        const link = el('a', null, 'See every change and its evidence');
+        link.href = 'updates.html?base=' + encodeURIComponent(first.base_version_id) + '&compare=' + encodeURIComponent(first.compare_version_id);
+        const foot = el('p', 'note-small');
+        foot.appendChild(link);
+        bubble.appendChild(foot);
+      }
+    }
+
+    function renderClarification(bubble, clar, question) {
+      if (!clar || !(clar.choices || []).length) return;
+      const row = el('div', 'choice-row');
+      clar.choices.forEach((d) => {
+        const chip = el('button', 'chip', d.title);
+        chip.type = 'button';
+        chip.addEventListener('click', () => ask(question, { contextDocumentId: d.document_id }));
+        row.appendChild(chip);
+      });
+      bubble.appendChild(row);
+    }
+
+    function renderVerification(row, agent) {
+      const v = agent && agent.verification;
+      if (!v || v.status === 'nothing_to_verify') return;
+      const good = v.status === 'verified';
+      row.appendChild(el('span', 'pill ' + (good ? 'good' : 'warn'),
+        good ? 'independently verified: ' + v.valid + '/' + v.checked + ' references'
+             : 'verification: ' + v.valid + '/' + v.checked + ' references passed'));
     }
 
     function renderChips(bubble, questions) {
@@ -954,14 +1247,26 @@
         row.appendChild(el('span', 'pill good',
           data.citations.length + ' verified citation' + (data.citations.length === 1 ? '' : 's')));
       }
+      if ((data.eligibility || []).length) {
+        row.appendChild(el('span', 'pill good', 'eligibility decided by fixed rules, not the AI'));
+      }
+      renderVerification(row, data.agent);
       if (typeof data.took_ms === 'number') {
         row.appendChild(el('span', 'pill', Math.round(data.took_ms) + ' ms'));
       }
       bubble.appendChild(row);
 
-      (data.warnings || []).forEach((w) => {
-        bubble.appendChild(el('div', 'warnbox', w));
-      });
+      // Warnings that change how far to trust the answer stay visible; notes
+      // about the machinery (context size, ranking) are folded away.
+      const warnings = data.warnings || [];
+      const serious = warnings.filter((w) => /verif|could not be checked|no citation|not in your stored|outside|unavailable|failed/i.test(w));
+      const technical = warnings.filter((w) => serious.indexOf(w) === -1);
+      serious.forEach((w) => bubble.appendChild(el('div', 'warnbox', w)));
+      if (technical.length) {
+        fold(bubble, 'Technical notes (' + technical.length + ')', (box) => {
+          technical.forEach((w) => box.appendChild(el('p', 'note-small', w)));
+        });
+      }
     }
 
     /* ----------------------------------------------------------- the call */
@@ -970,6 +1275,8 @@
     // "what about its age limit?" has a subject. Answers are never sent back,
     // and nothing is stored: reloading the page starts a new conversation.
     const asked = [];
+    // The document the conversation is about, so "this scheme" resolves.
+    let lastDocumentId = null;
 
     async function ask(question, opts) {
       if (busy) return;
@@ -981,8 +1288,8 @@
 
       if (!silent) addUserMessage(question);
       else empty.style.display = 'none';
-      const slot = addBotBubble('BodhSetu · thinking');
-      thinkingDots(slot.bubble);
+      const slot = addBotBubble('BodhSetu · working');
+      const progress = progressPanel(slot.bubble);
 
       let data = null;
       let failure = null;
@@ -990,22 +1297,54 @@
         // The server reads the signed-in user's profile from this token; the
         // page never sends (or is trusted with) the profile itself.
         const headers = authHeaders({ 'Content-Type': 'application/json' });
-        const response = await fetch('/api/ask', {
-          method: 'POST',
-          headers: headers,
-          body: JSON.stringify(Object.assign(
-            { question: question, top_k: 6, external: true, history: asked.slice(-4) },
-            scope.documentId ? { document_id: scope.documentId } : {}
-          ))
+        const payload = Object.assign(
+          { question: question, top_k: 6, external: true, history: asked.slice(-4) },
+          scope.documentId ? { document_id: scope.documentId } : {}
+        );
+        const contextId = (opts && opts.contextDocumentId) || lastDocumentId;
+        if (!scope.documentId && contextId) payload.context_document_id = contextId;
+
+        // The agent layer streams one event per real step, then the result.
+        let response = await fetch('/api/agent/ask', {
+          method: 'POST', headers: headers, body: JSON.stringify(payload)
         });
+        if (response.status === 404) {
+          // An older server without the agent layer: the plain Ask route.
+          delete payload.context_document_id;
+          response = await fetch('/api/ask', { method: 'POST', headers: headers, body: JSON.stringify(payload) });
+          if (response.ok) data = await response.json();
+        } else if (response.ok && response.body) {
+          const reader = response.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = '';
+          for (;;) {
+            const { value, done } = await reader.read();
+            if (value) buffer += decoder.decode(value, { stream: true });
+            let cut;
+            while ((cut = buffer.indexOf('\n')) >= 0) {
+              const line = buffer.slice(0, cut).trim();
+              buffer = buffer.slice(cut + 1);
+              if (!line) continue;
+              const ev = JSON.parse(line);
+              if (ev.type === 'step') progress.update(ev);
+              else if (ev.type === 'result') data = ev.response;
+              else if (ev.type === 'error') failure = ev.message;
+            }
+            if (done) break;
+          }
+          if (!data && !failure) failure = 'The assistant stopped before answering.';
+        }
         if (!response.ok) {
           const body = await response.json().catch(() => null);
           failure = (body && body.error && body.error.message)
             || ('The assistant returned HTTP ' + response.status + '.');
-        } else {
-          data = await response.json();
+        } else if (data) {
           // Eligibility checks name a scheme too, so a later "it" can mean it.
           if (!silent && (data.status !== 'conversation' || data.kind === 'eligibility')) asked.push(question);
+          // So that "this scheme" in the next question means this document.
+          const agentDoc = data.agent && data.agent.document;
+          const cited = (data.citations || []).find((c) => c.document_id && c.source_kind !== 'external');
+          lastDocumentId = (agentDoc && agentDoc.document_id) || (cited && cited.document_id) || lastDocumentId;
         }
       } catch (err) {
         failure = 'Could not reach the BodhSetu backend. Is the application running?';
@@ -1029,10 +1368,18 @@
       const byMarker = {};
       (data.citations || []).forEach((c) => { if (c.marker) byMarker[c.marker] = c; });
 
-      const conversational = data.kind && data.kind !== 'answer';
+      const conversational = data.kind && data.kind !== 'answer' && data.kind !== 'agent';
       slot.meta.textContent = (conversational || data.sufficient_evidence)
         ? 'BodhSetu'
         : 'BodhSetu · not answered from the documents';
+
+      if (data.kind === 'clarification') {
+        data.answer.split(/\n\n+/).forEach((para) => slot.bubble.appendChild(el('p', null, para)));
+        renderClarification(slot.bubble, data.agent && data.agent.clarification, question);
+        renderTrace(slot.bubble, data.agent);
+        scroll();
+        return;
+      }
 
       if (conversational) {
         // A greeting or a set of suggestions: plain text, cards, chips.
@@ -1047,6 +1394,11 @@
       }
 
       renderAnswer(slot.bubble, data.answer, byMarker);
+      const agent = data.agent || {};
+      renderEligibility(slot.bubble, data.kind === 'agent' ? data.eligibility : []);
+      renderGuidance(slot.bubble, agent.guidance_items);
+      renderComparison(slot.bubble, agent.comparison);
+      renderImpact(slot.bubble, agent.impact);
       renderSources(slot.bubble, data.citations || []);
       // The model could not be reached but retrieval found relevant clauses:
       // show them, labelled as found-not-answered. When the documents simply
@@ -1059,6 +1411,7 @@
       }
       renderMemory(slot.bubble, data.memory);
       renderMeta(slot.bubble, data);
+      renderTrace(slot.bubble, data.agent);
       scroll();
     }
 

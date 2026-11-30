@@ -31,6 +31,7 @@ reasoning is in ``README.md`` §5.
 
 from __future__ import annotations
 
+import logging
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Body, Depends, Query, Request, status
@@ -58,6 +59,8 @@ from backend.app.comparison.service import (
 )
 
 __all__ = ["compare_router", "get_comparison_service"]
+
+logger = logging.getLogger("niyamsetu.compare.api")
 
 
 def get_comparison_service() -> ComparisonService:
@@ -383,41 +386,21 @@ def change_table(
     """Rows are built by rules from the clause alignment, then each is verified:
     its values must be in the clause it cites and that clause's page evidence
     must have resolved. Rows that fail are listed under ``rejected``."""
-    items: List[Dict[str, Any]] = []
-    offset = 0
-    first: Optional[Dict[str, Any]] = None
-    while True:
-        try:
-            page = service.compare(
-                request.base_version_id,
-                request.compare_version_id,
-                # Unchanged ones too: moved text is looked for in the whole issue.
-                change_types=["added", "removed", "modified", "unchanged"],
-                include_explanation=False,
-                limit=500,
-                offset=offset,
-            )
-        except InvalidComparison as exc:
-            _raise_invalid(exc)
-        except ComparisonNotFound as exc:
-            _raise_missing(exc)
-        first = first or page
-        items.extend(page["items"])
-        offset += len(page["items"])
-        if not page["items"] or offset >= page["total"]:
-            break
-    base, target = first["base_version"], first["compare_version"]
-    hidden = _hidden_for(http_request, service)
-    if hidden and (base["document_id"] in hidden or target["document_id"] in hidden):
+    try:
+        result = collect_change_table(
+            service,
+            request.base_version_id,
+            request.compare_version_id,
+            hidden=_hidden_for(http_request, service),
+            profile=get_ask_profile(http_request),
+        )
+    except InvalidComparison as exc:
+        _raise_invalid(exc)
+    except ComparisonNotFound as exc:
+        _raise_missing(exc)
+    except PermissionError:
         _not_found()
-    table = build_change_table(
-        items,
-        base_version_id=base["version_id"],
-        compare_version_id=target["version_id"],
-        base_document_id=base["document_id"],
-        compare_document_id=target["document_id"],
-        profile=get_ask_profile(http_request),
-    )
+    table, base, target, warnings = result
     summary = None
     if request.explain:
         provider = _summary_provider()
@@ -431,6 +414,72 @@ def change_table(
         **table,
         "base_version": base,
         "compare_version": target,
-        "warnings": first["warnings"],
+        "warnings": warnings,
         "summary": summary,
+        # Which issue is older, from recorded and printed dates -- never upload order.
+        "chronology": _chronology(base, target, getattr(service, "url", None)),
     }
+
+
+def _chronology(base: Dict[str, Any], target: Dict[str, Any], url: Optional[str]) -> Dict[str, Any]:
+    from backend.app.comparison.chronology import chronology
+
+    try:
+        return chronology(base, target, url)
+    except Exception:  # noqa: BLE001 - advisory; the table stands on its own
+        logger.warning("chronology unavailable", exc_info=True)
+        return {"status": "unknown", "message": "We couldn't confirm the publication dates. "
+                "The documents are shown in the order selected."}
+
+
+def collect_change_table(service: "ComparisonService", base_version_id: str, compare_version_id: str,
+                         *, hidden: Optional[set] = None, profile: Optional[Dict[str, str]] = None):
+    """``(table, base, target, warnings)`` -- see ``collect_comparison``."""
+    return collect_comparison(service, base_version_id, compare_version_id, hidden=hidden, profile=profile)[:4]
+
+
+def collect_comparison(
+    service: "ComparisonService",
+    base_version_id: str,
+    compare_version_id: str,
+    *,
+    hidden: Optional[set] = None,
+    profile: Optional[Dict[str, str]] = None,
+):
+    """The verified change table for two versions: ``(table, base, target, warnings, items)``.
+
+    Shared by ``POST /api/compare/table`` and the Comparison agent so there is
+    one definition of a change row. Raises ``InvalidComparison`` /
+    ``ComparisonNotFound`` from the service, and ``PermissionError`` when
+    either side belongs to another account (callers answer that as 404).
+    """
+    items: List[Dict[str, Any]] = []
+    offset = 0
+    first: Optional[Dict[str, Any]] = None
+    while True:
+        page = service.compare(
+            base_version_id,
+            compare_version_id,
+            # Unchanged ones too: moved text is looked for in the whole issue.
+            change_types=["added", "removed", "modified", "unchanged"],
+            include_explanation=False,
+            limit=500,
+            offset=offset,
+        )
+        first = first or page
+        items.extend(page["items"])
+        offset += len(page["items"])
+        if not page["items"] or offset >= page["total"]:
+            break
+    base, target = first["base_version"], first["compare_version"]
+    if hidden and (base["document_id"] in hidden or target["document_id"] in hidden):
+        raise PermissionError("not visible to this account")
+    table = build_change_table(
+        items,
+        base_version_id=base["version_id"],
+        compare_version_id=target["version_id"],
+        base_document_id=base["document_id"],
+        compare_document_id=target["document_id"],
+        profile=profile,
+    )
+    return table, base, target, first["warnings"], items

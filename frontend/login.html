@@ -285,7 +285,8 @@
           window.location.href = 'user_home.html';
           return;
         }
-        if (resp.ok && !data.success) {
+        // A wrong password, or too many attempts: the server says which.
+        if (!data.success && data.error) {
           done();
           say(data.error || 'Invalid credentials. Please check your password.');
           return;

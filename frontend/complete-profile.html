@@ -277,6 +277,7 @@
       };
 
       let saved = false;
+      let problem = '';
 
       // Accounts are created by this application's own server and nowhere else.
       try {
@@ -295,6 +296,8 @@
           message.textContent = 'An account with this email or mobile number already exists. Taking you to Sign In...';
           setTimeout(() => goToLogin(payload.contact), 1500);
           return;
+        } else if (result.error) {
+          problem = typeof result.error === 'string' ? result.error : (result.error.message || '');
         }
       } catch (err) {
         console.warn('Local /api/register error:', err);
@@ -308,7 +311,8 @@
         window.location.href = 'login.html?contact=' + encodeURIComponent(payload.contact) + '&registered=true';
       } else {
         reset();
-        message.textContent = 'Could not save your registration. Check that BodhSetu is running, then try again.';
+        message.textContent = problem
+          || 'Could not save your registration. Check that BodhSetu is running, then try again.';
       }
     });
   </script>

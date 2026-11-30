@@ -111,6 +111,28 @@ def build_tools(run_id: int, settings: Settings, url: Optional[str], store: Watc
             if not page["items"] or offset >= page["total"]:
                 return {"items": items, "summary": page["summary"]}
 
+    def impacts(old_id: str, new_id: str) -> List[Any]:
+        from backend.app.impact.service import ImpactService
+
+        found, _ = ImpactService(url, ComparisonService(url), provider=provider).pair_impacts(old_id, new_id)
+        return found
+
+    def assess(contact: str, old_id: str, new_id: str) -> List[Any]:
+        from backend.app.api.visibility import hidden_document_ids
+        from backend.app.impact.assessor import Person
+        from backend.app.impact.service import ImpactService
+        from backend.app.persona.repository import FactStore
+
+        person = Person(profile_for_contact(contact, url), FactStore(url).confirmed(contact))
+        return ImpactService(url, ComparisonService(url)).assess_pair(
+            contact, person, old_id, new_id, hidden=hidden_document_ids(contact, url))[1]
+
+    def owners(document_id: str) -> List[str]:
+        with connection(url) as conn:
+            rows = conn.execute(text("SELECT DISTINCT LOWER(user_contact) FROM user_documents "
+                                     "WHERE document_public_id = :d"), {"d": document_id}).scalars().all()
+        return [c for c in rows if can_see(document_id, c, url)]
+
     def followers(document_id: str) -> List[str]:
         # Following never grants access: someone who cannot see it hears nothing.
         return [c for c in store.followers(document_id) if can_see(document_id, c, url)]
@@ -125,6 +147,9 @@ def build_tools(run_id: int, settings: Settings, url: Optional[str], store: Watc
         alert=store.add_alert,
         record=lambda steps, status, result: store.record_run(run_id, steps, status, result),
         provider=provider,
+        impacts=impacts,
+        assess=assess,
+        owners=owners,
     )
 
 

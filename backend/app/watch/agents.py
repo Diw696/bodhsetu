@@ -23,7 +23,7 @@ logger = logging.getLogger("niyamsetu.watch")
 
 __all__ = ["WatchTools", "WatchJob", "run_watch", "AGENTS"]
 
-AGENTS = ("Watcher", "Reader", "Comparator", "Verifier", "Explainer", "Matcher", "Notifier")
+AGENTS = ("Watcher", "Reader", "Comparator", "Verifier", "Impact extractor", "Explainer", "Matcher", "Notifier")
 
 
 @dataclass
@@ -44,6 +44,12 @@ class WatchTools:
     record: Callable[[List[Dict[str, Any]], str, Dict[str, Any]], None]
     #: None when no model is configured: the Explainer then stands down.
     provider: Optional[Any] = None
+    #: (old, new) -> the pair's ChangeImpact list (backend/app/impact). None: impact steps stand down.
+    impacts: Optional[Callable[[str, str], List[Any]]] = None
+    #: (contact, old, new) -> that account's ImpactAssessment list, stored.
+    assess: Optional[Callable[[str, str, str], List[Any]]] = None
+    #: document id -> accounts that can see it and own it (beyond followers).
+    owners: Optional[Callable[[str], List[str]]] = None
 
 
 @dataclass
@@ -166,7 +172,24 @@ def _run(job: WatchJob, tools: WatchTools, trace: _Trace) -> Dict[str, Any]:
         return trace.end("no_change", {"reason": "no substantive change", "old_version_id": old_id,
                                        "new_version_id": new_id})
 
-    # 5. Explainer: the only model-written step, checked before it is used.
+    # 5. Impact extractor: who each verified change concerns, and how (rules first).
+    trace.start("Impact extractor", "Working out whom each change concerns")
+    impacts: List[Any] = []
+    if tools.impacts is None:
+        trace.finish("Skipped: impact analysis is not configured.", status="skipped")
+    else:
+        try:
+            impacts = tools.impacts(old_id, new_id)
+            named = sorted({g.label for i in impacts for g in i.affected_groups if g.role == "direct"})
+            trace.finish(f"{len(impacts)} changes analysed. Groups named: {', '.join(named[:5]) or 'none'}.",
+                         impacts=len(impacts))
+        except Exception as exc:  # noqa: BLE001 - alerts still go out without it
+            logger.warning("impact extraction failed (%s)", type(exc).__name__)
+            trace.finish("Impact analysis failed; alerts will not say what the changes mean for each person.",
+                         status="failed")
+            impacts = []
+
+    # 6. Explainer: the only model-written step, checked before it is used.
     summary: Dict[str, Any] = {"text": "", "status": "unavailable", "attempts": 0}
     trace.start("Explainer", "Writing a plain-language summary")
     if tools.provider is None or not job.explain:
@@ -185,32 +208,56 @@ def _run(job: WatchJob, tools: WatchTools, trace: _Trace) -> Dict[str, Any]:
         else:
             trace.finish("The model was unavailable. The table stands on its own.", status="skipped")
 
-    # 6. Matcher: who asked to hear about this, and what mentions them.
-    trace.start("Matcher", "Finding the people following this document")
+    # 7. Matcher: everyone who can see this policy, reassessed against their own profile.
+    trace.start("Matcher", "Checking what the changes mean for each person following or holding it")
+    followers = list(tools.followers(job.document_id))
+    owners = [c for c in (tools.owners(job.document_id) if tools.owners else []) if c not in followers]
     audience = []
-    for contact in tools.followers(job.document_id):
-        profile = tools.profile_of(contact)
-        personal = build_change_table(
-            comparison["items"],
-            base_version_id=old_id, compare_version_id=new_id,
-            base_document_id=job.document_id, compare_document_id=job.document_id,
-            profile=profile,
-        )
-        mentions = sum(1 for r in personal["rows"] if r["relevance"]["level"] == "mentions_you")
-        audience.append((contact, personal, mentions))
-    trace.finish(f"{len(audience)} follower(s). "
-                 f"{sum(1 for _, _, m in audience if m)} have changes that mention their kind of reader.",
-                 followers=len(audience))
+    for contact in followers + owners:
+        relevant: List[Dict[str, Any]] = []
+        counts: Dict[str, int] = {}
+        if impacts and tools.assess is not None:
+            try:
+                for a in tools.assess(contact, old_id, new_id):
+                    counts[a.verdict] = counts.get(a.verdict, 0) + 1
+                    impact = next((i for i in impacts if i.row_id == a.row_id), None)
+                    if a.verdict in ("DIRECT_IMPACT", "POSSIBLE_IMPACT") and impact is not None \
+                            and impact.tier in ("important", "needs_review"):
+                        relevant.append({"row_id": a.row_id, "verdict": a.verdict, "headline": impact.headline,
+                                         "reason": a.reason})
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("impact assessment failed (%s)", type(exc).__name__)
+        else:
+            # Without the impact engine: the change table's text-and-profile relevance.
+            personal = build_change_table(
+                comparison["items"], base_version_id=old_id, compare_version_id=new_id,
+                base_document_id=job.document_id, compare_document_id=job.document_id,
+                profile=tools.profile_of(contact))
+            relevant = [{"row_id": r["row_id"], "verdict": "POSSIBLE_IMPACT", "headline": r.get("headline"),
+                         "reason": r["relevance"]["reason"]}
+                        for r in personal["rows"] if r["relevance"]["level"] in ("direct", "possible")]
+        audience.append((contact, contact in followers, relevant, counts))
+    notify = [a for a in audience if a[1] or a[2]]
+    trace.finish(f"{len(followers)} follower(s), {len(owners)} other holder(s). "
+                 f"{sum(1 for a in audience if a[2])} have changes that may concern them; "
+                 f"{len(notify)} will be told.", followers=len(followers), owners=len(owners))
 
-    # 7. Notifier: in-app alerts only.
+    # 8. Notifier: in-app alerts only. A holder who does not follow the policy
+    # is told only when a change has an evidence-backed relationship to them.
     trace.start("Notifier", "Creating in-app alerts")
     title = document.get("title") or job.document_id
     created = 0
-    for contact, personal, mentions in audience:
-        headline = f"{title}: {personal['headline']}"
+    for contact, follows, relevant, counts in notify:
+        direct = sum(1 for r in relevant if r["verdict"] == "DIRECT_IMPACT")
+        why = (f"{len(relevant)} change{'s' if len(relevant) != 1 else ''} may concern you"
+               + (f" ({direct} directly)" if direct else "") if relevant
+               else "none shown to concern your profile")
+        headline = f"{title}: {table['headline']} {why[0].upper() + why[1:]}."
         body = {"summary": summary["text"], "summary_status": summary["status"],
-                "rows": personal["rows"][:25], "total_rows": len(personal["rows"]),
-                "mentions_you": mentions}
+                "rows": table["rows"][:25], "total_rows": len(table["rows"]),
+                "mentions_you": len(relevant), "impact": {"relevant": relevant[:10], "counts": counts},
+                "surfaced_because": "you follow this policy" if follows else
+                "a change may concern your profile, and this policy is in your documents"}
         created += bool(tools.alert(contact, job.document_id, old_id, new_id, headline, body))
     trace.finish(f"{created} alert(s) created. Nothing is sent outside the app.", alerts=created)
 

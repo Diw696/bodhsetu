@@ -54,21 +54,66 @@ body {
 
 header.site {
   width: 100%;
-  max-width: 1080px;
+  max-width: 1280px;
   margin: 0 auto;
-  padding: 20px 24px;
+  padding: 14px 28px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 16px;
+  gap: 20px;
+  flex-wrap: wrap;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(247, 246, 241, 0.88);
+  backdrop-filter: saturate(140%) blur(10px);
+  -webkit-backdrop-filter: saturate(140%) blur(10px);
+  border-bottom: 1px solid rgba(20, 33, 28, 0.07);
 }
 
-header.site nav { display: flex; gap: 22px; font-size: 0.95rem; flex-wrap: wrap; }
-header.site nav a { color: var(--muted); font-weight: 500; text-decoration: none; padding: 4px 0; }
-header.site nav a:hover { color: var(--ink); }
-header.site nav a.active { color: var(--ink); font-weight: 600; border-bottom: 2px solid var(--accent); }
+/* The wordmark: a Devanagari "ba" in a deep-green seal, then the name in serif. */
+.brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); }
+.brand-mark {
+  width: 32px; height: 32px; border-radius: 9px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: linear-gradient(145deg, #2a7258, #163f31);
+  color: #f3efe2; font-weight: 700; font-size: 1.05rem;
+  box-shadow: 0 1px 0 rgba(255,255,255,0.25) inset, 0 4px 10px rgba(22, 63, 49, 0.22);
+}
+.brand-name { font-family: Georgia, "Times New Roman", serif; font-size: 1.22rem; font-weight: 700; letter-spacing: -0.01em; }
 
-header.site .right { display: flex; align-items: center; gap: 14px; }
+header.site nav { display: flex; gap: 4px; font-size: 0.93rem; flex-wrap: wrap; }
+header.site nav a {
+  color: var(--muted); font-weight: 500; text-decoration: none;
+  padding: 7px 12px; border-radius: 999px; transition: background 0.15s, color 0.15s;
+}
+header.site nav a:hover { color: var(--ink); background: rgba(31, 90, 69, 0.06); }
+header.site nav a.active { color: var(--accent); font-weight: 600; background: rgba(31, 90, 69, 0.1); }
+
+header.site .right { display: flex; align-items: center; gap: 12px; }
+header.site .account-label { white-space: nowrap; }
+.header-cta {
+  display: inline-flex; align-items: center; height: 38px; padding: 0 16px;
+  border-radius: 999px; background: var(--ink); color: #f7f6f1;
+  font-size: 0.88rem; font-weight: 600; text-decoration: none; white-space: nowrap;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.header-cta:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(20, 33, 28, 0.18); }
+.header-cta.active { background: var(--accent); }
+
+@media (max-width: 980px) {
+  header.site nav { order: 3; width: 100%; overflow-x: auto; flex-wrap: nowrap; }
+  header.site nav a { white-space: nowrap; }
+}
+@media (max-width: 600px) {
+  /* Two rows of header would cover a third of a phone screen: let it scroll away. */
+  header.site { position: static; }
+}
+@media (max-width: 520px) {
+  header.site { padding: 12px 16px; }
+  .account-pill .account-label { display: none; }
+  .header-cta { padding: 0 12px; }
+}
 
 .account-wrap {
   position: relative;

@@ -150,7 +150,11 @@ class Settings:
             llm_max_tokens=_get_int(
                 "NIYAMSETU_RAG_LLM_MAX_TOKENS", "LLM_MAX_TOKENS", 512
             ),
-            llm_api_key=os.environ.get("NIYAMSETU_RAG_LLM_API_KEY", os.environ.get("LLM_API_KEY")),
+            # GROQ_API_KEY is accepted as the standard name for the Groq key.
+            llm_api_key=os.environ.get("NIYAMSETU_RAG_LLM_API_KEY")
+            or os.environ.get("LLM_API_KEY")
+            or (os.environ.get("GROQ_API_KEY") if _get_str(
+                "NIYAMSETU_RAG_LLM_PROVIDER", "LLM_PROVIDER", "none").strip().lower() == "groq" else None),
             llm_base_url=os.environ.get("NIYAMSETU_RAG_LLM_BASE_URL", os.environ.get("LLM_BASE_URL")),
             llm_timeout_seconds=_get_float(
                 "NIYAMSETU_RAG_LLM_TIMEOUT", "LLM_TIMEOUT", 60.0

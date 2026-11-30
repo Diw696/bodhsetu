@@ -136,41 +136,44 @@ def reply_for(
     p = clean_profile(profile)
     name = f" {first_name}" if first_name else ""
     who = _who(p)
-    starters = (
-        ["Which government schemes suit me?", "What help can I get to earn more?"]
-        if p.get("primary_occupation")
-        else ["What can you do?"]
-    )
+    # BodhSetu's purpose is policy change and its impact on people; scheme
+    # suggestions remain available when asked for, but are not offered here.
+    starters = [
+        "What changed in the latest version?",
+        "How does this policy affect me?",
+        "What new obligations or deadlines are there?",
+    ]
 
     if kind == "greeting":
         if who:
             text = (
-                f"Hi{name}! I see you're {who}. Based on that, I can suggest government "
-                "schemes that fit you, show you the official document for each one, and "
-                "answer your questions from any policy document you add. How can I help you today?"
+                f"Hi{name}! You're {who}. Ask me about any policy in your collection: "
+                "I'll show what changed between its versions, which changes concern people "
+                "like you, and the exact clause and page behind every answer."
             )
         else:
             text = (
-                f"Hi{name}! I can suggest government schemes and answer questions from the "
-                "policy documents you add. Complete your profile (location, age, occupation) "
-                "and I can tailor suggestions to you. How can I help?"
+                f"Hi{name}! Ask me about any policy in your collection: I'll show what changed "
+                "between its versions and quote the clause and page behind every answer. "
+                "Complete your profile (occupation, state, age) so I can point out the changes "
+                "that concern you."
             )
         return ConversationReply(kind, text, suggested_questions=starters)
 
     if kind == "smalltalk":
         return ConversationReply(
             kind,
-            f"You're welcome{name}! Ask me whenever you want to find a scheme or understand a policy document.",
+            f"You're welcome{name}! Ask me whenever a policy changes and you want to know what it means for you.",
             suggested_questions=starters,
         )
 
     if kind == "about":
         return ConversationReply(
             kind,
-            "I'm BodhSetu. I do three things: (1) suggest government schemes that match your "
-            "profile, with a link to each official document; (2) add that document, or any "
-            "policy PDF you upload, to your own collection; (3) answer questions from your "
-            "documents, quoting the exact clause and page. I don't guess: if a document "
+            "I'm BodhSetu. I read official policy documents and their new versions, (1) explain "
+            "what a policy says, (2) show exactly what changed between two versions, checked "
+            "against both, and (3) point out the changes that concern people like you, from "
+            "your confirmed profile. Every statement quotes its clause and page; if a document "
             "doesn't say something, I tell you.",
             suggested_questions=starters,
         )
