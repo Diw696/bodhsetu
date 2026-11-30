@@ -921,6 +921,42 @@ def link_supersedes(
     }
 
 
+def set_supersedes(
+    newer_public_id: str, older_public_id: str, *, url: Optional[str] = None
+) -> bool:
+    """Record that one stored version replaces another, as a person declared.
+
+    Same rules as :func:`link_supersedes`: same document, no self-reference, no
+    cycle. An existing link is never overwritten.
+    """
+    with transaction(url) as conn:
+        rows = {
+            row.public_id: row
+            for row in conn.execute(
+                text(
+                    "SELECT id, public_id, document_id, supersedes_version_id "
+                    "FROM document_versions WHERE public_id IN (:n, :o)"
+                ),
+                {"n": newer_public_id, "o": older_public_id},
+            )
+        }
+        newer, older = rows.get(newer_public_id), rows.get(older_public_id)
+        if (
+            newer is None
+            or older is None
+            or newer.id == older.id
+            or newer.document_id != older.document_id
+            or newer.supersedes_version_id is not None
+            or _would_cycle(conn, int(newer.id), int(older.id))
+        ):
+            return False
+        conn.execute(
+            text("UPDATE document_versions SET supersedes_version_id = :o WHERE id = :n"),
+            {"o": older.id, "n": newer.id},
+        )
+    return True
+
+
 def _would_cycle(conn: Connection, version_id: int, target_id: int) -> bool:
     """Would pointing ``version_id`` at ``target_id`` close a cycle?
 

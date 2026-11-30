@@ -76,7 +76,7 @@
   <main class="site wide" id="main">
     <p class="eyebrow">Bridging policies. Connecting people.</p>
     <h1 class="display">Explore <em>policies.</em></h1>
-    <p class="lead">Browse every document in the collection, or search the clauses inside them. Every result carries the document and page it came from.</p>
+    <p class="lead">The policy documents you have added. Open one to read it, or search inside all of them at once — every result shows the document and the page it came from.</p>
 
     <div class="counts" id="counts" aria-live="polite"></div>
 
@@ -94,7 +94,7 @@
 
     <div class="mode" role="group" aria-label="What to search">
       <button type="button" class="pill" id="modeDocuments" aria-pressed="true">Documents</button>
-      <button type="button" class="pill" id="modeClauses" aria-pressed="false">Clauses</button>
+      <button type="button" class="pill" id="modeClauses" aria-pressed="false">Passages inside documents</button>
       <button type="button" class="pill" id="clearAll">Clear filters</button>
     </div>
 
@@ -128,7 +128,7 @@
             <select id="fSort" class="compact"></select>
           </div>
 
-          <div class="facet-group" id="methodGroup" hidden>
+          <div class="facet-group" id="methodGroup" hidden style="display:none">
             <label for="fMethod">Segmentation</label>
             <select id="fMethod" class="compact">
               <option value="clause_aware">Clause-aware</option>
@@ -208,11 +208,10 @@
       const counts = $('counts');
       clear(counts);
       const method = $('fMethod').value || 'clause_aware';
+      void method;
       [
-        [facets.documents, 'documents'],
-        [facets.versions, 'versions'],
-        [facets.pages, 'pages'],
-        [(facets.segments && facets.segments[method]) || 0, 'clauses'],
+        [facets.documents, facets.documents === 1 ? 'document' : 'documents'],
+        [facets.pages, facets.pages === 1 ? 'page' : 'pages'],
       ].forEach(([n, k]) => {
         const box = el('div', 'count-box');
         box.appendChild(el('div', 'n', n));
@@ -228,12 +227,19 @@
         clear(results);
         results.appendChild(noteNode(
           null,
-          'The collection is empty',
-          'No documents have been ingested yet. Use Add Document to upload an official policy PDF — it will appear here as soon as it is processed.'
+          'You haven’t added any documents yet',
+          'Ask BodhSetu which government schemes suit you — each suggestion has an “Add to my documents” button. '
+          + 'Or upload a policy PDF you already have.'
         ));
-        const link = el('a', 'btn', 'Add a document');
+        const row = el('div', 'row keep');
+        row.style.gap = '10px';
+        const find = el('a', 'btn', 'Find schemes for me');
+        find.href = 'chat.html?q=' + encodeURIComponent('Which government schemes suit me?');
+        const link = el('a', 'btn ghost', 'Upload a PDF');
         link.href = 'add-document.html';
-        results.appendChild(link);
+        row.appendChild(find);
+        row.appendChild(link);
+        results.appendChild(row);
         $('resultsMeta').textContent = '';
         return;
       }
@@ -370,16 +376,12 @@
 
       const tags = el('div', 'tags');
       if (hit.document_type) tags.appendChild(el('span', 'tag', hit.document_type));
-      tags.appendChild(el('span', 'tag', hit.document_id));
-      tags.appendChild(el('span', 'tag', plural(hit.version_count || 1, 'version')));
+      if ((hit.version_count || 1) > 1) tags.appendChild(el('span', 'tag', plural(hit.version_count, 'issue')));
       tags.appendChild(el('span', 'tag', plural(hit.page_count || 0, 'page')));
-      if (hit.clause_count !== undefined && hit.clause_count !== null) {
-        tags.appendChild(el('span', 'tag', plural(hit.clause_count, 'clause')));
-      }
       if (hit.matched_clauses) {
-        tags.appendChild(el('span', 'tag strong', plural(hit.matched_clauses, 'matching clause')));
+        tags.appendChild(el('span', 'tag strong', plural(hit.matched_clauses, 'matching passage')));
       }
-      if (hit.metadata_match) tags.appendChild(el('span', 'tag strong', 'title / reference match'));
+      if (hit.metadata_match) tags.appendChild(el('span', 'tag strong', 'matches the title'));
       if (hit.extraction_status && hit.extraction_status !== 'ok') {
         tags.appendChild(el('span', 'tag removed', 'extraction: ' + hit.extraction_status));
       }
@@ -390,9 +392,9 @@
         snippet.appendChild(highlight(hit.best_clause.snippet || ''));
         card.appendChild(snippet);
         const where = el('p', 'meta');
-        where.textContent = `Strongest match: clause ${hit.best_clause.clause_number || hit.best_clause.clause_id}`
-          + ` · page ${hit.best_clause.page_start}`
-          + (hit.best_clause.page_end !== hit.best_clause.page_start ? `–${hit.best_clause.page_end}` : '');
+        where.textContent = 'Best match: '
+          + sectionLabel(hit.best_clause.clause_number, hit.best_clause.snippet, hit.best_clause.heading)
+          + ' · ' + pageLabel(hit.best_clause.page_start, hit.best_clause.page_end);
         card.appendChild(where);
       }
 
@@ -405,9 +407,8 @@
     function clauseCard(hit) {
       const card = el('div', 'card');
       const h3 = el('h3');
-      const label = hit.clause_number
-        ? `Clause ${hit.clause_number}` + (hit.heading ? ` — ${hit.heading}` : '')
-        : (hit.heading || hit.clause_id);
+      const label = sectionLabel(hit.clause_number, hit.text || hit.snippet, hit.heading)
+        + ' · ' + pageLabel(hit.page_start, hit.page_end);
       const link = el('a', null, label);
       link.href = 'document.html?document_id=' + encodeURIComponent(hit.document_id)
         + '&version_id=' + encodeURIComponent(hit.version_id)
@@ -424,14 +425,7 @@
       card.appendChild(snippet);
 
       const tags = el('div', 'tags');
-      tags.appendChild(el('span', 'tag strong',
-        `page ${hit.page_start}${hit.page_end !== hit.page_start ? '–' + hit.page_end : ''}`));
-      if (hit.segment_type) tags.appendChild(el('span', 'tag', hit.segment_type));
-      tags.appendChild(el('span', 'tag', hit.clause_id));
-      tags.appendChild(el('span', 'tag', hit.version_label));
-      if (hit.clause_number_ambiguous) {
-        tags.appendChild(el('span', 'tag modified', 'clause number uncertain'));
-      }
+      tags.appendChild(el('span', 'tag strong', pageLabel(hit.page_start, hit.page_end)));
       card.appendChild(tags);
 
       card.appendChild(saveRow({

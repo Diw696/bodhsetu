@@ -278,7 +278,7 @@
 
       let saved = false;
 
-      // Method 1: local NiyamSetu FastAPI backend
+      // Accounts are created by this application's own server and nowhere else.
       try {
         const resp = await fetch('/api/register', {
           method: 'POST',
@@ -290,45 +290,14 @@
           saved = true;
           if (result.token) localStorage.setItem('bodhsetu_token', result.token);
         } else if (resp.status === 409) {
+          // The typed password is no longer needed once we leave this flow.
+          sessionStorage.removeItem('bodhsetu_step1_data');
           message.textContent = 'An account with this email or mobile number already exists. Taking you to Sign In...';
           setTimeout(() => goToLogin(payload.contact), 1500);
           return;
         }
       } catch (err) {
         console.warn('Local /api/register error:', err);
-      }
-
-      // Method 2: Supabase fallback
-      if (!saved) {
-        try {
-          const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(payload.password));
-          const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-          const body = Object.assign({}, payload, { password: 'sha256:' + hex });
-
-          const key = 'sb_publishable_F2RHMXsrlRD3OYjfHt-YfQ_0x6Sf9O8';
-          const resp = await fetch('https://ipxqutjnwyilfbletkir.supabase.co/rest/v1/user_database', {
-            method: 'POST',
-            headers: {
-              apikey: key,
-              Authorization: 'Bearer ' + key,
-              'Content-Type': 'application/json',
-              Prefer: 'return=representation'
-            },
-            body: JSON.stringify(body)
-          });
-
-          if (resp.status === 200 || resp.status === 201) {
-            saved = true;
-          } else if (resp.status === 409) {
-            message.textContent = 'An account with this email or mobile number already exists. Taking you to Sign In...';
-            setTimeout(() => goToLogin(payload.contact), 1500);
-            return;
-          } else {
-            console.error('Supabase insert error:', resp.status, await resp.text());
-          }
-        } catch (err) {
-          console.error('Supabase connection error:', err);
-        }
       }
 
       if (saved) {
@@ -339,7 +308,7 @@
         window.location.href = 'login.html?contact=' + encodeURIComponent(payload.contact) + '&registered=true';
       } else {
         reset();
-        message.textContent = 'Could not save your registration. Please check your internet connection and try again.';
+        message.textContent = 'Could not save your registration. Check that BodhSetu is running, then try again.';
       }
     });
   </script>

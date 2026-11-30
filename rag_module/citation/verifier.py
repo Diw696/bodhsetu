@@ -39,6 +39,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Sequence, Set, Tuple
 
+from rag_module.chunking import is_chunk, public_segment
 from rag_module.core.models import Citation, ClauseSegment, RetrievedPassage
 
 __all__ = [
@@ -141,6 +142,8 @@ class CitationReport:
     rejected_clause_ids: List[str] = field(default_factory=list)
     #: True when the answer made factual claims but cited nothing valid.
     uncited: bool = False
+    #: Retrieval-chunk id -> the real clause its citation resolved to.
+    resolved_clause_ids: Dict[str, str] = field(default_factory=dict)
 
     @property
     def verified_count(self) -> int:
@@ -227,7 +230,17 @@ class CitationVerifier:
                 continue
 
             segment = passage.segment
-            quote = _trim_to_word(segment.text.strip(), self.quote_chars)
+            if is_chunk(segment):
+                # A search chunk spans several stored clauses. The citation
+                # names the one that supports the sentence citing this marker,
+                # and quotes the supporting part of it -- verbatim.
+                claim = _claim_terms(answer, marker)
+                member = _best_member(segment, claim)
+                report.resolved_clause_ids[segment.clause_id] = member["clause_id"]
+                segment = _member_segment(segment, member)
+                quote = _supporting_window(segment.text, claim, self.quote_chars)
+            else:
+                quote = _trim_to_word(segment.text.strip(), self.quote_chars)
             status, raw = self.verify_quote(quote, segment)
 
             if status == "REJECTED":
@@ -252,11 +265,74 @@ class CitationVerifier:
                     verification_status=status,
                     extracted_raw_quote=raw,
                     char_offset=char_offset,
+                    marker=marker,
                 )
             )
 
         report.uncited = bool(answer.strip()) and not report.citations
         return report
+
+
+_SENTENCES = re.compile(r"(?<=[.!?\u0964])\s+|\n+")
+_WORD = re.compile(r"\d[\d,.]*\d|\d|[^\W\d_]{3,}", re.UNICODE)
+
+
+def _terms(text: str) -> Set[str]:
+    return {t.replace(",", "") for t in _WORD.findall((text or "").lower())}
+
+
+def _overlap(claim: Set[str], text: str) -> float:
+    """Shared terms, with figures counting triple: they identify a provision."""
+    shared = claim & _terms(text)
+    return float(sum(3 if t[0].isdigit() else 1 for t in shared))
+
+
+def _claim_terms(answer: str, marker: str) -> Set[str]:
+    """Words of the sentences that cite ``marker`` (the whole answer if none)."""
+    cited = [
+        sentence
+        for sentence in _SENTENCES.split(answer or "")
+        if marker in extract_markers(sentence)
+    ]
+    return _terms(MARKER_PATTERN.sub(" ", " ".join(cited) if cited else answer or ""))
+
+
+def _best_member(chunk: ClauseSegment, claim: Set[str]) -> Dict[str, object]:
+    members = chunk.metadata["members"]
+    # max() keeps the first of equals, so ties resolve to reading order.
+    return max(members, key=lambda m: _overlap(claim, m["text"]))
+
+
+def _member_segment(chunk: ClauseSegment, member: Dict[str, object]) -> ClauseSegment:
+    """The stored clause behind one member, with that clause's own pages."""
+    base = public_segment(chunk, str(member["clause_id"]))
+    return ClauseSegment(
+        document_id=base.document_id,
+        version_id=base.version_id,
+        clause_id=base.clause_id,
+        fingerprint=base.fingerprint,
+        ordinal=base.ordinal,
+        segment_type=base.segment_type,
+        text=str(member["text"]),
+        page_start=int(member["page_start"]),
+        page_end=int(member["page_end"]),
+        pages=list(member["pages"]),
+        clause_number=base.clause_number,
+        heading=base.heading,
+        segmentation_method=base.segmentation_method,
+        offset_basis=base.offset_basis,
+        metadata=base.metadata,
+    )
+
+
+def _supporting_window(text: str, claim: Set[str], limit: int) -> str:
+    """The verbatim stretch of ``text``, up to ``limit`` chars, that best matches."""
+    body = text.strip()
+    if len(body) <= limit:
+        return body
+    starts = [0] + [m.end() for m in _SENTENCES.finditer(body) if m.end() < len(body)]
+    best = max(starts, key=lambda s: _overlap(claim, body[s:s + limit]))
+    return _trim_to_word(body[best:], limit)
 
 
 def _single_page_offsets(

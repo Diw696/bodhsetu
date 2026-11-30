@@ -74,6 +74,22 @@ class ContextBlock:
     def render(self, document_titles: Optional[Dict[str, str]] = None) -> str:
         """Render this block for the prompt."""
         segment = self.segment
+        meta = segment.metadata or {}
+        if meta.get("source_kind") == "external":
+            # An outside source: say what kind, who published it, as of when,
+            # and (for a PDF) which page -- so the model can attribute it and
+            # cannot mistake background reading for an official rule.
+            kind = (
+                "OFFICIAL SOURCE"
+                if meta.get("authority") == "official"
+                else "BACKGROUND ONLY - not an official source"
+            )
+            where = f", page {segment.page_start}" if meta.get("authority") == "official" else ""
+            header = (
+                f"[{self.marker}] EXTERNAL - {kind} | {meta.get('document_title')} | "
+                f"{meta.get('publisher')} | {meta.get('as_of')}{where}"
+            )
+            return f"{header}\n{self.text}"
         titles = document_titles or {}
         title = titles.get(segment.document_id) or segment.document_id
 

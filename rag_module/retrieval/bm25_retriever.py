@@ -52,6 +52,11 @@ def compose_searchable_text(segment: ClauseSegment) -> str:
     """
     parts: List[str] = []
 
+    # Set on retrieval chunks: document title and section, for search only.
+    prefix = str((segment.metadata or {}).get("search_prefix") or "").strip()
+    if prefix:
+        parts.append(prefix)
+
     cn = (segment.clause_number or "").strip()
     if cn:
         parts.append(f"clause {cn} {cn}")
@@ -292,6 +297,11 @@ class BM25Retriever(BaseRetriever):
     def corpus_size(self) -> int:
         """Number of indexed segments."""
         return len(self._segments)
+
+    @property
+    def vocabulary(self):
+        """Every token the indexed corpus contains."""
+        return self._bm25.idf.keys() if self._bm25 is not None else ()
 
     def term_idf(self, term: str) -> float:
         """Lucene BM25 IDF for one token, including tokens not in the corpus.

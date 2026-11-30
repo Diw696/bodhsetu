@@ -527,3 +527,133 @@ def test_explicit_settings_skip_dotenv(repository: FakeRepository, monkeypatch) 
         repository, settings=unconfigured_settings(), auto_embedder=False
     )
     assert "called" not in loaded
+
+
+# --------------------------------------------------------------------------- #
+# Personalisation
+# --------------------------------------------------------------------------- #
+
+PROFILE = {
+    "state": "Punjab",
+    "age_group": "26–40",
+    "primary_occupation": "Farmer",
+}
+
+
+def _client_with_profile(service: AskService, monkeypatch, profile) -> TestClient:
+    import backend.app.ask.api as ask_api
+
+    monkeypatch.setattr(ask_api, "get_ask_profile", lambda request: dict(profile))
+    return make_client(service)
+
+
+def test_profile_reaches_the_model_and_is_reported(repository, monkeypatch) -> None:
+    provider = MockProvider(reply="As a farmer, banks must set up special cells [S1].")
+    service = AskService(repository, provider=provider, auto_embedder=False)
+    client = _client_with_profile(service, monkeypatch, PROFILE)
+
+    body = client.post(
+        "/api/ask", json={"question": "what credit help is best for me, special cells?"}
+    ).json()
+
+    assert body["personalization"]["applied"] is True
+    assert body["personalization"]["summary"] == "Farmer · 26–40 · Punjab"
+    prompt = provider.calls[0]["user_prompt"]
+    assert "ABOUT THE READER" in prompt and "Occupation: Farmer" in prompt
+    # the user's own wording is what is displayed back
+    assert body["question"] == "what credit help is best for me, special cells?"
+    # a profile line is never a citation
+    assert all(c["clause_id"].startswith("CLS-") for c in body["citations"])
+
+
+def test_personalize_false_ignores_the_profile(repository, monkeypatch) -> None:
+    provider = MockProvider(reply="Banks must set up special cells [S1].")
+    service = AskService(repository, provider=provider, auto_embedder=False)
+    client = _client_with_profile(service, monkeypatch, PROFILE)
+    # the monkeypatched lookup still returns a profile; the flag must stop its use
+    import backend.app.ask.api as ask_api
+    monkeypatch.setattr(ask_api, "get_ask_profile", lambda request: {})
+
+    body = client.post(
+        "/api/ask",
+        json={"question": "special cells for credit flow", "personalize": False},
+    ).json()
+    assert body["personalization"]["applied"] is False
+    assert "ABOUT THE READER" not in provider.calls[0]["user_prompt"]
+
+
+def test_anonymous_user_gets_the_unchanged_behaviour(repository) -> None:
+    provider = MockProvider(reply="Banks must set up special cells [S1].")
+    service = AskService(repository, provider=provider, auto_embedder=False)
+    body = make_client(service).post(
+        "/api/ask", json={"question": "special cells for credit flow"}
+    ).json()
+    assert body["personalization"]["applied"] is False
+    assert "ABOUT THE READER" not in provider.calls[0]["user_prompt"]
+
+
+# --------------------------------------------------------------------------- #
+# External sources and profile relevance
+# --------------------------------------------------------------------------- #
+
+FARM_PAGE = (
+    "Under the scheme, all land holding farmer families are eligible for income "
+    "support of Rs. 6000 per year, payable in three equal instalments directly "
+    "into the bank accounts of beneficiaries. " * 3
+)
+
+
+def _external():
+    from rag_module.external import ExternalDiscovery
+    from rag_module.external.fetch import FetchedDocument
+
+    return ExternalDiscovery(
+        fetch_pdf=lambda url: FetchedDocument(
+            url=url, pages=["cover", FARM_PAGE], fetched_at="2026-11-18T10:00:00+00:00"
+        ),
+        fetch_json=lambda url: {"pages": []},
+    )
+
+
+# Personal, but phrased as a topic-less "help me earn" question that is not a
+# request for suggestions, so it reaches the grounded pipeline.
+FARMER_Q = "how do I increase my income?"
+
+
+def test_a_farmer_is_not_shown_an_unrelated_stored_document(repository, monkeypatch) -> None:
+    provider = MockProvider(reply="Eligible land holding farmer families get income support [S1].")
+    service = AskService(repository, provider=provider, auto_embedder=False, external=_external())
+    client = _client_with_profile(service, monkeypatch, {"primary_occupation": "Farmer"})
+
+    body = client.post("/api/ask", json={"question": FARMER_Q}).json()
+
+    assert body["personalization"]["profile_mismatch"] is True
+    assert body["external"]["used"] is True and body["external"]["official"] is True
+    # nothing from the stored SC/ST credit circular reaches the reader or the model
+    assert all(p["source_kind"] == "external" for p in body["passages"])
+    assert "special cells" not in provider.calls[0]["user_prompt"]
+    assert "EXTERNAL - OFFICIAL SOURCE" in provider.calls[0]["user_prompt"]
+
+    cite = body["citations"][0]
+    assert cite["source_kind"] == "external" and cite["authority"] == "official"
+    assert cite["source_url"].startswith("https://")
+    assert cite["as_of"] and cite["accessed_at"].startswith("2026-11-18")
+    assert cite["verification_status"] == "STRICT_VERBATIM"
+
+
+def test_external_can_be_switched_off_per_request(repository, monkeypatch) -> None:
+    provider = MockProvider(reply="x [S1].")
+    service = AskService(repository, provider=provider, auto_embedder=False, external=_external())
+    client = _client_with_profile(service, monkeypatch, {"primary_occupation": "Farmer"})
+    body = client.post("/api/ask", json={"question": FARMER_Q, "external": False}).json()
+    assert body["external"]["used"] is False
+    assert provider.calls == []          # nothing relevant stored, nothing outside: no model call
+    assert body["status"] == "insufficient_evidence"
+
+
+def test_ask_never_leaves_the_collection_unless_configured(repository, monkeypatch) -> None:
+    service = AskService(repository, provider=MockProvider(reply="x"), auto_embedder=False)
+    client = _client_with_profile(service, monkeypatch, {"primary_occupation": "Farmer"})
+    body = client.post("/api/ask", json={"question": FARMER_Q}).json()
+    assert body["external"]["used"] is False
+    assert all(p["source_kind"] == "stored" for p in body["passages"])

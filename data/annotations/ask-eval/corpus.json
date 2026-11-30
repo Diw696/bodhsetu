@@ -1,0 +1,86 @@
+{
+  "note": "Frozen corpus for the Ask evaluation. PDFs are git-ignored; checksums pin them. source_url is null where the origin URL was not recorded when the file was added locally.",
+  "documents": [
+    {
+      "key": "pmusp",
+      "file": "pmusp.pdf",
+      "sha256": "131d34f467527d74600fb770e6920cb1f3a0ab0a64db0df35694292d4c93f605",
+      "title": "PM-USP Central Sector Scheme of Scholarship: Guidelines",
+      "department": "Ministry of Education",
+      "source_url": "https://scholarships.gov.in/public/schemeGuidelines/CSSS_GUIDLINES_06022024.pdf",
+      "role": "questioned"
+    },
+    {
+      "key": "pmis",
+      "file": "pmis.pdf",
+      "sha256": "57939c06bd70a11dea21e6af7a90a185a620287d40d5b0789c2513f3d6be42c1",
+      "title": "Prime Minister's Internship Scheme (PIB backgrounder)",
+      "department": "PIB",
+      "source_url": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2024/oct/doc20241012415201.pdf",
+      "role": "questioned"
+    },
+    {
+      "key": "ugc_safety",
+      "file": "ugc_safety.pdf",
+      "sha256": "24445ef38839e01660e99887415a666ea98b9e5d03dc0fc62347632bd1353ada",
+      "title": "UGC Guidelines on Safety of Students",
+      "department": "University Grants Commission",
+      "source_url": null,
+      "role": "questioned"
+    },
+    {
+      "key": "ugc_griev",
+      "file": "ugc_griev.pdf",
+      "sha256": "383545c844b5f38dce6b4a420b3d364acff451f5d5bd9e571ddde14d257580e0",
+      "title": "UGC (Redressal of Grievances of Students) Regulations, 2023",
+      "department": "University Grants Commission",
+      "source_url": null,
+      "role": "questioned"
+    },
+    {
+      "key": "ugc_entitle",
+      "file": "ugc_entitle.pdf",
+      "sha256": "e751caf00f2b2509953adb796f3c6bc9a1009d4db5dfc03f0f28b1648a803bcd",
+      "title": "UGC Guidelines for Students' Entitlement",
+      "department": "University Grants Commission",
+      "source_url": null,
+      "role": "questioned"
+    },
+    {
+      "key": "aicte",
+      "file": "aicte.pdf",
+      "sha256": "9feb2abbed13e618729841b931d456a88825b677f986993580f1dc15244f88e0",
+      "title": "AICTE Internship Policy: Guidelines and Procedures",
+      "department": "AICTE",
+      "source_url": null,
+      "role": "questioned"
+    },
+    {
+      "key": "pmkisan",
+      "file": "pmkisan.pdf",
+      "sha256": "5a1d66c706320b784d64b7dc33db3e1938a8bc82338df0967785574c14e2a594",
+      "title": "PM-KISAN Scheme Operational Guidelines",
+      "department": "Ministry of Agriculture",
+      "source_url": null,
+      "role": "questioned"
+    },
+    {
+      "key": "kcc",
+      "file": "kcc.pdf",
+      "sha256": "59186de69287b83f2d59fdd0e2fc7cc22c1e8a154ebbdf8353dbf65babd1538a",
+      "title": "Kisan Credit Card: Fueling Growth in Agriculture (PIB backgrounder)",
+      "department": "PIB",
+      "source_url": null,
+      "role": "questioned"
+    },
+    {
+      "key": "leadbank",
+      "file": "leadbank.pdf",
+      "sha256": "4755ccbdb7f954d9d54056993854104642f243864659b1b8d37db7e84312d445",
+      "title": "RBI Master Circular - Lead Bank Scheme (2018)",
+      "department": "Reserve Bank of India",
+      "source_url": null,
+      "role": "distractor"
+    }
+  ]
+}

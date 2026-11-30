@@ -217,16 +217,16 @@
       e.preventDefault();
       const val = contact.value.trim();
       if (isValidContact(val)) {
-        say('Password reset link sent to ' + val);
+        // Nothing sends email or SMS yet, so nothing may claim it did.
+        say('Password reset is not available yet in this prototype.');
       } else {
         say('Enter your email or mobile above, then click Forgot password.');
         contact.focus();
       }
     });
 
-    // Signing in is the teammate's auth module (Flask + Supabase). Exploring
-    // policies, comparing issues and adding documents need no account, so a
-    // failed sign-in must not be a dead end.
+    // Browsing the public policy library needs no account, so a failed sign-in
+    // must not be a dead end.
     function showBrowseFallback() {
       if (document.getElementById('browseFallback')) return;
       const p = document.createElement('p');
@@ -267,7 +267,7 @@
       submitBtn.textContent = 'Signing in...';
       const done = () => { submitBtn.disabled = false; submitBtn.textContent = 'Sign In'; };
 
-      // Method A: local NiyamSetu FastAPI backend
+      // The password is checked by this application's own server and nowhere else.
       try {
         const resp = await fetch('/api/login', {
           method: 'POST',
@@ -294,56 +294,8 @@
         console.warn('Local /api/login error:', err);
       }
 
-      // Method B: Supabase fallback
-      try {
-        const base = 'https://ipxqutjnwyilfbletkir.supabase.co/rest/v1/user_database';
-        const key = 'sb_publishable_F2RHMXsrlRD3OYjfHt-YfQ_0x6Sf9O8';
-
-        const digits = contactVal.replace(/\D/g, '');
-        let url;
-        if (contactVal.includes('@')) {
-          url = base + '?contact=eq.' + encodeURIComponent(contactVal.toLowerCase()) + '&select=*';
-        } else if (digits.length >= 10) {
-          const core = digits.slice(-10);
-          const conds = [core, '+91' + core, '91' + core, '0' + core].map(c => 'contact.eq.' + c).join(',');
-          url = base + '?or=(' + conds + ')&select=*';
-        } else {
-          url = base + '?contact=eq.' + encodeURIComponent(contactVal) + '&select=*';
-        }
-
-        const resp = await fetch(url, { headers: { apikey: key, Authorization: 'Bearer ' + key } });
-        if (resp.ok) {
-          const records = await resp.json();
-          if (records && records.length > 0) {
-            const user = records[0];
-            const stored = user.password || '';
-
-            const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(passwordVal));
-            const hash = 'sha256:' + Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-
-            if (stored === hash || stored === passwordVal) {
-              delete user.password;
-              localStorage.setItem('bodhsetu_user', JSON.stringify(user));
-              sessionStorage.setItem('bodhsetu_user', JSON.stringify(user));
-              done();
-              say('Welcome back, ' + (user.full_name || contactVal) + '. Signing you in...');
-              window.location.href = 'user_home.html';
-            } else {
-              done();
-              say('Incorrect password. Please try again.');
-            }
-          } else {
-            done();
-            say('No account found for this contact. Please sign up first.');
-          }
-          return;
-        }
-      } catch (err) {
-        console.error('Supabase login error:', err);
-      }
-
       done();
-      say('Connection error. Please check your internet or start the backend.');
+      say('Could not sign in. Check that BodhSetu is running, then try again.');
       showBrowseFallback();
     });
   </script>

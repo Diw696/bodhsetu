@@ -128,7 +128,7 @@ def test_the_mount_adds_no_documented_api_path() -> None:
     ``include_in_schema=False``.
     """
     paths = create_app(Settings()).openapi()["paths"]
-    assert len(paths) == 16
+    assert len(paths) == 28
     assert all(path.startswith("/api/") for path in paths)
     assert "/" not in paths
     assert "/app" not in paths

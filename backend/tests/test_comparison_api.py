@@ -894,3 +894,30 @@ def test_the_openapi_schema_explains_the_reference_is_document_level():
     ]
     assert "document" in field["description"].lower()
     assert "version" in field["description"].lower()
+
+
+# --------------------------------------------------------------------------- #
+# Account isolation: another account's documents are never listed or compared
+# --------------------------------------------------------------------------- #
+
+
+def test_options_hide_another_accounts_documents(client: TestClient, monkeypatch):
+    import backend.app.comparison.api as compare_api
+
+    everyone = client.get("/api/compare/options").json()
+    first = everyone["documents"][0]["document_id"]
+    monkeypatch.setattr(compare_api, "hidden_document_ids", lambda owner, url: {first})
+    body = client.get("/api/compare/options").json()
+    assert first not in {d["document_id"] for d in body["documents"]}
+    assert body["comparable_pairs"] == sum(len(d["pairs"]) for d in body["documents"])
+
+
+def test_comparing_another_accounts_document_is_not_found(client: TestClient, monkeypatch):
+    import backend.app.comparison.api as compare_api
+
+    request = {"base_version_id": "VER-0018", "compare_version_id": "VER-0019"}
+    owner_doc = client.post("/api/compare", json=request).json()["base_version"]["document_id"]
+    monkeypatch.setattr(compare_api, "hidden_document_ids", lambda owner, url: {owner_doc})
+    response = client.post("/api/compare", json=request)
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "VERSION_NOT_FOUND"

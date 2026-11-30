@@ -22,9 +22,10 @@ from __future__ import annotations
 
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Request, status
 
 from backend.app.api.errors import ApiError
+from backend.app.api.visibility import viewer_contact
 from backend.app.api.schemas import ErrorResponse
 from backend.app.library_search.schemas import (
     ClauseSearchResponse,
@@ -114,6 +115,7 @@ def _raise_invalid(exc: InvalidQuery) -> None:
     responses=ERROR_RESPONSES,
 )
 def search_documents(
+    request: Request,
     q: str = _Q,
     strategy: str = _STRATEGY,
     method: str = _METHOD,
@@ -157,6 +159,7 @@ def search_documents(
             document_type=document_type,
             date_from=date_from,
             date_to=date_to,
+            owner=viewer_contact(request),
         )
     except InvalidQuery as exc:
         _raise_invalid(exc)
@@ -170,6 +173,7 @@ def search_documents(
     responses=ERROR_RESPONSES,
 )
 def search_clauses(
+    request: Request,
     q: str = _Q,
     strategy: str = _STRATEGY,
     method: str = _METHOD,
@@ -238,6 +242,7 @@ def search_clauses(
             segment_type=segment_type,
             date_from=date_from,
             date_to=date_to,
+            owner=viewer_contact(request),
             page_from=page_from,
             page_to=page_to,
         )
@@ -253,6 +258,7 @@ def search_clauses(
     responses=ERROR_RESPONSES,
 )
 def suggest(
+    request: Request,
     q: str = Query(
         "",
         max_length=120,
@@ -268,7 +274,7 @@ def suggest(
     no page reference to check it against, so only document identity fields
     are suggested.
     """
-    return SuggestResponse(**service.suggest(q, limit=limit))
+    return SuggestResponse(**service.suggest(q, limit=limit, owner=viewer_contact(request)))
 
 
 @library_router.get(
@@ -278,6 +284,7 @@ def suggest(
     responses=ERROR_RESPONSES,
 )
 def facets(
+    request: Request,
     service: SearchService = Depends(get_search_service),
 ) -> FacetsResponse:
     """Everything the Library needs to render its filters and counts.
@@ -288,7 +295,7 @@ def facets(
     document which does not print its department is recorded honestly; the UI
     shows it as "Not stated" and filtering on it works.
     """
-    return FacetsResponse(**service.facets())
+    return FacetsResponse(**service.facets(owner=viewer_contact(request)))
 
 
 def _check_dates(date_from: Optional[str], date_to: Optional[str]) -> None:

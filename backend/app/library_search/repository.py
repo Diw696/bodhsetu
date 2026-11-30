@@ -149,7 +149,12 @@ class SearchFilters:
         segment_type: Optional[str] = None,
         page_from: Optional[int] = None,
         page_to: Optional[int] = None,
+        owner: Optional[str] = None,
     ) -> None:
+        #: The signed-in contact ("" anonymous) whose visibility applies, or
+        #: None for "no account scoping" (a database that has no owners).
+        #: Deliberately absent from ``as_dict``: a contact is never echoed.
+        self.owner = owner
         self.department = department
         self.document_type = document_type
         self.date_from = date_from
@@ -193,6 +198,12 @@ class SearchFilters:
         if self.version_id is not None and include_version:
             parts.append("v.public_id = :f_version_id")
             params["f_version_id"] = self.version_id
+        if self.owner is not None:
+            from backend.app.api.visibility import ownership_sql
+
+            fragment, owner_params = ownership_sql(self.owner)
+            parts.append(fragment)
+            params.update(owner_params)
         if self.date_from is not None:
             parts.append("v.publication_date >= CAST(:f_date_from AS DATE)")
             params["f_date_from"] = self.date_from
@@ -837,7 +848,15 @@ def _substring_snippet(row: Any, query: str, window: int = 90) -> str:
 # Facets and suggestions
 # --------------------------------------------------------------------------- #
 
-def facet_counts(*, url: Optional[str] = None) -> Dict[str, Any]:
+def owners_tracked(url: Optional[str] = None) -> bool:
+    """Whether this database records document owners (``user_documents``)."""
+    from backend.app.api.visibility import ownership_tracked
+
+    with connection(url) as conn:
+        return ownership_tracked(conn)
+
+
+def facet_counts(*, url: Optional[str] = None, owner: Optional[str] = None) -> Dict[str, Any]:
     """Filter values and counts, read from the corpus — never hardcoded.
 
     Counts are over **documents**, not versions, because that is the unit the
@@ -845,57 +864,86 @@ def facet_counts(*, url: Optional[str] = None) -> Dict[str, Any]:
     ``document_type`` are nullable in the schema because real documents omit
     them, and a facet list that hides the null bucket makes those documents
     unreachable by filtering.
+
+    ``owner`` (the signed-in contact, ``""`` for anonymous) restricts every
+    count to the documents that viewer may see -- see ``api/visibility.py``.
+    The counters used to count the whole database while the list beside them
+    showed only the user's own documents: "1 document" above an empty list.
+    ``None`` means "do not scope" and exists for internal callers only.
     """
+    from backend.app.api.visibility import ownership_sql, ownership_tracked
+
     with connection(url) as conn:
+        params: Dict[str, Any] = {}
+        where = "TRUE"
+        if owner is not None and ownership_tracked(conn):
+            where, params = ownership_sql(owner)
+        visible = f"(SELECT d.id FROM documents d WHERE {where})"
         totals = conn.execute(
             text(
+                f"""
+                SELECT (SELECT count(*) FROM documents d WHERE d.id IN {visible}) AS documents,
+                       (SELECT count(*) FROM document_versions v
+                         WHERE v.document_id IN {visible})                      AS versions,
+                       (SELECT count(*) FROM pages p
+                          JOIN document_versions v ON v.id = p.version_id
+                         WHERE v.document_id IN {visible})                      AS pages
                 """
-                SELECT (SELECT count(*) FROM documents)          AS documents,
-                       (SELECT count(*) FROM document_versions)  AS versions,
-                       (SELECT count(*) FROM pages)              AS pages
-                """
-            )
+            ),
+            params,
         ).one()
 
         segments = {
             row.segmentation_method: int(row.n)
             for row in conn.execute(
                 text(
-                    "SELECT segmentation_method, count(*) AS n "
-                    "FROM segments GROUP BY segmentation_method "
-                    "ORDER BY segmentation_method"
-                )
+                    "SELECT s.segmentation_method, count(*) AS n "
+                    "FROM segments s JOIN document_versions v ON v.id = s.version_id "
+                    f"WHERE v.document_id IN {visible} "
+                    "GROUP BY s.segmentation_method ORDER BY s.segmentation_method"
+                ),
+                params,
             )
         }
 
         departments = _facet(
             conn,
             "SELECT d.department AS value, count(*) AS n FROM documents d "
+            f"WHERE d.id IN {visible} "
             "GROUP BY d.department ORDER BY n DESC, d.department ASC NULLS LAST",
+            params,
         )
         document_types = _facet(
             conn,
             "SELECT d.document_type AS value, count(*) AS n FROM documents d "
+            f"WHERE d.id IN {visible} "
             "GROUP BY d.document_type ORDER BY n DESC, d.document_type ASC NULLS LAST",
+            params,
         )
         years = _facet(
             conn,
             "SELECT to_char(v.publication_date, 'YYYY') AS value, "
             "       count(DISTINCT v.document_id) AS n "
             "  FROM document_versions v "
+            f" WHERE v.document_id IN {visible} "
             " GROUP BY to_char(v.publication_date, 'YYYY') "
             " ORDER BY value DESC NULLS LAST",
+            params,
         )
         statuses = _facet(
             conn,
             "SELECT v.extraction_status AS value, count(*) AS n "
-            "FROM document_versions v GROUP BY v.extraction_status ORDER BY n DESC",
+            f"FROM document_versions v WHERE v.document_id IN {visible} "
+            "GROUP BY v.extraction_status ORDER BY n DESC",
+            params,
         )
         bounds = conn.execute(
             text(
                 "SELECT min(publication_date) AS earliest, "
-                "       max(publication_date) AS latest FROM document_versions"
-            )
+                "       max(publication_date) AS latest FROM document_versions v "
+                f"WHERE v.document_id IN {visible}"
+            ),
+            params,
         ).one()
 
     return {
@@ -914,19 +962,19 @@ def facet_counts(*, url: Optional[str] = None) -> Dict[str, Any]:
     }
 
 
-def _facet(conn: Connection, sql: str) -> List[Dict[str, Any]]:
+def _facet(conn: Connection, sql: str, params: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
     return [
         {
             "value": row.value,
             "label": row.value if row.value is not None else "Not stated",
             "count": int(row.n),
         }
-        for row in conn.execute(text(sql))
+        for row in conn.execute(text(sql), params or {})
     ]
 
 
 def suggest(
-    prefix: str, *, limit: int = 10, url: Optional[str] = None
+    prefix: str, *, limit: int = 10, url: Optional[str] = None, owner: Optional[str] = None
 ) -> List[Dict[str, Any]]:
     """Type-ahead values for the search box.
 
@@ -944,19 +992,25 @@ def suggest(
         return []
     params = {"pattern": f"%{cleaned}%", "limit": max(1, min(int(limit), 25))}
     with connection(url) as conn:
+        scope = "TRUE"
+        if owner is not None and owners_tracked(url):
+            from backend.app.api.visibility import ownership_sql
+
+            scope, owner_params = ownership_sql(owner)
+            params.update(owner_params)
         rows = conn.execute(
             text(
-                """
+                f"""
                 SELECT value, kind, document_id FROM (
                     SELECT d.title AS value, 'title' AS kind,
                            d.public_id AS document_id, 1 AS priority
-                      FROM documents d WHERE d.title ILIKE :pattern
+                      FROM documents d WHERE d.title ILIKE :pattern AND {scope}
                     UNION ALL
                     SELECT d.reference_no, 'reference_no', d.public_id, 2
-                      FROM documents d WHERE d.reference_no ILIKE :pattern
+                      FROM documents d WHERE d.reference_no ILIKE :pattern AND {scope}
                     UNION ALL
                     SELECT DISTINCT d.department, 'department', NULL, 3
-                      FROM documents d WHERE d.department ILIKE :pattern
+                      FROM documents d WHERE d.department ILIKE :pattern AND {scope}
                 ) s
                 ORDER BY priority, value
                 LIMIT :limit

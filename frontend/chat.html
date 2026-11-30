@@ -315,6 +315,67 @@
 
     .pill.warn { border-color: #8a6a1f; color: #8a6a1f; }
 
+    /* Scheme suggestion cards: registry text only, never model-written. */
+    .schemes { display: grid; gap: 10px; margin-top: 12px; }
+    .scheme {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px 14px;
+      background: var(--paper);
+    }
+    .scheme h4 { font-size: 0.95rem; margin: 0 0 2px; color: var(--ink); }
+    .scheme .who { font-size: 0.76rem; color: var(--muted); margin-bottom: 6px; }
+    .scheme p { font-size: 0.86rem; margin: 0 0 10px; }
+    .scheme .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn-small {
+      font: inherit;
+      font-size: 0.8rem;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #fff;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .btn-small.ghost { background: transparent; color: var(--accent); }
+    .btn-small[disabled] { opacity: 0.6; cursor: default; }
+    .scheme .state { font-size: 0.78rem; color: var(--muted); }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .chip {
+      font: inherit;
+      font-size: 0.8rem;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .chip:hover { border-color: var(--accent); color: var(--accent); }
+
+    .scope {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      border: 1px solid var(--accent); border-radius: 10px; background: #fff;
+      padding: 8px 14px; margin-bottom: 14px; font-size: 0.88rem;
+    }
+    .scope a { color: var(--accent); }
+
+    .memory { border: 1px solid var(--accent); border-radius: 10px; padding: 10px 12px; margin-top: 12px; }
+    .memory .q { font-size: 0.9rem; font-weight: 600; margin: 0 0 8px; }
+    .memory .actions, .elig-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .elig-box { border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-top: 12px; background: #fff; }
+    .elig-head { justify-content: space-between; font-weight: 700; font-size: 0.95rem; }
+    .elig-badge { font-size: 0.74rem; font-weight: 600; border: 1px solid currentColor; border-radius: 999px; padding: 2px 9px; }
+    .elig-badge.meets_checked, .elig-row.met b { color: #1f5a45; }
+    .elig-badge.needs_info, .elig-row.unknown b { color: #8a6a1f; }
+    .elig-badge.not_eligible, .elig-row.not_met b { color: #8a3b2f; }
+    .elig-row { display: flex; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 0.86rem; }
+    .elig-row b { width: 14px; flex: none; }
+    .elig-row small, .elig-foot { color: var(--muted); font-size: 0.78rem; display: block; }
+    .elig-row summary { cursor: pointer; color: #1f5a45; font-size: 0.78rem; }
+    .elig-row blockquote { border-left: 3px solid var(--line); padding-left: 8px; margin: 4px 0 0; color: var(--muted); }
     .warnbox {
       margin-top: 10px;
       border: 1px solid #8a6a1f;
@@ -455,6 +516,27 @@
     let askSeq = 0;
     let status = null;
 
+    // "Ask a question about it" on a document page opens this page with
+    // ?document_id=…&title=…: every question then searches that document only.
+    const pageParams = new URLSearchParams(window.location.search);
+    const scope = {
+      documentId: (pageParams.get('document_id') || '').trim() || null,
+      title: (pageParams.get('title') || '').trim(),
+    };
+    if (scope.documentId) {
+      const bar = el('div', 'scope');
+      bar.appendChild(el('span', null, 'Asking about: '));
+      bar.appendChild(el('strong', null, scope.title || scope.documentId));
+      const back = el('a', null, 'Open the document');
+      back.href = 'document.html?document_id=' + encodeURIComponent(scope.documentId);
+      bar.appendChild(back);
+      const all = el('a', null, 'Ask about everything instead');
+      all.href = 'chat.html';
+      bar.appendChild(all);
+      thread.parentNode.insertBefore(bar, thread);
+      empty.textContent = 'Ask anything about this document — who it is for, what it offers, how to apply.';
+    }
+
     /* --------------------------------------------------------- the thread */
 
     function addUserMessage(text) {
@@ -594,19 +676,30 @@
         row.appendChild(el('span', 'tagnum', c.marker || '—'));
 
         const body = el('div', 'body');
+        const external = c.source_kind === 'external';
         const link = el('a', null,
-          (c.clause_number ? 'Clause ' + c.clause_number + ' — ' : '')
-          + (c.document_title || c.document_id));
-        link.href = docHref(c);
+          external ? (c.document_title || c.document_id)
+            : (partLabel(c.clause_number, c.quote) ? partLabel(c.clause_number, c.quote) + ' — ' : '')
+              + (c.document_title || c.document_id));
+        link.href = external ? c.source_url : docHref(c);
+        if (external) { link.target = '_blank'; link.rel = 'noopener noreferrer'; }
         body.appendChild(link);
+        if (external) {
+          body.appendChild(el('span',
+            'pill ' + (c.authority === 'official' ? 'good' : 'warn'),
+            c.authority === 'official' ? 'official source' : 'background only — not official'));
+        }
 
-        body.appendChild(el('div', 'where',
-          'page ' + c.page_start
-          + (c.page_end !== c.page_start ? '–' + c.page_end : '')
-          + ' · ' + c.clause_id
-          + (c.verification_status === 'STRICT_VERBATIM'
-            ? ' · quote verified against the stored text'
-            : ' · quote matched after whitespace normalisation')));
+        const verified = c.verification_status === 'STRICT_VERBATIM'
+          ? ' · quote verified against the text we read'
+          : ' · quote matched after whitespace normalisation';
+        body.appendChild(el('div', 'where', external
+          ? (c.publisher || '') + ' · ' + (c.as_of || '')
+            + (c.authority === 'official' ? ' · page ' + c.page_start : '')
+            + ' · read on ' + (c.accessed_at || '').slice(0, 10) + verified
+          : 'page ' + c.page_start
+            + (c.page_end !== c.page_start ? '–' + c.page_end : '')
+            + verified));
 
         const quote = el('blockquote', null, c.quote + (c.quote_truncated ? '…' : ''));
         body.appendChild(quote);
@@ -631,20 +724,204 @@
         row.appendChild(el('span', 'tagnum', String(p.rank)));
         const body = el('div', 'body');
         const link = el('a', null,
-          (p.clause_number ? 'Clause ' + p.clause_number + ' — ' : '')
+          (partLabel(p.clause_number, p.text) ? partLabel(p.clause_number, p.text) + ' — ' : '')
           + (p.document_title || p.document_id));
         link.href = docHref(p);
         body.appendChild(link);
         body.appendChild(el('div', 'where',
           'page ' + p.page_start
           + (p.page_end !== p.page_start ? '–' + p.page_end : '')
-          + ' · ' + p.clause_id));
+));
         body.appendChild(el('blockquote', null,
           p.text.length > 320 ? p.text.slice(0, 320) + '…' : p.text));
         row.appendChild(body);
         box.appendChild(row);
       });
       bubble.appendChild(box);
+    }
+
+    /**
+     * Same rule as sectionLabel() in assets/api.js (this page does not load
+     * that file: it declares its own `el`). A detected number is shown as a
+     * section only when it looks like one -- not "4.82 lakh applications".
+     */
+    function partLabel(clauseNumber, text) {
+      const n = String(clauseNumber || '').trim().replace(/\.$/, '');
+      if (!n) return '';
+      if (/^\(?[a-z]{1,3}\)?$/i.test(n)) return 'Section ' + n;
+      if (!/^\d+(\.\d+){0,3}$/.test(n)) return '';
+      const parts = n.split('.');
+      if (parts.some((x) => x.length > 2 || (x.length > 1 && x[0] === '0') || Number(x) > 60)) return '';
+      const after = String(text || '').trim().slice(n.length).trim().toLowerCase();
+      if (/^(\.|\s)*(per\s*cent|percent|%|lakh|crore|million|billion|thousand|years?|days?|months?)\b/.test(after)) return '';
+      return 'Section ' + n;
+    }
+
+    function authHeaders(extra) {
+      const headers = Object.assign({}, extra || {});
+      const token = localStorage.getItem('bodhsetu_token') || sessionStorage.getItem('bodhsetu_token');
+      if (token) headers['Authorization'] = 'Bearer ' + token;
+      return headers;
+    }
+
+    /**
+     * Suggested schemes. Two actions per card: open the official PDF on the
+     * publisher's own site (read or download it there), or add it to this
+     * account's documents so Ask can answer from it with page citations.
+     */
+    function renderSchemes(bubble, schemes) {
+      if (!schemes || !schemes.length) return;
+      const box = el('div', 'schemes');
+      schemes.forEach((s) => {
+        const card = el('div', 'scheme');
+        card.appendChild(el('h4', null, s.title));
+        card.appendChild(el('div', 'who', s.publisher + ' · ' + s.as_of));
+        if (s.summary) card.appendChild(el('p', null, s.summary));
+        const actions = el('div', 'actions');
+
+        const open = el('a', 'btn-small ghost', 'Open official PDF ↗');
+        open.href = s.url;
+        open.target = '_blank';
+        open.rel = 'noopener noreferrer';
+        actions.appendChild(open);
+
+        const add = el('button', 'btn-small', 'Add to my documents');
+        add.type = 'button';
+        const state = el('span', 'state');
+        add.addEventListener('click', () => importScheme(s, add, state));
+        actions.appendChild(add);
+        actions.appendChild(state);
+
+        card.appendChild(actions);
+        box.appendChild(card);
+      });
+      bubble.appendChild(box);
+    }
+
+    async function importScheme(s, button, state) {
+      button.disabled = true;
+      state.textContent = 'Downloading from the official site and reading it… (large guidelines take up to a minute)';
+      try {
+        const response = await fetch('/api/ask/sources/' + encodeURIComponent(s.id) + '/import', {
+          method: 'POST',
+          headers: authHeaders()
+        });
+        const body = await response.json().catch(() => null);
+        if (!response.ok) {
+          state.textContent = (body && body.error && body.error.message)
+            || ('Could not add it (HTTP ' + response.status + ').');
+          button.disabled = false;
+          return;
+        }
+        button.textContent = 'Added ✓';
+        clear(state);
+        state.appendChild(document.createTextNode(body.message + ' '));
+        const view = el('a', null, 'View it');
+        view.href = 'document.html?document_id=' + encodeURIComponent(body.document_id);
+        state.appendChild(view);
+      } catch (err) {
+        state.textContent = 'Could not reach the BodhSetu backend.';
+        button.disabled = false;
+      }
+    }
+
+    /* ------------------------------------------------------ persona memory */
+
+    async function memoryCall(path, options) {
+      const response = await fetch('/api/me/' + path, Object.assign({}, options, {
+        headers: authHeaders({ 'Content-Type': 'application/json' })
+      }));
+      if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        throw new Error((body && body.error && body.error.message) || ('HTTP ' + response.status));
+      }
+      return response.json();
+    }
+
+    /** Facts read from the message. Nothing is remembered unless "Yes" is pressed. */
+    function renderMemory(bubble, memory) {
+      ((memory && memory.proposed) || []).forEach((fact) => {
+        const box = el('div', 'memory');
+        box.appendChild(el('p', 'q', 'Remember this? ' + fact.label + ': ' + fact.display));
+        const actions = el('div', 'actions');
+        const yes = el('button', 'btn-small', 'Yes, remember');
+        yes.type = 'button';
+        const no = el('button', 'btn-small ghost', 'No');
+        no.type = 'button';
+        const done = (text) => {
+          clear(actions);
+          actions.appendChild(el('span', null, text + ' '));
+          const link = el('a', null, 'My Profile');
+          link.href = 'persona.html';
+          actions.appendChild(link);
+        };
+        const run = async (call, text) => {
+          yes.disabled = true;
+          no.disabled = true;
+          try { await call(); done(text); }
+          catch (err) { done('Could not save: ' + err.message + '.'); }
+        };
+        yes.addEventListener('click', () => run(() => memoryCall('facts', {
+          method: 'POST', body: JSON.stringify({ key: fact.key, value: fact.value })
+        }), 'Saved ✓'));
+        no.addEventListener('click', () => run(() => memoryCall(
+          'facts/' + encodeURIComponent(fact.key) + '?proposed_only=true', { method: 'DELETE' }
+        ), 'Not saved.'));
+        actions.appendChild(yes);
+        actions.appendChild(no);
+        box.appendChild(actions);
+        bubble.appendChild(box);
+      });
+    }
+
+    /** Rule-based verdicts, every condition with its quoted source. */
+    function renderEligibility(bubble, results) {
+      const words = {
+        meets_checked: 'All checked conditions met',
+        needs_info: 'Need more details',
+        not_eligible: 'Not eligible'
+      };
+      (results || []).forEach((r) => {
+        const box = el('div', 'elig-box');
+        const head = el('div', 'elig-head');
+        head.appendChild(el('span', null, r.short));
+        head.appendChild(el('span', 'elig-badge ' + r.status, words[r.status] || r.status));
+        box.appendChild(head);
+        r.checks.forEach((c) => {
+          const row = el('div', 'elig-row ' + c.outcome);
+          row.appendChild(el('b', null, c.outcome === 'met' ? '✓' : c.outcome === 'not_met' ? '✕' : '?'));
+          const text = el('div');
+          text.appendChild(el('div', null, c.label));
+          if (c.your_value) text.appendChild(el('small', null, 'Yours: ' + c.your_value + ' (' + c.value_from + ')'));
+          const why = el('details');
+          why.appendChild(el('summary', null, 'Source, page ' + c.page));
+          why.appendChild(el('blockquote', null, c.quote));
+          if (c.caveat) why.appendChild(el('small', null, c.caveat));
+          text.appendChild(why);
+          row.appendChild(text);
+          box.appendChild(row);
+        });
+        const foot = el('p', 'elig-foot', r.as_of + ' ');
+        const link = el('a', null, 'Official document ↗');
+        link.href = r.url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        foot.appendChild(link);
+        box.appendChild(foot);
+        bubble.appendChild(box);
+      });
+    }
+
+    function renderChips(bubble, questions) {
+      if (!questions || !questions.length) return;
+      const row = el('div', 'chips');
+      questions.forEach((q) => {
+        const chip = el('button', 'chip', q);
+        chip.type = 'button';
+        chip.addEventListener('click', () => ask(q));
+        row.appendChild(chip);
+      });
+      bubble.appendChild(row);
     }
 
     function renderMeta(bubble, data) {
@@ -655,6 +932,16 @@
         row.appendChild(el('span', 'pill good', 'written by a language model' + model));
       } else if (data.generation_mode === 'extractive') {
         row.appendChild(el('span', 'pill warn', 'assembled from the source text — no language model configured'));
+      }
+
+      const ex = data.external || {};
+      if (ex.used) {
+        row.appendChild(el('span', 'pill warn',
+          'not in your stored documents — read from ' + (ex.official ? 'official government sources' : 'outside sources')));
+      }
+      const pz = data.personalization || {};
+      if (pz.applied && pz.summary) {
+        row.appendChild(el('span', 'pill good', 'personalised for you · ' + pz.summary));
       }
 
       if ((data.retrieval_components || []).length) {
@@ -679,24 +966,37 @@
 
     /* ----------------------------------------------------------- the call */
 
-    async function ask(question) {
+    // The user's own earlier questions in this tab, so a follow-up such as
+    // "what about its age limit?" has a subject. Answers are never sent back,
+    // and nothing is stored: reloading the page starts a new conversation.
+    const asked = [];
+
+    async function ask(question, opts) {
       if (busy) return;
       busy = true;
       sendBtn.disabled = true;
       input.disabled = true;
       const id = ++askSeq;
+      const silent = opts && opts.silent;   // the greeting on page load
 
-      addUserMessage(question);
+      if (!silent) addUserMessage(question);
+      else empty.style.display = 'none';
       const slot = addBotBubble('BodhSetu · thinking');
       thinkingDots(slot.bubble);
 
       let data = null;
       let failure = null;
       try {
+        // The server reads the signed-in user's profile from this token; the
+        // page never sends (or is trusted with) the profile itself.
+        const headers = authHeaders({ 'Content-Type': 'application/json' });
         const response = await fetch('/api/ask', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ question: question, top_k: 6 })
+          headers: headers,
+          body: JSON.stringify(Object.assign(
+            { question: question, top_k: 6, external: true, history: asked.slice(-4) },
+            scope.documentId ? { document_id: scope.documentId } : {}
+          ))
         });
         if (!response.ok) {
           const body = await response.json().catch(() => null);
@@ -704,6 +1004,8 @@
             || ('The assistant returned HTTP ' + response.status + '.');
         } else {
           data = await response.json();
+          // Eligibility checks name a scheme too, so a later "it" can mean it.
+          if (!silent && (data.status !== 'conversation' || data.kind === 'eligibility')) asked.push(question);
         }
       } catch (err) {
         failure = 'Could not reach the BodhSetu backend. Is the application running?';
@@ -727,18 +1029,35 @@
       const byMarker = {};
       (data.citations || []).forEach((c) => { if (c.marker) byMarker[c.marker] = c; });
 
-      slot.meta.textContent = data.sufficient_evidence
+      const conversational = data.kind && data.kind !== 'answer';
+      slot.meta.textContent = (conversational || data.sufficient_evidence)
         ? 'BodhSetu'
         : 'BodhSetu · not answered from the documents';
 
+      if (conversational) {
+        // A greeting or a set of suggestions: plain text, cards, chips.
+        // No retrieval ran, so there is nothing to cite and no meta to show.
+        data.answer.split(/\n\n+/).forEach((para) => slot.bubble.appendChild(el('p', null, para)));
+        renderEligibility(slot.bubble, data.eligibility);
+        renderMemory(slot.bubble, data.memory);
+        renderSchemes(slot.bubble, data.schemes);
+        renderChips(slot.bubble, data.suggested_questions);
+        scroll();
+        return;
+      }
+
       renderAnswer(slot.bubble, data.answer, byMarker);
       renderSources(slot.bubble, data.citations || []);
-      // No answer was generated, but retrieval still found clauses. Showing
-      // them is the useful, honest half: they are real stored text with real
-      // page references, clearly labelled as "found, not answered from".
-      if (!(data.citations || []).length && (data.passages || []).length) {
+      // The model could not be reached but retrieval found relevant clauses:
+      // show them, labelled as found-not-answered. When the documents simply
+      // do not cover the question, do NOT list whatever ranked least badly --
+      // that is how unrelated clauses ended up under a farmer's question.
+      const unrelated = ['insufficient_evidence', 'no_evidence', 'empty_corpus'];
+      if (!(data.citations || []).length && (data.passages || []).length
+          && unrelated.indexOf(data.status) === -1) {
         renderFoundPassages(slot.bubble, data.passages);
       }
+      renderMemory(slot.bubble, data.memory);
       renderMeta(slot.bubble, data);
       scroll();
     }
@@ -762,13 +1081,9 @@
       const gen = status.generation || {};
       const ret = status.retrieval || {};
 
-      if (!status.ready) {
-        note.hidden = false;
-        document.getElementById('noteTitle').textContent = 'There are no documents to answer from';
-        document.getElementById('noteBody').textContent =
-          'Add an official policy PDF through Add Document, and this assistant will answer from it.';
-        return;
-      }
+      // status.ready / corpus describe the whole server, not this account, so
+      // they are no longer shown: the greeting below speaks to the user's own
+      // situation instead.
 
       if (gen.mode === 'extractive') {
         // Stated up front rather than discovered after waiting for an answer.
@@ -780,16 +1095,7 @@
           + 'and NIYAMSETU_RAG_LLM_API_KEY in .env to turn on generated answers.';
       }
 
-      const parts = [];
-      if (corpus.segments) {
-        parts.push(corpus.segments + ' clauses from '
-          + corpus.documents + ' document' + (corpus.documents === 1 ? '' : 's'));
-      }
-      if (ret.dense_state === 'loading') parts.push('semantic search is still loading');
-      if (parts.length) {
-        empty.textContent = 'Ask a question about the policy documents in the collection — '
-          + parts.join(' · ') + '.';
-      }
+      void corpus;
 
       // The dense arm loads in the background; refresh the line once.
       if (ret.dense_state === 'loading') {
@@ -816,6 +1122,10 @@
     if (first) {
       sessionStorage.removeItem('bodhsetu_pending_question');
       ask(first);
+    } else if (!scope.documentId) {
+      // Open the conversation the way a person would: greet them, using what
+      // their profile says. Costs nothing: answered without a model.
+      ask('hi', { silent: true });
     }
   </script>
 </body>

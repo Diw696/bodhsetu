@@ -36,6 +36,7 @@ from rag_module.generation.prompt import (
     SYSTEM_PROMPT,
     build_user_prompt,
 )
+from rag_module.personalization import profile_prompt_block
 from rag_module.generation.providers import (
     BaseLLMProvider,
     GenerationTimeout,
@@ -103,6 +104,7 @@ class GroundedGenerator:
         passages: Sequence[RetrievedPassage],
         *,
         document_titles: Optional[Dict[str, str]] = None,
+        user_profile: Optional[Dict[str, str]] = None,
     ) -> GenerationOutcome:
         context = build_context(
             passages,
@@ -125,7 +127,10 @@ class GroundedGenerator:
 
         system_prompt = SYSTEM_PROMPT
         user_prompt = build_user_prompt(
-            question, context, document_titles=document_titles
+            question,
+            context,
+            document_titles=document_titles,
+            profile_block=profile_prompt_block(user_profile or {}),
         )
 
         started = time.perf_counter()
@@ -250,6 +255,7 @@ class ExtractiveGenerator:
         passages: Sequence[RetrievedPassage],
         *,
         document_titles: Optional[Dict[str, str]] = None,
+        user_profile: Optional[Dict[str, str]] = None,
     ) -> GenerationOutcome:
         context = build_context(
             passages,

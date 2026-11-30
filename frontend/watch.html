@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BodhSetu — Policy Watch</title>
+  <meta name="description" content="Follow a policy. When a new issue arrives, agents read it, check what changed and alert you.">
+  <link rel="stylesheet" href="assets/bodhsetu.css">
+  <style>
+    .watch-grid { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap:24px; align-items:start; margin-bottom:28px; }
+    .issue-form { display:flex; gap:8px; flex-wrap:wrap; align-items:end; margin-top:10px; }
+    .issue-form > div { flex:1 1 160px; }
+    .issue-form label { font-size:.78rem; display:block; }
+    .issue-form button, .card .row button { width:auto; }
+    .pipeline { list-style:none; border:1px solid var(--line); background:#fff; border-radius:12px; padding:6px 16px; }
+    .pipeline li { display:flex; gap:12px; padding:11px 0; border-bottom:1px solid var(--line); }
+    .pipeline li:last-child { border-bottom:0; }
+    .dot { width:26px; height:26px; border-radius:50%; border:2px solid var(--line); flex:none; display:flex; align-items:center; justify-content:center; font-size:.8rem; font-weight:700; }
+    .st-done .dot { background:var(--accent); border-color:var(--accent); color:#fff; }
+    .st-running .dot { border-color:var(--modified); border-top-color:transparent; animation: spin .8s linear infinite; }
+    .st-failed .dot { background:var(--removed); border-color:var(--removed); color:#fff; }
+    .st-skipped .dot { border-style:dashed; color:var(--muted); }
+    .st-idle { opacity:.45; }
+    .agent-name { font-weight:700; }
+    .agent-kind { font-size:.7rem; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin-left:6px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .st-running .dot { animation:none; } }
+    .alert { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; }
+    .alert.unread { border-color:var(--accent); border-width:2px; }
+    .alert h3 { font-size:1rem; margin-bottom:4px; }
+    .alert button { width:auto; }
+    @media (max-width: 860px) { .watch-grid { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <main class="site wide" id="main">
+    <p class="eyebrow">Bridging policies. Connecting people.</p>
+    <h1 class="display">Policy <em>Watch.</em></h1>
+    <p class="lead">Follow a policy. When a new issue arrives, a team of agents reads it, finds what changed, checks every change against its page and alerts the people who follow it.</p>
+
+    <div id="signedOut" hidden></div>
+    <div id="content" hidden>
+      <div class="watch-grid">
+        <section>
+          <h2 class="section">You follow</h2>
+          <div id="following"></div>
+          <div class="issue-form">
+            <div>
+              <label for="followPick">Follow another document</label>
+              <select id="followPick" class="compact"></select>
+            </div>
+            <button type="button" class="ghost" id="followBtn" style="width:auto">Follow</button>
+          </div>
+          <p class="state inline" id="message" role="status" aria-live="polite"></p>
+        </section>
+        <section>
+          <h2 class="section" id="runTitle">The agents</h2>
+          <ol class="pipeline" id="pipeline"></ol>
+          <p class="meta" id="runNote" role="status" aria-live="polite" style="margin-top:8px">Only the Explainer uses an AI model. The rest are ordinary code, and the Verifier can reject what is not in the text.</p>
+        </section>
+      </div>
+
+      <h2 class="section" id="alertsTitle">Alerts</h2>
+      <div id="alerts"></div>
+    </div>
+  </main>
+
+  <script src="assets/api.js"></script>
+  <script>
+    mountHeader('watch');
+    mountFooter('Alerts stay inside BodhSetu and go only to accounts that follow the document.');
+
+    const JOBS = {
+      Watcher: ['Checks whether the file is really new', 'code'],
+      Reader: ['Extracts it page by page and stores it as the next issue', 'code'],
+      Comparator: ['Matches clauses between the two issues', 'code'],
+      Verifier: ['Checks every change against both texts', 'code'],
+      Explainer: ['Writes a plain-language summary', 'AI model, checked'],
+      Matcher: ['Finds followers and what mentions them', 'code'],
+      Notifier: ['Creates the in-app alerts', 'code'],
+    };
+    const MARKS = { done: '✓', failed: '✕', skipped: '–' };
+    let agents = Object.keys(JOBS);
+    let polling = null;
+
+    function drawPipeline(steps) {
+      const list = $('pipeline');
+      clear(list);
+      const byAgent = {};
+      (steps || []).forEach((s) => { byAgent[s.agent] = s; });
+      agents.forEach((name, index) => {
+        const step = byAgent[name];
+        const state = step ? step.status : 'idle';
+        const item = el('li', 'st-' + state);
+        item.appendChild(el('span', 'dot', state === 'running' ? '' : (MARKS[state] || index + 1)));
+        const text = el('div');
+        const head = el('div');
+        head.appendChild(el('span', 'agent-name', name));
+        head.appendChild(el('span', 'agent-kind', JOBS[name] ? JOBS[name][1] : ''));
+        text.appendChild(head);
+        text.appendChild(el('div', 'ct-context', step ? step.detail : (JOBS[name] ? JOBS[name][0] : '')));
+        if (step && step.ms !== null && step.ms !== undefined && state !== 'running') {
+          text.appendChild(el('div', 'ct-context', step.ms < 1000 ? `${step.ms} ms` : `${(step.ms / 1000).toFixed(1)} s`));
+        }
+        item.appendChild(text);
+        list.appendChild(item);
+      });
+    }
+
+    const OUTCOME = {
+      running: 'Running…', changed: 'A change was found, checked and announced.',
+      no_change: 'No change to announce.', failed: 'The run stopped.',
+    };
+
+    async function watchRun(runId, title) {
+      clearTimeout(polling);
+      $('runTitle').textContent = 'Live run: ' + title;
+      $('pipeline').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      const poll = async () => {
+        try {
+          const run = await apiGet('/watch/runs/' + runId);
+          drawPipeline(run.steps);
+          $('runNote').textContent = OUTCOME[run.status] || run.status;
+          if (run.status === 'running') polling = setTimeout(poll, 700);
+          else load(false);
+        } catch (err) {
+          $('runNote').textContent = err.message;
+        }
+      };
+      poll();
+    }
+
+    function followCard(doc) {
+      const card = el('div', 'card');
+      const title = el('h3');
+      const link = el('a', null, doc.title);
+      link.href = 'document.html?document_id=' + encodeURIComponent(doc.document_id);
+      title.appendChild(link);
+      card.appendChild(title);
+      card.appendChild(el('p', 'meta', plural(doc.version_count, 'issue') + ' stored'
+        + (doc.current_date ? ' · latest dated ' + fmtDate(doc.current_date) : '')));
+
+      if (doc.can_add_issue) {
+        const form = el('form', 'issue-form');
+        const fileId = 'file-' + doc.document_id;
+        const dateId = 'date-' + doc.document_id;
+        const fileBox = el('div');
+        const fileLabel = el('label', null, 'A new issue arrived (PDF)');
+        fileLabel.setAttribute('for', fileId);
+        const file = el('input');
+        file.type = 'file'; file.accept = 'application/pdf,.pdf'; file.id = fileId; file.required = true;
+        fileBox.append(fileLabel, file);
+        const dateBox = el('div');
+        const dateLabel = el('label', null, 'Published on');
+        dateLabel.setAttribute('for', dateId);
+        const published = el('input');
+        published.type = 'date'; published.id = dateId; published.required = true;
+        dateBox.append(dateLabel, published);
+        const go = el('button', null, 'Run the agents');
+        go.type = 'submit';
+        form.append(fileBox, dateBox, go);
+        form.addEventListener('submit', async (event) => {
+          event.preventDefault();
+          $('message').textContent = '';
+          const body = new FormData();
+          body.append('file', file.files[0]);
+          body.append('publication_date', published.value);
+          go.disabled = true;
+          try {
+            const started = await api(`/watch/${encodeURIComponent(doc.document_id)}/new-issue`, { method: 'POST', body: body });
+            drawPipeline([]);
+            watchRun(started.run_id, doc.title);
+          } catch (err) {
+            $('message').textContent = err.message;
+          } finally {
+            go.disabled = false;
+          }
+        });
+        card.appendChild(form);
+      }
+
+      const row = el('div', 'row keep');
+      row.style.marginTop = '10px';
+      if (doc.has_official_source) {
+        const check = el('button', 'ghost', 'Check the official source now');
+        check.type = 'button';
+        check.addEventListener('click', async () => {
+          $('message').textContent = '';
+          try {
+            const started = await apiPost(`/watch/${encodeURIComponent(doc.document_id)}/check`, {});
+            drawPipeline([]);
+            watchRun(started.run_id, doc.title);
+          } catch (err) { $('message').textContent = err.message; }
+        });
+        row.appendChild(check);
+      }
+      const stop = el('button', 'link', 'Stop following');
+      stop.type = 'button';
+      stop.addEventListener('click', async () => {
+        try { await apiDelete('/watch/follow/' + encodeURIComponent(doc.document_id)); load(false); }
+        catch (err) { $('message').textContent = err.message; }
+      });
+      row.appendChild(stop);
+      card.appendChild(row);
+      return card;
+    }
+
+    function alertCard(alert) {
+      const card = el('article', 'alert' + (alert.read_at ? '' : ' unread'));
+      card.appendChild(el('h3', null, alert.headline));
+      card.appendChild(el('p', 'meta', `${fmtDate(alert.created_at)} · ${plural(alert.body.mentions_you || 0, 'change')} mention your kind of reader`));
+      const open = el('button', 'ghost', 'See what changed');
+      open.type = 'button';
+      const details = el('div');
+      details.hidden = true;
+      details.style.marginTop = '12px';
+      open.addEventListener('click', () => {
+        details.hidden = !details.hidden;
+        open.textContent = details.hidden ? 'See what changed' : 'Hide';
+        if (!details.hidden && !details.childElementCount) {
+          const node = summaryNode({ text: alert.body.summary, status: alert.body.summary_status });
+          if (node) details.appendChild(node);
+          const table = el('div');
+          renderChangeTable(table, alert.body.rows || [], { limit: 8 });
+          details.appendChild(table);
+          const all = el('a', 'src-link', `Open the full comparison (${alert.body.total_rows} changes) →`);
+          all.href = 'updates.html?' + new URLSearchParams({
+            document_id: alert.document_public_id, base: alert.base_version_id, compare: alert.new_version_id,
+          }).toString();
+          details.appendChild(all);
+        }
+        if (!details.hidden && !alert.read_at) {
+          alert.read_at = new Date().toISOString();
+          card.classList.remove('unread');
+          apiPost(`/watch/alerts/${alert.id}/read`, {}).catch(() => {});
+        }
+      });
+      card.append(open, details);
+      return card;
+    }
+
+    async function load(first) {
+      try {
+        const data = await apiGet('/watch');
+        $('content').hidden = false;
+        agents = data.agents;
+        const box = $('following');
+        clear(box);
+        if (!data.following.length) box.appendChild(el('p', 'meta', 'You are not following anything yet. Pick a document below.'));
+        data.following.forEach((doc) => box.appendChild(followCard(doc)));
+        const pick = $('followPick');
+        clear(pick);
+        data.available.forEach((d) => {
+          const option = el('option', null, d.title || d.document_id);
+          option.value = d.document_id;
+          pick.appendChild(option);
+        });
+        $('followBtn').disabled = !data.available.length;
+        const alerts = $('alerts');
+        clear(alerts);
+        $('alertsTitle').textContent = data.unread ? `Alerts (${data.unread} new)` : 'Alerts';
+        if (!data.alerts.length) alerts.appendChild(el('p', 'meta', 'No alerts yet.'));
+        data.alerts.forEach((a) => alerts.appendChild(alertCard(a)));
+        if (first) {
+          const latest = data.runs[0];
+          drawPipeline(latest ? latest.steps : []);
+          if (latest) {
+            const doc = data.following.find((d) => d.document_id === latest.document_public_id);
+            $('runTitle').textContent = 'Last run' + (doc ? ': ' + doc.title : '');
+            $('runNote').textContent = OUTCOME[latest.status] || latest.status;
+            if (latest.status === 'running') watchRun(latest.id, doc ? doc.title : latest.document_public_id);
+          }
+        }
+      } catch (err) {
+        if (err.status === 401) {
+          const box = $('signedOut');
+          box.hidden = false;
+          clear(box);
+          box.appendChild(noteNode(null, 'Sign in to follow policies', 'Alerts belong to your account.'));
+          const link = el('a', 'btn', 'Sign in');
+          link.href = 'login.html';
+          box.appendChild(link);
+          return;
+        }
+        $('content').hidden = false;
+        showError($('following'), err, 'Policy Watch');
+      }
+    }
+
+    $('followBtn').addEventListener('click', async () => {
+      $('message').textContent = '';
+      try { await apiPost('/watch/follow', { document_id: $('followPick').value }); load(false); }
+      catch (err) { $('message').textContent = err.message; }
+    });
+    load(true);
+  </script>
+</body>
+</html>

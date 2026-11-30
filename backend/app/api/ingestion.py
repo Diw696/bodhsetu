@@ -73,6 +73,10 @@ class IngestionRequest:
     publication_date: Optional[str] = None
     source_url: Optional[str] = None
     retrieved_at: Optional[str] = None
+    #: Attach to this existing document instead of deriving one from the group.
+    #: Only ever set from the database's own record of a document a person
+    #: chose (D-9), never from anything an uploader types.
+    document_fingerprint: Optional[str] = None
 
     def to_source_metadata(self) -> SourceMetadata:
         return SourceMetadata(
@@ -148,6 +152,8 @@ def ingest_pdf_bytes(
         payload: Dict[str, Any] = json.loads(result_to_json(extraction))
 
         document = payload["document"]
+        if request.document_fingerprint:
+            document["document_id"] = request.document_fingerprint
         version_fingerprint = str(document["version_id"])
 
         # The extractor records the name of the file it read, which is the

@@ -105,7 +105,12 @@ class SentenceTransformerEmbedder(BaseEmbedder):
                 self.model_name_or_path,
                 self.device,
             )
-            model = SentenceTransformer(self.model_name_or_path, device=self.device)
+            try:
+                model = SentenceTransformer(
+                    self.model_name_or_path, device=self.device, local_files_only=True
+                )
+            except Exception:  # noqa: BLE001 - not cached yet: fetch it
+                model = SentenceTransformer(self.model_name_or_path, device=self.device)
         except Exception as err:
             raise RuntimeError(
                 f"Failed to load embedding model '{self.model_name_or_path}' "

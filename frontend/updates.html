@@ -3,46 +3,107 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BodhSetu — My Updates</title>
-  <meta name="description" content="What changed between two issues of a policy: clause by clause, with the source of every change.">
+  <title>BodhSetu — What changed</title>
+  <meta name="description" content="Two issues of a policy side by side: what was reworded, what is new and what was removed, each linked to its page.">
   <link rel="stylesheet" href="assets/bodhsetu.css">
   <style>
-    .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px; }
-    .side { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
-    .side h5 { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
-    .side .body { white-space: pre-wrap; word-break: break-word; font-size: 0.9rem; }
-    .side.empty .body { color: var(--muted); font-style: italic; }
-    .summary-grid { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
-    .sum { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; min-width: 96px; }
-    .sum .n { font-family: Georgia, "Times New Roman", serif; font-size: 1.5rem; line-height: 1.1; }
-    .sum .k { color: var(--muted); font-size: 0.8rem; }
-    .sum.added .n { color: var(--added); }
-    .sum.removed .n { color: var(--removed); }
-    .sum.modified .n { color: var(--modified); }
-    .diff { margin-top: 10px; font-size: 0.9rem; white-space: pre-wrap; word-break: break-word;
-            background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
-    .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; align-items: center; }
-    .evidence-panel { position: sticky; top: 16px; }
-    @media (max-width: 760px) { .sides { grid-template-columns: 1fr; } }
+    /* A comparison should look like one: two columns, old on the left and new
+       on the right, with the changed words marked in place. The numbers that
+       drive the matching (similarity, confidence, ids) are still available,
+       in a tooltip, but they are not what a reader is shown first. */
+
+    .picker { display: grid; grid-template-columns: 1.3fr 1fr auto 1fr auto; gap: 12px; align-items: end; }
+    .picker .arrow { padding-bottom: 10px; color: var(--muted); font-size: 1.2rem; }
+    @media (max-width: 820px) { .picker { grid-template-columns: 1fr; } .picker .arrow { display: none; } }
+
+    .verdict { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 20px 24px; margin-bottom: 18px; }
+    .verdict h2 { font-size: 1.35rem; margin: 0 0 6px; }
+    .verdict p { margin: 0 0 12px; color: var(--ink); line-height: 1.55; }
+    .issues { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0 6px; }
+    .issue { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; background: var(--paper); }
+    .issue .k { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .issue .v { font-weight: 600; }
+    .issue .m { font-size: 0.84rem; color: var(--muted); }
+
+    .bar { display: flex; height: 14px; border-radius: 999px; overflow: hidden; background: var(--line); margin: 14px 0 8px; }
+    .bar span { display: block; height: 100%; }
+    .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.86rem; }
+    .legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+    .c-same { background: #b9c4bd; }
+    .c-mod { background: #c9a227; }
+    .c-add { background: #2f8a57; }
+    .c-rem { background: #b5473a; }
+
+    .caution { border-left: 3px solid #c9a227; background: #fffbea; padding: 10px 14px; border-radius: 0 8px 8px 0; margin-top: 12px; font-size: 0.9rem; }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; align-items: center; }
+    .tabs .count { opacity: 0.7; margin-left: 4px; }
+    .options { display: flex; flex-wrap: wrap; gap: 18px; font-size: 0.88rem; color: var(--muted); margin-bottom: 12px; }
+    .options label { display: inline-flex; gap: 6px; align-items: center; font-weight: normal; margin: 0; cursor: pointer; }
+    .tab-note { font-size: 0.88rem; color: var(--muted); margin: 0 0 12px; }
+
+    .cmp-head { display: grid; grid-template-columns: 1fr 1fr; gap: 0; position: sticky; top: 0; z-index: 2;
+                background: var(--paper); border-bottom: 2px solid var(--line); padding: 8px 0; margin-bottom: 4px; }
+    .cmp-head div { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); padding: 0 16px; }
+
+    .chg { background: #fff; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 14px; overflow: hidden; }
+    .row-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+    .row-top .title { font-weight: 600; font-size: 0.95rem; }
+    .row-top .what { color: var(--muted); font-size: 0.85rem; }
+    .badge { font-size: 0.72rem; padding: 2px 9px; border-radius: 999px; border: 1px solid; white-space: nowrap; }
+    .badge.modified { color: #8a6d0e; border-color: #c9a227; background: #fff8dc; }
+    .badge.added { color: #1f6b41; border-color: #2f8a57; background: #eaf6ee; }
+    .badge.removed { color: #8e3328; border-color: #b5473a; background: #fbecea; }
+    .badge.unchanged { color: var(--muted); border-color: var(--line); }
+    .badge.unsure { color: #8a6d0e; border-color: #c9a227; background: #fff; }
+
+    .cols { display: grid; grid-template-columns: 1fr 1fr; }
+    .col { padding: 12px 16px; font-size: 0.93rem; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+    .col + .col { border-left: 1px solid var(--line); }
+    .col.blank { color: var(--muted); font-style: italic; background: repeating-linear-gradient(135deg, #fafaf7, #fafaf7 8px, #f3f3ee 8px, #f3f3ee 16px); }
+    .col.removed-all { background: #fdf3f1; }
+    .col.added-all { background: #f0f9f3; }
+    .col del { background: #f9d7d2; color: #7a2a20; text-decoration: line-through; text-decoration-color: #b5473a; border-radius: 3px; padding: 0 2px; }
+    .col ins { background: #cfeedd; color: #17512f; text-decoration: none; border-radius: 3px; padding: 0 2px; }
+    .clamp { max-height: 11.5em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 75%, transparent); mask-image: linear-gradient(#000 75%, transparent); }
+    .col-foot { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); font-size: 0.8rem; color: var(--muted); }
+    .col-foot div { padding: 6px 16px; }
+    .col-foot div + div { border-left: 1px solid var(--line); }
+    .col-foot a { color: var(--accent); }
+    button.linkish { background: none; border: none; padding: 0; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; }
+
+    .heading-row { display: grid; grid-template-columns: 1fr 1fr; background: #fff; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; font-size: 0.88rem; }
+    .heading-row div { padding: 8px 16px; }
+    .heading-row div + div { border-left: 1px solid var(--line); }
+
+    @media (max-width: 760px) {
+      .cols, .col-foot, .cmp-head, .heading-row, .issues { grid-template-columns: 1fr; }
+      .col + .col, .col-foot div + div, .heading-row div + div { border-left: none; border-top: 1px solid var(--line); }
+      .cmp-head { display: none; }
+      .col::before { display: block; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 4px; }
+      .col.old::before { content: 'Older issue'; }
+      .col.new::before { content: 'Newer issue'; }
+    }
   </style>
 </head>
 <body>
   <main class="site wide" id="main">
     <p class="eyebrow">Bridging policies. Connecting people.</p>
-    <h1 class="display">What <em>changed.</em></h1>
-    <p class="lead">Pick a policy and two of its issues. Every clause is reported as added, removed, modified or unchanged — and every side of every change shows the page and character range it was read from.</p>
+    <h1 class="display">What <em>changed?</em></h1>
+    <p class="lead">Pick a policy and two of its issues. BodhSetu lines the two texts up and shows them side by side — what was reworded, what is new, and what was taken out — each linked to the page it is on.</p>
 
     <div class="panel" style="margin-bottom:18px">
-      <div class="row wrap" style="gap:12px;align-items:flex-end">
-        <div class="grow">
+      <div class="picker">
+        <div>
           <label for="fDocument">Policy</label>
           <select id="fDocument" class="compact"></select>
         </div>
-        <div class="grow">
+        <div>
           <label for="fBase">Older issue</label>
           <select id="fBase" class="compact"></select>
         </div>
-        <div class="grow">
+        <div class="arrow" aria-hidden="true">→</div>
+        <div>
           <label for="fCompare">Newer issue</label>
           <select id="fCompare" class="compact"></select>
         </div>
@@ -57,39 +118,38 @@
     <div id="emptyPanel">
       <div class="note">
         <h2>Choose two issues to compare</h2>
-        <p>Only versions that extracted cleanly are offered: a partial extraction can lose a clause, and a lost clause would be reported as a removal — an extraction defect shown to you as a policy change.</p>
+        <p>Upload two issues of the same policy (give them the same document group in Add Document), then pick them here.</p>
       </div>
     </div>
 
     <div id="resultPanel" hidden>
-      <div class="summary-grid" id="summary"></div>
+      <div class="verdict" id="verdict"></div>
 
-      <div class="filters">
-        <button type="button" class="pill" data-change="added" aria-pressed="true">Added</button>
-        <button type="button" class="pill" data-change="removed" aria-pressed="true">Removed</button>
-        <button type="button" class="pill" data-change="modified" aria-pressed="true">Modified</button>
-        <button type="button" class="pill" data-change="unchanged" aria-pressed="false">Unchanged</button>
-        <button type="button" class="pill" id="onlyAmbiguous" aria-pressed="false">Only uncertain matches</button>
-        <span class="meta" id="runState" style="margin-left:auto"></span>
+      <section id="glance" style="margin:18px 0 26px">
+        <div class="row keep" style="justify-content:space-between;align-items:center;flex-wrap:wrap">
+          <h2 class="section" style="margin:0">What changed, at a glance</h2>
+          <button type="button" class="ghost" id="explainBtn" style="width:auto">Explain in plain words</button>
+        </div>
+        <p class="meta" id="glanceMeta" style="margin:6px 0 10px"></p>
+        <div id="glanceSummary"></div>
+        <div id="glanceTable"></div>
+      </section>
+
+      <h2 class="section">Read both texts side by side</h2>
+      <div class="tabs" role="group" aria-label="Which changes to show" id="tabs"></div>
+      <div class="options">
+        <label><input type="checkbox" id="hideHeadings" checked> Hide headings and contents lists</label>
+        <label><input type="checkbox" id="hideSpacing" checked> Hide differences that are only PDF spacing</label>
+        <label><input type="checkbox" id="onlyUnsure"> Only matches we are unsure about</label>
+        <span id="runState" style="margin-left:auto"></span>
       </div>
+      <p class="tab-note" id="tabNote"></p>
 
-      <div class="split-wide">
-        <section>
-          <div id="changes"></div>
-          <div class="pager" id="pager" hidden>
-            <button type="button" class="ghost" id="more">Load more</button>
-            <span class="meta" id="pagerMeta"></span>
-          </div>
-        </section>
-        <aside>
-          <div class="panel evidence-panel" id="evidencePanel" hidden>
-            <div class="row keep" style="justify-content:space-between;align-items:baseline">
-              <h3 id="evidenceTitle">Evidence</h3>
-              <button type="button" class="link" id="evidenceClose">Close</button>
-            </div>
-            <div id="evidenceBody"></div>
-          </div>
-        </aside>
+      <div class="cmp-head" id="cmpHead"><div id="headOld">Older issue</div><div id="headNew">Newer issue</div></div>
+      <div id="changes"></div>
+      <div class="pager" id="pager" hidden>
+        <button type="button" class="ghost" id="more">Show more</button>
+        <span class="meta" id="pagerMeta"></span>
       </div>
     </div>
   </main>
@@ -97,7 +157,7 @@
   <script src="assets/api.js"></script>
   <script>
     mountHeader('updates');
-    mountFooter('A change is only shown with the page and character range it was read from.');
+    mountFooter('Every passage on this page links to the page it was read from.');
 
     const seq = new Sequencer();
     const state = {
@@ -105,14 +165,63 @@
       documentId: param('document_id'),
       current: null,
       offset: 0,
-      limit: 50,
+      limit: 100,
       running: false,
       rerunQueued: false,
-      changeTypes: new Set(['added', 'removed', 'modified']),
-      onlyAmbiguous: false,
+      tab: 'modified',
+      onlyUnsure: false,
+      hideHeadings: true,
+      hideSpacing: true,
     };
 
-    /* -------------------------------------------------------------- options */
+    const TABS = [
+      ['modified', 'Reworded', ['modified']],
+      ['added', 'New in the newer issue', ['added']],
+      ['removed', 'Taken out', ['removed']],
+      ['unchanged', 'Unchanged', ['unchanged']],
+      ['all', 'Everything', ['modified', 'added', 'removed', 'unchanged']],
+    ];
+
+    const TAB_NOTES = {
+      modified: 'Passages found in both issues whose wording changed. Removed words are struck through on the left; new words are highlighted on the right.',
+      added: 'Passages in the newer issue with nothing similar in the older one.',
+      removed: 'Passages in the older issue with nothing similar in the newer one. That usually means they were dropped — but a passage rewritten beyond recognition, or moved to an annexure, lands here too. Check the page before relying on it.',
+      unchanged: 'Passages that read the same in both issues.',
+      all: 'Every passage of both issues, in reading order.',
+    };
+
+    /* -------------------------------------------------------------- labels */
+
+    /** "VER-a06207c7…" is an internal id, not something to show a person. */
+    function issueName(version, index) {
+      const label = String(version.version_label || '').trim();
+      const internal = !label || /^VER-[0-9a-f]{6,}/i.test(label);
+      const name = internal ? 'Issue ' + (index + 1) : label;
+      const bits = [name];
+      if (version.publication_date) bits.push(fmtDate(version.publication_date));
+      if (version.page_count) bits.push(plural(version.page_count, 'page'));
+      return bits.join(' · ');
+    }
+
+    function versionIndex(versionId) {
+      const doc = currentDocument();
+      return doc ? doc.versions.findIndex((v) => v.version_id === versionId) : -1;
+    }
+
+    /** Plain-language versions of the comparison's warnings. */
+    function friendlyWarning(text) {
+      const code = (String(text).match(/^([A-Z_]{4,}):/) || [])[1];
+      if (code === 'DIRECTION_UNVERIFIED') {
+        return 'We can’t confirm which issue is newer: they don’t record publication dates. We have treated them in the order you picked.';
+      }
+      if (code === 'CROSS_DOCUMENT') return 'These are two different documents, not two issues of one, so expect few matches.';
+      if (code === 'NO_SEGMENTS') return 'One of the issues has no readable text, so it cannot be compared.';
+      if (code === 'EVIDENCE') return 'A few passages could not be pinned exactly to their page; they are marked below.';
+      if (/swapped/i.test(text)) return 'We swapped the two so the comparison reads from older to newer, going by their publication dates.';
+      return String(text).replace(/^[A-Z_]{4,}:\s*/, '').replace(/\s*\(D-\d+\)/g, '');
+    }
+
+    /* ------------------------------------------------------------- options */
 
     async function loadOptions() {
       let payload;
@@ -128,11 +237,8 @@
       clear(picker);
       if (!payload.documents.length) {
         clear($('emptyPanel'));
-        $('emptyPanel').appendChild(noteNode(
-          null,
-          'Nothing to compare yet',
-          'Comparison needs two issues of the same policy. Add documents with Add Document, giving both issues the same document group, and they will appear here.'
-        ));
+        $('emptyPanel').appendChild(noteNode(null, 'Nothing to compare yet',
+          'Comparing needs two issues of the same policy. Upload both through Add Document with the same document group.'));
         const link = el('a', 'btn', 'Add a document');
         link.href = 'add-document.html';
         $('emptyPanel').appendChild(link);
@@ -142,7 +248,7 @@
 
       payload.documents.forEach((doc) => {
         const option = el('option', null,
-          `${doc.title} (${plural(doc.version_count, 'version')})`);
+          doc.pairs.length ? `${doc.title} (${plural(doc.version_count, 'issue')})` : `${doc.title} (only one issue)`);
         option.value = doc.document_id;
         option.disabled = doc.pairs.length === 0;
         picker.appendChild(option);
@@ -150,20 +256,29 @@
 
       const comparable = payload.documents.filter((doc) => doc.pairs.length);
       if (!comparable.length) {
-        $('pairHint').textContent = 'Every document in the collection has only one issue, so there is no pair to compare.';
+        $('pairHint').textContent = 'Each of your documents has only one issue, so there is nothing to compare yet.';
         $('run').disabled = true;
       }
-
       const wanted = state.documentId && payload.documents.some((d) => d.document_id === state.documentId)
         ? state.documentId
         : (comparable.length ? comparable[0].document_id : payload.documents[0].document_id);
       picker.value = wanted;
       state.documentId = wanted;
       fillVersions();
+      // A Policy Watch alert links straight to its two issues.
+      const base = param('base');
+      const compare = param('compare');
+      const has = (id) => Array.from($('fBase').options).some((o) => o.value === id);
+      if (base && compare && has(base) && has(compare)) {
+        $('fBase').value = base;
+        $('fCompare').value = compare;
+        describePair();
+        if (!$('run').disabled) $('run').click();
+      }
     }
 
     function currentDocument() {
-      return (state.options.documents || []).find((d) => d.document_id === state.documentId);
+      return ((state.options && state.options.documents) || []).find((d) => d.document_id === state.documentId);
     }
 
     function fillVersions() {
@@ -173,18 +288,14 @@
       clear(base);
       clear(compare);
       if (!doc) return;
-
-      doc.versions.forEach((version) => {
+      doc.versions.forEach((version, index) => {
         [base, compare].forEach((select) => {
-          const option = el('option', null,
-            `${version.version_label} · ${fmtDate(version.publication_date)} · ${plural(version.clause_count, 'clause')}`);
+          const option = el('option', null, issueName(version, index));
           option.value = version.version_id;
           select.appendChild(option);
         });
       });
-
       if (doc.pairs.length) {
-        // Default to the pair the publisher itself declared, when there is one.
         const declared = doc.pairs.find((p) => p.supersedes_declared) || doc.pairs[0];
         base.value = declared.base_version_id;
         compare.value = declared.compare_version_id;
@@ -201,48 +312,38 @@
       clear(node);
       $('pairHint').textContent = '';
       if (!doc) return;
-
       if (!doc.pairs.length) {
-        node.appendChild(noteNode(
-          null,
-          'This policy has only one issue',
-          'There is nothing to compare it against yet. Add a second issue under the same document group.'
-        ));
+        node.appendChild(noteNode(null, 'This policy has only one issue',
+          'Upload another issue with the same document group to compare them.'));
         return;
       }
-
-      const pair = doc.pairs.find((p) =>
-        p.base_version_id === $('fBase').value && p.compare_version_id === $('fCompare').value);
-
       if ($('fBase').value === $('fCompare').value) {
-        // The API rejects this with a 422 rather than returning an
-        // all-unchanged result, so the button is disabled instead of letting
-        // the user press it and read an error.
-        $('pairHint').textContent =
-          'Both sides are the same issue. Choose two different issues — a version cannot be compared with itself.';
+        $('pairHint').textContent = 'Both sides are the same issue — pick two different ones.';
         $('run').disabled = true;
         return;
       }
       $('run').disabled = false;
+      const pair = doc.pairs.find((p) =>
+        p.base_version_id === $('fBase').value && p.compare_version_id === $('fCompare').value);
       if (!pair) {
-        $('pairHint').textContent =
-          'This ordering is not one the stored corpus declares. The comparison will still run, but the older/newer direction is your assertion, not the publisher’s.';
+        $('pairHint').textContent = 'You have picked the order yourself; the documents don’t confirm which came first.';
         return;
       }
       $('pairHint').textContent = pair.supersedes_declared
-        ? 'The newer issue’s own metadata names the older one as the issue it supersedes — the version order is the publisher’s, not inferred.'
-        : 'These two issues are comparable. The version order comes from their recorded publication dates, not from a declaration in the documents.';
+        ? 'The newer issue itself says it replaces the older one.'
+        : 'Ordered by their recorded dates.';
     }
 
-    /* ------------------------------------------------------------ comparison */
+    /* ---------------------------------------------------------- comparison */
 
     function buildRequest(offset) {
+      const types = (TABS.find((t) => t[0] === state.tab) || TABS[0])[2];
       return {
         base_version_id: $('fBase').value,
         compare_version_id: $('fCompare').value,
         method: 'clause_aware',
-        change_types: Array.from(state.changeTypes),
-        only_ambiguous: state.onlyAmbiguous,
+        change_types: types,
+        only_ambiguous: state.onlyUnsure,
         include_text: true,
         include_diff: true,
         include_explanation: true,
@@ -252,19 +353,12 @@
     }
 
     /**
-     * Run a comparison and render it.
-     *
-     * Two rules, both carried over from the Compare preview because a browser
-     * session found them the hard way:
-     *   - a filter change arriving mid-flight is queued, never dropped;
-     *   - a response whose sequence id is no longer current never renders.
+     * Run a comparison and render it. A filter change arriving mid-flight is
+     * queued, never dropped; a response that is no longer current never renders.
      */
-    async function runComparison(offset) {
+    async function runComparison(offset, opts) {
       if (!$('fBase').value || !$('fCompare').value) return;
-      if (state.running) {
-        if (offset === 0) state.rerunQueued = true;
-        return;
-      }
+      if (state.running) { if (offset === 0) state.rerunQueued = true; return; }
       state.running = true;
       const id = seq.next();
       const append = offset > 0;
@@ -278,10 +372,7 @@
       } catch (err) {
         if (seq.isCurrent(id)) {
           $('runState').textContent = '';
-          // Clear the old summary first: an error under last run's counts
-          // reads as "the comparison you are looking at failed", which is
-          // not what happened.
-          clear($('summary'));
+          clear($('verdict'));
           state.current = null;
           $('pager').hidden = true;
           showError($('changes'), err, 'the comparison');
@@ -292,269 +383,410 @@
       } finally {
         state.running = false;
         $('run').disabled = false;
-        if (state.rerunQueued) {
-          state.rerunQueued = false;
-          setTimeout(() => runComparison(0), 0);
+        if (state.rerunQueued) { state.rerunQueued = false; setTimeout(() => runComparison(0), 0); }
+      }
+      if (!seq.isCurrent(id)) return;
+
+      // The first run of a new pair picks the most useful tab: reworded if
+      // anything was reworded, otherwise everything.
+      if (opts && opts.fresh) {
+        const counts = payload.summary.counts || {};
+        const best = counts.modified ? 'modified' : (counts.added || counts.removed ? 'all' : 'unchanged');
+        if (best !== state.tab) {
+          state.tab = best;
+          state.current = payload;
+          renderVerdict(payload);
+          renderTabs(payload);
+          return runComparison(0);
         }
       }
-
-      if (!seq.isCurrent(id)) return;
 
       state.offset = offset;
       if (append && state.current) {
         state.current.items = state.current.items.concat(payload.items);
         state.current.total = payload.total;
-        renderChanges(state.current, payload.total);
       } else {
         state.current = payload;
-        renderSummary(payload);
-        renderChanges(payload, payload.total);
+        renderVerdict(payload);
       }
-      $('runState').textContent = `${payload.took_ms.toFixed(0)} ms`;
+      renderTabs(state.current);
+      renderChanges(state.current);
+      $('runState').textContent = '';
       $('emptyPanel').hidden = true;
       $('resultPanel').hidden = false;
     }
 
-    /** Forget a displayed comparison whose selection no longer matches it. */
     function invalidate() {
       seq.invalidate();
       state.current = null;
       state.offset = 0;
       state.rerunQueued = false;
       clear($('changes'));
-      // The summary is the part that names the two issues. Leaving it on
-      // screen under a changed picker is precisely the stale-result defect:
-      // a diff of one pair sitting beneath a selector describing another.
-      clear($('summary'));
+      clear($('verdict'));
       $('resultPanel').hidden = true;
       $('emptyPanel').hidden = false;
-      $('evidencePanel').hidden = true;
       $('runState').textContent = '';
     }
 
-    /* -------------------------------------------------------------- rendering */
+    /* ------------------------------------------------------------- verdict */
 
-    function renderSummary(payload) {
-      const box = $('summary');
-      clear(box);
-      const counts = payload.summary.counts || {};
-      [
-        ['added', 'added'],
-        ['removed', 'removed'],
-        ['modified', 'modified'],
-        ['unchanged', 'unchanged'],
-      ].forEach(([key, label]) => {
-        const sum = el('div', 'sum ' + key);
-        sum.appendChild(el('div', 'n', counts[key] === undefined ? '—' : counts[key]));
-        sum.appendChild(el('div', 'k', label));
-        box.appendChild(sum);
-      });
+    /* ------------------------------------------------- the table of changes */
 
-      const extra = el('div', 'sum');
-      extra.appendChild(el('div', 'n', payload.summary.matched_pairs));
-      extra.appendChild(el('div', 'k', 'matched pairs'));
-      box.appendChild(extra);
+    let glanceFor = '';
+    let glanceSeq = 0;
 
-      if (payload.summary.ambiguous_matches) {
-        const amb = el('div', 'sum');
-        amb.appendChild(el('div', 'n', payload.summary.ambiguous_matches));
-        amb.appendChild(el('div', 'k', 'uncertain'));
-        box.appendChild(amb);
+    async function loadGlance(base, compare, explain) {
+      const key = base + '|' + compare;
+      if (!explain && key === glanceFor) return;   // paging re-renders the verdict
+      glanceFor = key;
+      const id = ++glanceSeq;
+      const button = $('explainBtn');
+      button.disabled = true;
+      button.textContent = explain ? 'Writing and checking…' : 'Explain in plain words';
+      if (!explain) {
+        clear($('glanceSummary'));
+        showSkeleton($('glanceTable'), 3);
+        $('glanceMeta').textContent = '';
       }
-
-      const heads = el('div', 'panel');
-      heads.style.width = '100%';
-      const rows = [
-        ['Older issue', `${payload.base_version.version_label} · ${fmtDate(payload.base_version.publication_date)} · ${payload.base_version.version_id}`],
-        ['Newer issue', `${payload.compare_version.version_label} · ${fmtDate(payload.compare_version.publication_date)} · ${payload.compare_version.version_id}`],
-        ['Policy', payload.base_version.document_title],
-        ['Reference no.', orDash(payload.base_version.document_reference_no)],
-        ['Renumbered (not a change)', String(payload.summary.renumbered_matches)],
-        ['Reordered (not a change)', String(payload.summary.reordered_matches)],
-      ];
-      const dl = el('dl', 'meta-grid');
-      rows.forEach(([key, value]) => {
-        dl.appendChild(el('dt', null, key));
-        dl.appendChild(el('dd', null, value));
-      });
-      heads.appendChild(dl);
-      if (payload.summary.similarity_mean_note) {
-        heads.appendChild(el('p', 'meta', payload.summary.similarity_mean_note));
-      }
-      box.appendChild(heads);
-
-      (payload.warnings || []).forEach((warning) => {
-        box.appendChild(noteNode(null, 'Note', warning));
-      });
-    }
-
-    function renderChanges(payload, total) {
-      const list = $('changes');
-      clear(list);
-
-      if (!payload.items.length) {
-        list.appendChild(noteNode(
-          null,
-          'No changes of the selected kinds',
-          `The comparison produced ${payload.total_unfiltered} change${payload.total_unfiltered === 1 ? '' : 's'} in total; none match the current filters.`
-        ));
-        $('pager').hidden = true;
-        return;
-      }
-
-      payload.items.forEach((change) => list.appendChild(changeCard(change)));
-
-      $('pager').hidden = payload.items.length >= total;
-      $('pagerMeta').textContent = `${payload.items.length} of ${total} shown`;
-    }
-
-    function changeCard(change) {
-      const card = el('div', 'card');
-
-      const head = el('div', 'row keep');
-      head.style.justifyContent = 'space-between';
-      head.style.alignItems = 'baseline';
-      const label = (change.new && change.new.clause_number) || (change.old && change.old.clause_number);
-      const heading = el('h3', null,
-        (label ? 'Clause ' + label : (change.change_id || 'Change')));
-      head.appendChild(heading);
-      head.appendChild(el('span', 'tag ' + change.change_type, change.change_type));
-      card.appendChild(head);
-
-      const tags = el('div', 'tags');
-      tags.appendChild(el('span', 'tag', 'confidence: ' + change.confidence));
-      if (change.similarity !== null && change.similarity !== undefined) {
-        tags.appendChild(el('span', 'tag', 'similarity ' + change.similarity.toFixed(2)));
-      }
-      if (change.match_basis) tags.appendChild(el('span', 'tag', 'matched on ' + change.match_basis));
-      if (change.ambiguous) {
-        tags.appendChild(el('span', 'tag modified', 'uncertain match'));
-        if (change.runner_up_clause_id) {
-          tags.appendChild(el('span', 'tag', 'nearly matched ' + change.runner_up_clause_id));
-        }
-      }
-      if (change.renumbered) tags.appendChild(el('span', 'tag', 'renumbered only'));
-      if (change.reordered) tags.appendChild(el('span', 'tag', 'moved'));
-      card.appendChild(tags);
-
-      if (change.explanation) card.appendChild(el('p', 'meta', change.explanation));
-
-      const sides = el('div', 'sides');
-      sides.appendChild(sideBox('Older issue', change.old));
-      sides.appendChild(sideBox('Newer issue', change.new));
-      card.appendChild(sides);
-
-      if (change.word_diff && change.word_diff.length) {
-        const diff = el('div', 'diff');
-        change.word_diff.forEach((run) => {
-          if (run.op === 'equal') diff.appendChild(document.createTextNode(run.old + ' '));
-          else if (run.op === 'delete') diff.appendChild(el('del', null, run.old + ' '));
-          else if (run.op === 'insert') diff.appendChild(el('ins', null, run.new + ' '));
-          else {
-            diff.appendChild(el('del', null, run.old + ' '));
-            diff.appendChild(el('ins', null, run.new + ' '));
-          }
+      try {
+        const table = await apiPost('/compare/table', {
+          base_version_id: base, compare_version_id: compare, explain: !!explain,
         });
-        card.appendChild(diff);
-        if (change.diff_stats) {
-          card.appendChild(el('p', 'meta',
-            `${change.diff_stats.words_added} words added · ${change.diff_stats.words_removed} removed · `
-            + `${(change.diff_stats.token_overlap * 100).toFixed(0)}% token overlap`));
+        if (id !== glanceSeq) return;
+        const left = [
+          [table.hidden.spacing_only, 'PDF-spacing only'], [table.hidden.headings, 'headings'],
+          [table.hidden.moved, 'moved elsewhere in the document'], [table.hidden.unreadable, 'unreadable text'],
+        ].filter(([n]) => n).map(([n, why]) => `${n} ${why}`);
+        $('glanceMeta').textContent = table.headline
+          + (left.length ? ` Left out: ${left.join(', ')}.` : '')
+          + (table.rejected.length ? ` ${plural(table.rejected.length, 'row')} failed the page check and ${table.rejected.length === 1 ? 'is' : 'are'} not shown.` : '');
+        renderChangeTable($('glanceTable'), table.rows);
+        clear($('glanceSummary'));
+        const node = summaryNode(table.summary);
+        if (node) $('glanceSummary').appendChild(node);
+        else if (explain) $('glanceSummary').appendChild(el('p', 'meta', 'The AI model is not available right now. The table below does not depend on it.'));
+        button.hidden = !table.rows.length;
+      } catch (err) {
+        if (id !== glanceSeq) return;
+        glanceFor = '';
+        showError($('glanceTable'), err, 'the table of changes');
+      } finally {
+        if (id === glanceSeq) {
+          button.disabled = false;
+          button.textContent = 'Explain in plain words';
         }
       }
-
-      (change.notes || []).forEach((note) => card.appendChild(el('p', 'meta', note)));
-      return card;
     }
 
-    function sideBox(label, side) {
-      const box = el('div', 'side' + (side ? '' : ' empty'));
-      box.appendChild(el('h5', null, label));
-      if (!side) {
-        box.appendChild(el('div', 'body', label === 'Older issue'
-          ? 'Not present in the older issue — this clause is new.'
-          : 'Not present in the newer issue — this clause was removed.'));
-        return box;
+    $('explainBtn').addEventListener('click', () => {
+      const [base, compare] = glanceFor.split('|');
+      if (base && compare) loadGlance(base, compare, true);
+    });
+
+    function renderVerdict(payload) {
+      loadGlance(payload.base_version.version_id, payload.compare_version.version_id, false);
+      const box = $('verdict');
+      clear(box);
+      const c = payload.summary.counts || {};
+      const same = c.unchanged || 0, mod = c.modified || 0, add = c.added || 0, rem = c.removed || 0;
+      const oldTotal = (payload.clause_counts && payload.clause_counts.base) || (same + mod + rem);
+      const newTotal = (payload.clause_counts && payload.clause_counts.compare) || (same + mod + add);
+      const kept = same + mod;
+      const share = oldTotal ? kept / oldTotal : 0;
+
+      let headline, body;
+      if (!add && !rem && !mod) {
+        headline = 'No changes found.';
+        body = 'Every passage of the older issue reads the same in the newer one.';
+      } else if (share < 0.15) {
+        headline = 'These are largely different documents.';
+        body = `Only ${kept} of the older issue’s ${oldTotal} passages could be matched to something in the newer one. `
+          + 'The newer issue looks like a rewrite or a replacement rather than an amendment, so reading it in full will tell you more than this list. '
+          + 'Ask BodhSetu about it to get a summary.';
+      } else if (share < 0.6) {
+        headline = 'Substantially revised.';
+        body = `${kept} of ${oldTotal} passages carried over (${mod} of them reworded); ${rem} were taken out and ${add} are new.`;
+      } else {
+        headline = 'Mostly the same, with targeted changes.';
+        body = `${same} passages are unchanged and ${mod} were reworded; ${rem} were taken out and ${add} are new.`;
       }
-      box.appendChild(el('div', 'body', side.text || '(text not returned)'));
+      box.appendChild(el('h2', null, headline));
+      box.appendChild(el('p', null, body));
 
-      const tags = el('div', 'tags');
-      tags.appendChild(el('span', 'tag strong',
-        `page ${side.page_start}${side.page_end !== side.page_start ? '–' + side.page_end : ''}`));
-      tags.appendChild(el('span', 'tag', side.clause_id));
+      const issues = el('div', 'issues');
+      [['Older issue', payload.base_version, oldTotal], ['Newer issue', payload.compare_version, newTotal]].forEach(([k, v, n]) => {
+        const card = el('div', 'issue');
+        card.appendChild(el('div', 'k', k));
+        card.appendChild(el('div', 'v', issueName(v, versionIndex(v.version_id))));
+        card.appendChild(el('div', 'm', `${v.document_title} · ${plural(n, 'passage')}`));
+        issues.appendChild(card);
+      });
+      box.appendChild(issues);
 
-      if (side.evidence) {
-        const status = side.evidence.status;
+      const total = same + mod + add + rem || 1;
+      const bar = el('div', 'bar');
+      [[same, 'c-same'], [mod, 'c-mod'], [add, 'c-add'], [rem, 'c-rem']].forEach(([n, cls]) => {
+        if (!n) return;
+        const seg = el('span', cls);
+        seg.style.width = (100 * n / total) + '%';
+        bar.appendChild(seg);
+      });
+      box.appendChild(bar);
+      const legend = el('div', 'legend');
+      [[same, 'c-same', 'unchanged'], [mod, 'c-mod', 'reworded'], [add, 'c-add', 'new'], [rem, 'c-rem', 'taken out']].forEach(([n, cls, word]) => {
+        const item = el('span');
+        item.appendChild(el('span', 'dot ' + cls));
+        item.appendChild(document.createTextNode(`${n} ${word}`));
+        legend.appendChild(item);
+      });
+      box.appendChild(legend);
+
+      const notes = (payload.warnings || []).map(friendlyWarning);
+      if (payload.summary.ambiguous_matches) {
+        notes.push(`${plural(payload.summary.ambiguous_matches, 'match is', 'matches are')} uncertain — another passage fitted almost as well. They are marked “check this match”.`);
+      }
+      notes.forEach((n) => box.appendChild(el('div', 'caution', n)));
+
+      const ask = el('p');
+      ask.style.marginTop = '14px';
+      const link = el('a', 'btn ghost', 'Ask BodhSetu what changed');
+      link.href = 'chat.html?' + new URLSearchParams({
+        document_id: payload.compare_version.document_id,
+        title: payload.compare_version.document_title,
+        q: 'What are the main points of this document, and what does it change compared with earlier policy?',
+      }).toString();
+      ask.appendChild(link);
+      box.appendChild(ask);
+
+      $('headOld').textContent = 'Older · ' + issueName(payload.base_version, versionIndex(payload.base_version.version_id));
+      $('headNew').textContent = 'Newer · ' + issueName(payload.compare_version, versionIndex(payload.compare_version.version_id));
+    }
+
+    function renderTabs(payload) {
+      const box = $('tabs');
+      clear(box);
+      const c = payload.summary.counts || {};
+      TABS.forEach(([key, label]) => {
+        const n = key === 'all'
+          ? (c.modified || 0) + (c.added || 0) + (c.removed || 0) + (c.unchanged || 0)
+          : (c[key] || 0);
         const button = el('button', 'pill');
         button.type = 'button';
-        button.textContent = `Source · evidence ${status}`;
-        button.addEventListener('click', () => showEvidence(label, side.evidence));
-        tags.appendChild(button);
-        if (status !== 'resolved') tags.appendChild(el('span', 'tag removed', status));
+        button.setAttribute('aria-pressed', String(state.tab === key));
+        button.appendChild(document.createTextNode(label));
+        button.appendChild(el('span', 'count', `(${n})`));
+        button.addEventListener('click', () => {
+          if (state.tab === key) return;
+          state.tab = key;
+          runComparison(0);
+        });
+        box.appendChild(button);
+      });
+      $('tabNote').textContent = TAB_NOTES[state.tab];
+    }
+
+    /* ------------------------------------------------------------- changes */
+
+    /**
+     * A heading or a contents list: short, or mostly section numbers. Shown
+     * compactly (or hidden) so the real text changes are not buried under
+     * "PART II" → "PART II. HIGHER EDUCATION".
+     */
+    /**
+     * PDF extraction sometimes splits a word ("majori ty", "a ll"). Two runs
+     * that are identical once spaces are removed are not a policy change.
+     */
+    const squash = (t) => String(t || '').replace(/\s+/g, '');
+    function isSpacingRun(run) {
+      if (run.op === 'equal') return false;
+      return squash(run.old) === squash(run.new);
+    }
+
+    /** A "modified" change whose every difference is spacing only. */
+    function isSpacingOnly(change) {
+      if (change.change_type !== 'modified' || !change.word_diff) return false;
+      const diffs = change.word_diff.filter((r) => r.op !== 'equal');
+      if (!diffs.length) return false;
+      // Deletions and insertions can also split one word across two runs.
+      const removed = diffs.map((r) => r.old || '').join('');
+      const added = diffs.map((r) => r.new || '').join('');
+      return diffs.every(isSpacingRun) || squash(removed) === squash(added);
+    }
+
+    /** Did a number change? An amount, limit, date or count is never noise. */
+    function numberChanged(change) {
+      return (change.word_diff || []).some((r) => r.op !== 'equal' && !isSpacingRun(r)
+        && /\d/.test((r.old || '') + (r.new || '')));
+    }
+
+    function isHeadingish(change) {
+      if (numberChanged(change)) return false;
+      const texts = [change.old, change.new].filter(Boolean).map((s) => (s.text || '').trim());
+      const longest = Math.max(0, ...texts.map((t) => t.length));
+      if (longest < 70) return true;
+      return texts.every((t) => {
+        const numbers = (t.match(/\b([0-9]{1,3}|[IVXL]{1,5})\b/g) || []).length;
+        const words = (t.match(/[A-Za-z]{3,}/g) || []).length || 1;
+        return /^contents\b/i.test(t) || numbers / words > 0.35;
+      });
+    }
+
+    function nameOf(change) {
+      const side = change.new || change.old;
+      const label = sectionLabel(side.clause_number, side.text, side.heading);
+      if (label !== 'Passage') return label;
+      // Text extracted from a damaged Devanagari letterhead is full of U+FFFD;
+      // it makes a meaningless title.
+      if (/�/.test(String(side.text || '').slice(0, 80))) return 'Passage';
+      const words = String(side.text || '').trim().split(/\s+/).slice(0, 8).join(' ');
+      return words.length > 60 ? words.slice(0, 60) + '…' : words + (side.text && side.text.split(/\s+/).length > 8 ? '…' : '');
+    }
+
+    function renderChanges(payload) {
+      const list = $('changes');
+      clear(list);
+      const items = payload.items || [];
+      let visible = state.hideHeadings ? items.filter((c) => !isHeadingish(c)) : items;
+      const hidden = items.length - visible.length;
+      const beforeSpacing = visible.length;
+      if (state.hideSpacing) visible = visible.filter((c) => !isSpacingOnly(c));
+      const spacing = beforeSpacing - visible.length;
+
+      if (!visible.length) {
+        list.appendChild(noteNode(null,
+          items.length ? 'No real wording changes here' : 'Nothing in this group',
+          items.length
+            ? 'Everything in this group is a heading, a contents entry or a spacing difference from the PDF. Untick the options above to see them.'
+            : 'Try another tab.'));
       }
-      box.appendChild(tags);
+      visible.forEach((change) => list.appendChild(changeRow(change)));
+      const hiddenBits = [];
+      if (hidden) hiddenBits.push(plural(hidden, 'heading or contents entry', 'headings and contents entries'));
+      if (spacing) hiddenBits.push(`${plural(spacing, 'passage')} whose only difference is spacing from the PDF (not a real change)`);
+      if (hiddenBits.length) {
+        list.insertBefore(el('p', 'tab-note', 'Hidden: ' + hiddenBits.join('; ') + '.'), list.firstChild);
+      }
+      const more = items.length < payload.total;
+      $('pager').hidden = !more;
+      $('pagerMeta').textContent = `${items.length} of ${payload.total} loaded`;
+    }
+
+    function diffInto(oldCol, newCol, runs) {
+      runs.forEach((run) => {
+        if (run.op === 'equal' || (state.hideSpacing && isSpacingRun(run))) {
+          oldCol.appendChild(document.createTextNode(run.old + ' '));
+          newCol.appendChild(document.createTextNode(run.new + ' '));
+        } else if (run.op === 'delete') {
+          oldCol.appendChild(el('del', null, run.old));
+          oldCol.appendChild(document.createTextNode(' '));
+        } else if (run.op === 'insert') {
+          newCol.appendChild(el('ins', null, run.new));
+          newCol.appendChild(document.createTextNode(' '));
+        } else {
+          oldCol.appendChild(el('del', null, run.old));
+          oldCol.appendChild(document.createTextNode(' '));
+          newCol.appendChild(el('ins', null, run.new));
+          newCol.appendChild(document.createTextNode(' '));
+        }
+      });
+    }
+
+    const BADGE = { modified: 'Reworded', added: 'New', removed: 'Taken out', unchanged: 'Unchanged' };
+
+    function changeRow(change) {
+      const row = el('div', 'chg');
+      const top = el('div', 'row-top');
+      top.appendChild(el('span', 'badge ' + change.change_type, BADGE[change.change_type] || change.change_type));
+      top.appendChild(el('span', 'title', nameOf(change)));
+
+      const what = [];
+      if (change.change_type === 'modified' && isSpacingOnly(change)) {
+        what.push('only spacing from the PDF differs — not a real change');
+      } else if (change.change_type === 'modified' && change.diff_stats) {
+        const s = change.diff_stats;
+        what.push(`${plural(s.words_added, 'word')} added, ${s.words_removed} removed`);
+      }
+      if (change.renumbered && change.old && change.new && change.old.clause_number && change.new.clause_number
+          && change.old.clause_number !== change.new.clause_number) {
+        what.push(`renumbered ${change.old.clause_number || '—'} → ${change.new.clause_number || '—'}`);
+      }
+      if (change.reordered) what.push('moved to a different place');
+      if (what.length) top.appendChild(el('span', 'what', '· ' + what.join(' · ')));
+      if (change.ambiguous || change.confidence === 'low') {
+        const unsure = el('span', 'badge unsure', 'check this match');
+        unsure.title = 'Another passage matched almost as well, so this pairing may be wrong.';
+        top.appendChild(unsure);
+      }
+      // The matching internals stay available to anyone who wants them.
+      top.title = [
+        change.confidence && 'confidence: ' + change.confidence,
+        change.similarity != null && 'similarity: ' + change.similarity.toFixed(2),
+        change.match_basis && 'matched on: ' + change.match_basis,
+      ].filter(Boolean).join(' · ');
+      row.appendChild(top);
+
+      const cols = el('div', 'cols');
+      const oldCol = el('div', 'col old');
+      const newCol = el('div', 'col new');
+      if (change.change_type === 'modified' && change.word_diff && change.word_diff.length) {
+        diffInto(oldCol, newCol, change.word_diff);
+      } else {
+        if (change.old) oldCol.appendChild(document.createTextNode(change.old.text || ''));
+        if (change.new) newCol.appendChild(document.createTextNode(change.new.text || ''));
+      }
+      if (!change.old) { oldCol.classList.add('blank'); oldCol.textContent = 'Not in the older issue'; }
+      if (!change.new) { newCol.classList.add('blank'); newCol.textContent = 'Not in the newer issue'; }
+      if (change.change_type === 'removed') oldCol.classList.add('removed-all');
+      if (change.change_type === 'added') newCol.classList.add('added-all');
+
+      const longest = Math.max((change.old && change.old.text || '').length, (change.new && change.new.text || '').length);
+      const long = longest > 700;
+      if (long) { oldCol.classList.add('clamp'); newCol.classList.add('clamp'); }
+      cols.appendChild(oldCol);
+      cols.appendChild(newCol);
+      row.appendChild(cols);
+
+      const foot = el('div', 'col-foot');
+      // "Show all" goes under whichever side actually has text.
+      const toggleOnOld = long && !!change.old;
+      foot.appendChild(sideFoot(change.old, toggleOnOld ? [oldCol, newCol] : null));
+      foot.appendChild(sideFoot(change.new, long && !toggleOnOld ? [newCol, oldCol] : null));
+      row.appendChild(foot);
+      return row;
+    }
+
+    function sideFoot(side, clampTargets) {
+      const box = el('div');
+      if (side) {
+        const link = el('a', null, pageLabel(side.page_start, side.page_end) + ' ↗');
+        link.href = 'document.html?' + new URLSearchParams({
+          document_id: side.evidence ? side.evidence.document_id : state.documentId,
+          version_id: side.evidence ? side.evidence.version_id : '',
+          clause_id: side.clause_id,
+        }).toString();
+        link.target = '_blank';
+        link.rel = 'noopener';
+        box.appendChild(link);
+        if (side.evidence) {
+          box.appendChild(document.createTextNode(side.evidence.status === 'resolved'
+            ? ' · ✓ checked against the page' : ' · could not be pinned to the page'));
+        }
+      }
+      if (clampTargets) {
+        box.appendChild(document.createTextNode('  '));
+        const more = el('button', 'linkish', 'Show all');
+        more.type = 'button';
+        more.addEventListener('click', () => {
+          const clamped = clampTargets[0].classList.toggle('clamp');
+          clampTargets[1].classList.toggle('clamp', clamped);
+          more.textContent = clamped ? 'Show all' : 'Show less';
+        });
+        box.appendChild(more);
+      }
       return box;
     }
 
-    function showEvidence(which, evidence) {
-      $('evidenceTitle').textContent = which + ' — source';
-      const body = $('evidenceBody');
-      clear(body);
-
-      body.appendChild(noteNode(
-        evidence.status === 'resolved' ? 'good' : 'bad',
-        evidence.status === 'resolved' ? 'Verified' : 'Evidence is ' + evidence.status,
-        evidence.status === 'resolved'
-          ? 'The quote below was sliced out of the stored page text at this clause’s recorded offsets and checked against the clause.'
-          : 'No verbatim quote is offered, because the stored offsets did not resolve cleanly against the stored page text.'
-      ));
-
-      if (evidence.problems && evidence.problems.length) {
-        const list = el('ul');
-        list.style.margin = '0 0 12px 18px';
-        evidence.problems.forEach((problem) => list.appendChild(el('li', 'meta', problem)));
-        body.appendChild(list);
-      }
-
-      const dl = el('dl', 'meta-grid');
-      [
-        ['document', evidence.document_id],
-        ['version', evidence.version_id],
-        ['clause', evidence.clause_id],
-        ['pages', `${evidence.page_start}–${evidence.page_end}`],
-        ['offsets index', evidence.offset_basis],
-      ].forEach(([key, value]) => {
-        dl.appendChild(el('dt', null, key));
-        dl.appendChild(el('dd', null, String(value)));
-      });
-      body.appendChild(dl);
-
-      (evidence.spans || []).forEach((span) => {
-        const block = el('div', 'card');
-        block.appendChild(el('h3', null,
-          `Page ${span.page_number}, characters ${span.char_start}–${span.char_end}`
-          + (span.resolved ? '' : ' — unresolved')));
-        if (span.quote) block.appendChild(el('div', 'doctext', span.quote));
-        body.appendChild(block);
-      });
-
-      if (evidence.quote) {
-        const full = el('div', 'card');
-        full.appendChild(el('h3', null, 'Verified quote'));
-        full.appendChild(el('div', 'doctext', evidence.quote));
-        body.appendChild(full);
-      }
-
-      const open = el('a', 'btn ghost', 'Open this clause in the document');
-      open.href = 'document.html?document_id=' + encodeURIComponent(evidence.document_id)
-        + '&version_id=' + encodeURIComponent(evidence.version_id)
-        + '&clause_id=' + encodeURIComponent(evidence.clause_id);
-      body.appendChild(open);
-
-      $('evidencePanel').hidden = false;
-    }
-
-    /* ---------------------------------------------------------------- wiring */
+    /* -------------------------------------------------------------- wiring */
 
     $('fDocument').addEventListener('change', (event) => {
       state.documentId = event.target.value;
@@ -564,22 +796,18 @@
     ['fBase', 'fCompare'].forEach((id) => {
       $(id).addEventListener('change', () => { invalidate(); describePair(); });
     });
-    $('run').addEventListener('click', () => runComparison(0));
+    $('run').addEventListener('click', () => { state.tab = 'modified'; runComparison(0, { fresh: true }); });
     $('more').addEventListener('click', () => runComparison(state.offset + state.limit));
-    $('evidenceClose').addEventListener('click', () => { $('evidencePanel').hidden = true; });
-
-    document.querySelectorAll('.filters .pill[data-change]').forEach((button) => {
-      button.addEventListener('click', () => {
-        const kind = button.dataset.change;
-        const on = button.getAttribute('aria-pressed') === 'true';
-        button.setAttribute('aria-pressed', String(!on));
-        if (on) state.changeTypes.delete(kind); else state.changeTypes.add(kind);
-        if (state.current) runComparison(0);
-      });
+    $('hideHeadings').addEventListener('change', (e) => {
+      state.hideHeadings = e.target.checked;
+      if (state.current) renderChanges(state.current);
     });
-    $('onlyAmbiguous').addEventListener('click', () => {
-      state.onlyAmbiguous = !state.onlyAmbiguous;
-      $('onlyAmbiguous').setAttribute('aria-pressed', String(state.onlyAmbiguous));
+    $('hideSpacing').addEventListener('change', (e) => {
+      state.hideSpacing = e.target.checked;
+      if (state.current) renderChanges(state.current);
+    });
+    $('onlyUnsure').addEventListener('change', (e) => {
+      state.onlyUnsure = e.target.checked;
       if (state.current) runComparison(0);
     });
 

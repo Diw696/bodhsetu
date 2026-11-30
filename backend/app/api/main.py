@@ -16,18 +16,25 @@ The module-level ``app`` exists for uvicorn and simply calls the factory.
 from __future__ import annotations
 
 import logging
+import os
+import threading
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from backend.app.api.dependencies import Settings, get_settings
+from backend.app.api.dependencies import Settings, get_repository, get_settings
 from backend.app.api.auth import auth_router
 from backend.app.api.errors import install_exception_handlers
 from backend.app.api.frontend import mount_frontend
 from backend.app.api.routes import documents_router, health_router
 from backend.app.ask.api import ask_router
+from backend.app.ask.service import get_ask_service
 from backend.app.comparison.api import compare_router
 from backend.app.library_search.api import library_router, search_router
+from backend.app.persona.api import persona_router
+from backend.app.watch.api import watch_router
+from backend.app.watch.service import start_scheduler
 
 __all__ = ["create_app", "app", "API_PREFIX"]
 
@@ -92,7 +99,32 @@ through.
 """
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def _warm_up_ask() -> None:
+    """Build the Ask index now, so the first user does not wait for it."""
+    try:
+        get_ask_service(get_repository()).ensure_ready()
+    except Exception:  # noqa: BLE001 - it is built again on the first question
+        logging.getLogger("niyamsetu.api").warning(
+            "ask warm-up failed; the index will be built on first use", exc_info=True
+        )
+
+
+@asynccontextmanager
+async def _warm_up_lifespan(_: FastAPI):
+    # A background thread: the server accepts requests while this runs.
+    if os.environ.get("NIYAMSETU_RAG_WARMUP", "1").strip().lower() not in {"0", "false", "no", "off"}:
+        threading.Thread(target=_warm_up_ask, name="ask-warm-up", daemon=True).start()
+    # Off by default: checking official sites on a timer is a choice.
+    try:
+        hours = float(os.environ.get("NIYAMSETU_WATCH_INTERVAL_HOURS", "0") or 0)
+    except ValueError:
+        hours = 0.0
+    if hours > 0:
+        start_scheduler(get_settings(), get_repository().url, hours)
+    yield
+
+
+def create_app(settings: Settings | None = None, *, warm_up: bool = False) -> FastAPI:
     """Build the application. Pass ``settings`` to override configuration."""
     resolved = settings or get_settings()
 
@@ -102,6 +134,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     application = FastAPI(
+        lifespan=_warm_up_lifespan if warm_up else None,
         title="NiyamSetu API",
         version=resolved.api_version,
         description=DESCRIPTION,
@@ -121,11 +154,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Compare owns its router too, for the same reason: everything
     # comparison-related in one directory, this file a composition point.
     application.include_router(compare_router, prefix=API_PREFIX)
-    # Ask (RAG) likewise. Its index is built lazily on the first question, not
-    # here -- embedding the corpus takes ~50 s and must not block startup.
+    # Ask (RAG) likewise. Its index is built in the background at startup (see
+    # _warm_up_lifespan) and rebuilt on a question if the corpus has changed.
     application.include_router(ask_router, prefix=API_PREFIX)
     # Auth & user profile routes
     application.include_router(auth_router, prefix=API_PREFIX)
+    # Persona memory: per-account facts and rule-based eligibility.
+    application.include_router(persona_router, prefix=API_PREFIX)
+    # Policy Watch: the agent workflow, its trace and in-app alerts.
+    application.include_router(watch_router, prefix=API_PREFIX)
 
     # A browser frontend on a different port cannot read this API without
     # CORS, and the search UI is exactly that. Origins come from the
@@ -155,4 +192,4 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     return application
 
 
-app = create_app()
+app = create_app(warm_up=True)

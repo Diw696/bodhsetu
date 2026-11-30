@@ -9,16 +9,22 @@ Provides:
 
 from __future__ import annotations
 
-import hashlib
 import logging
 import secrets
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException, Request, status
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import text
 
+from backend.app.api.passwords import (
+    MAX_PASSWORD_LENGTH,
+    MIN_PASSWORD_LENGTH,
+    hash_password,
+    needs_rehash,
+    verify_password,
+)
 from backend.app.db.engine import connection
 
 LOGGER = logging.getLogger(__name__)
@@ -148,6 +154,33 @@ def invalidate_session_token(token: Optional[str]) -> bool:
         return False
 
 
+def link_document_owner(contact: str, document_public_id: str, url: Optional[str] = None) -> bool:
+    """Record that ``contact`` added this document. Idempotent.
+
+    A second account uploading the very same file (same checksum) becomes a
+    second owner of the one stored copy, which is correct: both of them have
+    that document, and neither can see anything else of the other's.
+    """
+    owner = normalize_contact(contact)
+    if not owner or not document_public_id:
+        return False
+    _ensure_user_table()
+    try:
+        with connection(url) as conn:
+            conn.execute(
+                text(
+                    "INSERT INTO user_documents (user_contact, document_public_id) "
+                    "VALUES (:c, :p) ON CONFLICT DO NOTHING"
+                ),
+                {"c": owner, "p": document_public_id},
+            )
+            conn.commit()
+        return True
+    except Exception as exc:  # noqa: BLE001
+        LOGGER.warning("could not record document owner: %s", exc)
+        return False
+
+
 def get_user_document_ids(user_contact: str, url: Optional[str] = None) -> List[str]:
     contact = normalize_contact(user_contact)
     if not contact:
@@ -229,6 +262,68 @@ def get_current_user(request: Request) -> Optional["UserProfile"]:
         return None
 
 
+def get_ask_profile(request: Request) -> Dict[str, str]:
+    """The signed-in user's coarse profile, for personalising Ask.
+
+    Read from the database by session token on every call, so there is no
+    second copy to go stale and the browser never has to send (or be trusted
+    to send) its own profile. Only the fields in ``rag_module.personalization``
+    are selected -- never the name, contact or password hash. Anonymous
+    callers, an unknown token or an unreachable database all give ``{}``, and
+    Ask then behaves exactly as it did before personalisation existed.
+    """
+    contact = resolve_session_contact(auth_token_from_request(request))
+    if not contact:
+        return {}
+    try:
+        with connection() as conn:
+            row = conn.execute(
+                text(
+                    "SELECT state, district, residence_area, age_group, "
+                    "primary_occupation, highest_education, education_status, "
+                    "annual_income FROM app_users "
+                    "WHERE LOWER(contact) = LOWER(:contact) LIMIT 1"
+                ),
+                {"contact": contact},
+            ).first()
+    except Exception:
+        return {}
+    if row is None:
+        return {}
+    keys = (
+        "state", "district", "residence_area", "age_group",
+        "primary_occupation", "highest_education", "education_status",
+        "annual_income",
+    )
+    return {k: v for k, v in zip(keys, row) if v}
+
+
+def profile_for_contact(contact: str, url: Optional[str] = None) -> Dict[str, str]:
+    """The coarse profile of one account, for relevance matching. Never the name."""
+    try:
+        with connection(url) as conn:
+            row = conn.execute(
+                text(
+                    "SELECT state, age_group, primary_occupation FROM app_users "
+                    "WHERE LOWER(contact) = LOWER(:contact) LIMIT 1"
+                ),
+                {"contact": contact},
+            ).first()
+    except Exception:
+        return {}
+    if row is None:
+        return {}
+    return {k: v for k, v in zip(("state", "age_group", "primary_occupation"), row) if v}
+
+
+def get_first_name(request: Request) -> Optional[str]:
+    """The signed-in user's first name, for a greeting. Never sent to a model."""
+    user = get_current_user(request)
+    if user is None or not (user.full_name or "").strip():
+        return None
+    return user.full_name.strip().split()[0][:40]
+
+
 def require_current_user(request: Request) -> "UserProfile":
     user = get_current_user(request)
     if user is None:
@@ -249,17 +344,24 @@ def _normalize_contact(contact: str) -> List[str]:
     return list(dict.fromkeys(variants))
 
 
-def _hash_password(raw_or_hash: str) -> str:
-    if raw_or_hash.startswith("sha256:"):
-        return raw_or_hash
-    digest = hashlib.sha256(raw_or_hash.encode("utf-8")).hexdigest()
-    return f"sha256:{digest}"
+def _upgrade_stored_hash(conn: Any, contact: str, password: str, stored: str) -> None:
+    """After a successful sign-in, store the password in the current format.
 
-
-def _verify_password(raw_or_hash: str, stored_hash: str) -> bool:
-    if raw_or_hash == stored_hash:
-        return True
-    return _hash_password(raw_or_hash) == stored_hash
+    A failure here must never fail the sign-in: the old hash keeps working.
+    """
+    if not needs_rehash(stored):
+        return
+    try:
+        conn.execute(
+            text(
+                "UPDATE app_users SET password_hash = :new "
+                "WHERE contact = :contact AND password_hash = :old"
+            ),
+            {"new": hash_password(password), "contact": contact, "old": stored},
+        )
+        conn.commit()
+    except Exception as exc:  # noqa: BLE001
+        LOGGER.warning("could not upgrade a stored password hash: %s", type(exc).__name__)
 
 
 # --------------------------------------------------------------------------- #
@@ -277,7 +379,7 @@ class CheckUserResponse(BaseModel):
 
 class RegisterRequest(BaseModel):
     contact: str
-    password: str
+    password: str = Field(..., min_length=MIN_PASSWORD_LENGTH, max_length=MAX_PASSWORD_LENGTH)
     full_name: str
     state: Optional[str] = None
     district: Optional[str] = None
@@ -299,7 +401,7 @@ class RegisterResponse(BaseModel):
 
 class LoginRequest(BaseModel):
     contact: str
-    password: str
+    password: str = Field(..., max_length=MAX_PASSWORD_LENGTH)
 
 
 class UserProfile(BaseModel):
@@ -361,7 +463,7 @@ def check_user(req: CheckUserRequest) -> CheckUserResponse:
 def register(req: RegisterRequest) -> RegisterResponse:
     contact_norm = req.contact.strip().lower()
     variants = _normalize_contact(contact_norm)
-    pwd_hash = _hash_password(req.password)
+    pwd_hash = hash_password(req.password)
     _ensure_user_table()
 
     # Check existing in PostgreSQL
@@ -467,7 +569,8 @@ def login(req: LoginRequest) -> LoginResponse:
             row = conn.execute(stmt, {"variants": variants}).first()
             if row:
                 stored_hash = row[1]
-                if _verify_password(req.password, stored_hash):
+                if verify_password(req.password, stored_hash):
+                    _upgrade_stored_hash(conn, row[0], req.password, stored_hash)
                     token = create_session_token(row[0])
                     return LoginResponse(
                         success=True,
@@ -492,7 +595,7 @@ def login(req: LoginRequest) -> LoginResponse:
     for v in variants:
         if v in _MEMORY_USERS:
             u = _MEMORY_USERS[v]
-            if _verify_password(req.password, u["password_hash"]):
+            if verify_password(req.password, u["password_hash"]):
                 token = create_session_token(u["contact"])
                 return LoginResponse(
                     success=True,

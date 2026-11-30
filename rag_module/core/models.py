@@ -309,6 +309,19 @@ class RAGQuery:
     retrieval_strategy: str = "hybrid"
     top_k: int = 5
     metadata_filters: Dict[str, Any] = field(default_factory=dict)
+    #: Who is asking (state, age group, occupation...). Context for retrieval
+    #: and framing only -- never a source of facts. See ``personalization``.
+    user_profile: Dict[str, str] = field(default_factory=dict)
+    #: Allow falling back to official/background sources outside the stored
+    #: collection when it cannot answer. Only takes effect if the pipeline was
+    #: given an ``ExternalDiscovery``.
+    use_external: bool = True
+    #: Documents the asker may not see (another account's uploads). Their
+    #: clauses are removed from retrieval before anything else looks at them.
+    hidden_document_ids: List[str] = field(default_factory=list)
+    #: The user's earlier questions in this chat, oldest first. Used only to
+    #: give a follow-up its subject; never a source of facts.
+    history: List[str] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         self.question = self.question.strip()
@@ -338,6 +351,7 @@ class RAGQuery:
             retrieval_strategy=str(data.get("retrieval_strategy", "hybrid")),
             top_k=int(data.get("top_k", 5)),
             metadata_filters=dict(data.get("metadata_filters") or {}),
+            user_profile=dict(data.get("user_profile") or {}),
         )
 
 
@@ -416,6 +430,8 @@ class Citation:
     verification_status: str = "UNVERIFIED"
     extracted_raw_quote: Optional[str] = None
     char_offset: Optional[Tuple[int, int]] = None
+    #: The source marker ("S1") this citation resolved.
+    marker: Optional[str] = None
 
     def __post_init__(self) -> None:
         valid_statuses = {

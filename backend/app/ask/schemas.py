@@ -57,6 +57,31 @@ class AskRequest(BaseModel):
         pattern="^(clause_aware|paragraph)$",
         description="Which stored segmentation to answer from.",
     )
+    history: List[str] = Field(
+        default_factory=list,
+        max_length=12,
+        description=(
+            "The user's earlier questions in this chat, oldest first, so a "
+            "follow-up such as 'what about its age limit?' has a subject. "
+            "Only questions: earlier answers are never used."
+        ),
+    )
+    personalize: bool = Field(
+        True,
+        description=(
+            "Use the signed-in user's profile (state, age group, occupation...) "
+            "to steer retrieval and frame the answer. Ignored when nobody is "
+            "signed in. The profile is context only, never a source."
+        ),
+    )
+    external: bool = Field(
+        True,
+        description=(
+            "Allow falling back to official government documents (and, as "
+            "labelled background, Wikipedia) when the stored collection cannot "
+            "answer. Never used when the stored documents are sufficient."
+        ),
+    )
     include_passages: bool = Field(
         True,
         description="Return the full retrieved passages, not only the citations.",
@@ -117,6 +142,17 @@ class CitationOut(BaseModel):
     marker: Optional[str] = Field(
         None, description="The [S1]-style marker this citation carries in the answer."
     )
+    source_kind: str = Field(
+        "stored",
+        description="stored — a clause from the document collection; external — a page read from outside it.",
+    )
+    authority: Optional[str] = Field(
+        None, description="External only: official (issuing body) or background (not authoritative)."
+    )
+    source_url: Optional[str] = Field(None, description="External only: where it was read.")
+    publisher: Optional[str] = None
+    as_of: Optional[str] = Field(None, description="External only: the date the source itself states.")
+    accessed_at: Optional[str] = Field(None, description="External only: when BodhSetu fetched it (UTC).")
 
 
 class PassageOut(BaseModel):
@@ -144,10 +180,59 @@ class PassageOut(BaseModel):
         None, description="Set when this passage was placed in the model's context."
     )
     cited: bool = False
+    source_kind: str = Field(
+        "stored",
+        description="stored — a clause from the document collection; external — a page read from outside it.",
+    )
+    authority: Optional[str] = Field(
+        None, description="External only: official (issuing body) or background (not authoritative)."
+    )
+    source_url: Optional[str] = Field(None, description="External only: where it was read.")
+    publisher: Optional[str] = None
+    as_of: Optional[str] = Field(None, description="External only: the date the source itself states.")
+    accessed_at: Optional[str] = Field(None, description="External only: when BodhSetu fetched it (UTC).")
+
+
+class SchemeCard(BaseModel):
+    """A suggested scheme from the curated official registry.
+
+    ``summary`` was written by a person who read the document; no model
+    produced anything on this card.
+    """
+
+    id: str
+    title: str
+    publisher: str
+    summary: Optional[str] = None
+    as_of: str
+    url: str = Field(..., description="The official PDF, on the publisher's own site.")
+    short: Optional[str] = Field(None, description="A short name for the scheme, for follow-up questions.")
+
+
+class ImportSourceResponse(BaseModel):
+    """An official document added to the signed-in user's collection."""
+
+    status: str = Field(..., description="ingested | already_present")
+    document_id: str
+    version_id: Optional[str] = None
+    title: str
+    page_count: Optional[int] = None
+    message: str
 
 
 class AskResponse(BaseModel):
     """The answer, its evidence, and how much to trust it."""
+
+    kind: str = Field(
+        "answer",
+        description=(
+            "answer: a grounded answer (or refusal) from documents. "
+            "greeting | smalltalk | about | recommendations: a conversational "
+            "turn answered without retrieval or a model."
+        ),
+    )
+    schemes: List[SchemeCard] = Field(default_factory=list)
+    suggested_questions: List[str] = Field(default_factory=list)
 
     question: str
     answer: str
@@ -172,6 +257,7 @@ class AskResponse(BaseModel):
             "llm — written by the configured language model. "
             "extractive — assembled verbatim from the source clauses because "
             "no model is configured; never presented as model-written. "
+            "rules — an eligibility verdict decided by fixed rules. "
             "none — no answer was generated."
         ),
     )
@@ -182,6 +268,33 @@ class AskResponse(BaseModel):
     citations: List[CitationOut] = Field(default_factory=list)
     passages: List[PassageOut] = Field(default_factory=list)
     warnings: List[str] = Field(default_factory=list)
+    external: Dict[str, Any] = Field(
+        default_factory=dict,
+        description=(
+            "used, official, the sources read (title, publisher, url, as_of, "
+            "accessed_at, authority) and any source that could not be read."
+        ),
+    )
+    memory: Dict[str, Any] = Field(
+        default_factory=dict,
+        description="Facts read from this message and offered for saving.",
+    )
+    eligibility: List[Dict[str, Any]] = Field(
+        default_factory=list,
+        description="Rule-based verdicts, each condition quoted from its source.",
+    )
+    conversation: Dict[str, Any] = Field(
+        default_factory=dict,
+        description="Whether this was treated as a follow-up, and of which question.",
+    )
+    personalization: Dict[str, Any] = Field(
+        default_factory=dict,
+        description=(
+            "applied, a one-line summary of the profile used, which fields, "
+            "and the expanded search text if the profile changed what was "
+            "searched. Empty profile -> applied=false."
+        ),
+    )
     took_ms: float
     diagnostics: Dict[str, Any] = Field(
         default_factory=dict,

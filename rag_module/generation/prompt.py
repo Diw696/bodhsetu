@@ -80,6 +80,30 @@ that sentence with "Interpretation:" so the reader can tell it apart from \
 what the documents actually say. Keep interpretation to a minimum, and never \
 use it to supply a fact the extracts lack.
 
+ABOUT THE READER
+Sometimes the question is preceded by a short "ABOUT THE READER" block: the  \
+reader's state, age group, occupation and similar details, chosen by the reader.  \
+It is context, not a source. Use it to decide which extracts matter most and to  \
+speak to this person directly ("As a farmer, ..."). Never cite it, never treat it  \
+as a fact about any policy, and never invent a rule, amount or eligibility  \
+condition because of it. If the extracts contain nothing that applies to this  \
+reader, say what the documents do cover and that none of it is specific to  \
+their situation. Where an extract sets a condition the profile cannot confirm  \
+(for example a land holding or a bank account), say the reader should check  \
+that condition, rather than assuming they meet it.
+
+EXTERNAL SOURCES
+Some extracts are headed "EXTERNAL". "OFFICIAL SOURCE" means a document \
+published by the government body that runs the scheme: you may state its rules, \
+and you must say which document it is and the date it is "as of" ("PM-KISAN \
+guidelines, revised 29 March 2020, say ..."), because rules change. "BACKGROUND \
+ONLY" means an encyclopaedia article: use it only to explain what something is, \
+say plainly that it is background and not official, and NEVER use it to say who \
+qualifies, how much is paid, or what a deadline is. If only background extracts \
+exist for the question, say so and tell the reader to confirm on the official \
+scheme page or with the issuing department. Mention that the information comes \
+from outside the stored collection.
+
 You are not giving legal advice, and you never say you are."""
 
 
@@ -88,6 +112,7 @@ def build_user_prompt(
     context: BuiltContext,
     *,
     document_titles: Optional[Dict[str, str]] = None,
+    profile_block: str = "",
 ) -> str:
     """Assemble the user turn: the extracts, then the question.
 
@@ -110,10 +135,18 @@ def build_user_prompt(
         )
     note_block = ("\n\nNOTES\n" + "\n".join(f"- {n}" for n in notes)) if notes else ""
 
+    reader_block = (
+        "ABOUT THE READER (context only - not a source, never cite it)" + chr(10)
+        + profile_block + chr(10) + chr(10)
+        if profile_block
+        else ""
+    )
+
     return (
         "EXTRACTS FROM OFFICIAL DOCUMENTS\n"
         f"{rendered}"
         f"{note_block}\n\n"
+        f"{reader_block}"
         "QUESTION\n"
         f"{question.strip()}\n\n"
         "Answer using only the extracts above, citing [S…] markers. If they do "

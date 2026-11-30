@@ -16,7 +16,13 @@ from typing import Any, Dict, Optional
 from fastapi import APIRouter, Depends, File, Form, Query, Request, Response, UploadFile, status
 from sqlalchemy import text
 
-from backend.app.api.auth import get_current_user, get_user_document_ids
+from backend.app.api.auth import link_document_owner
+from backend.app.api.visibility import (
+    can_modify,
+    can_see,
+    hidden_document_ids,
+    viewer_contact,
+)
 from backend.app.api.dependencies import (
     Repository,
     Settings,
@@ -49,21 +55,6 @@ ERROR_RESPONSES = {
 
 health_router = APIRouter(tags=["health"])
 documents_router = APIRouter(prefix="/documents", tags=["documents"])
-
-
-def _document_scope_contact(request: Request, user_contact: Optional[str]) -> Optional[str]:
-    """Return the authenticated user if the caller is logged in.
-
-    This preserves the legacy API behaviour for unauthenticated requests while
-    ensuring any user-scoped document access is bound to the session when a
-    valid token is present.
-    """
-    current = get_current_user(request)
-    if current is not None:
-        return current.contact
-    if user_contact and user_contact.strip():
-        return user_contact.strip().lower()
-    return None
 
 
 # --------------------------------------------------------------------------- #
@@ -118,6 +109,7 @@ def health(
     },
 )
 async def ingest(
+    request: Request,
     response: Response,
     file: UploadFile = File(..., description="The source PDF."),
     title: str = Form(..., min_length=1, description="Document title."),
@@ -138,7 +130,9 @@ async def ingest(
     publication_date: Optional[str] = Form(None),
     source_url: Optional[str] = Form(None),
     retrieved_at: Optional[str] = Form(None),
-    user_contact: Optional[str] = Form(None),
+    user_contact: Optional[str] = Form(
+        None, description="Ignored: the owner is the signed-in account. Kept so old clients still work."
+    ),
     settings: Settings = Depends(get_settings),
     repository: Repository = Depends(get_repository),
 ) -> IngestResponse:
@@ -197,19 +191,11 @@ async def ingest(
         # client deciding whether it just added to the corpus.
         response.status_code = status.HTTP_200_OK
 
-    if user_contact and outcome.document_public_id:
-        try:
-            with connection(repository.url) as conn:
-                conn.execute(
-                    text(
-                        "INSERT INTO user_documents (user_contact, document_public_id) "
-                        "VALUES (:c, :p) ON CONFLICT DO NOTHING"
-                    ),
-                    {"c": user_contact.strip().lower(), "p": outcome.document_public_id},
-                )
-                conn.commit()
-        except Exception:
-            pass
+    # The owner is whoever is signed in. The form field is no longer trusted:
+    # it let any caller file a document under any account.
+    owner = viewer_contact(request)
+    if owner and outcome.document_public_id:
+        link_document_owner(owner, outcome.document_public_id, repository.url)
 
     return IngestResponse(
         status=outcome.status,  # type: ignore[arg-type]
@@ -249,7 +235,6 @@ def list_documents(
         None, description="ISO date. Matches documents with any version on or after it."
     ),
     date_to: Optional[str] = Query(None, description="ISO date, inclusive."),
-    user_contact: Optional[str] = Query(None, description="Filter documents belonging to this user."),
     sort: str = Query(
         "public_id",
         pattern="^(public_id|title|title_desc|date_desc|date_asc|recent)$",
@@ -281,24 +266,24 @@ def list_documents(
         limit=limit,
         offset=offset,
     )
-    scoped_contact = _document_scope_contact(request, user_contact)
-    if scoped_contact:
-        try:
-            with connection(repository.url) as conn:
-                rows = conn.execute(
-                    text("SELECT document_public_id FROM user_documents WHERE LOWER(user_contact) = :c"),
-                    {"c": scoped_contact.lower()},
-                ).fetchall()
-                allowed_ids = {r[0] for r in rows}
-                items = [item for item in payload.get("items", []) if item["document_id"] in allowed_ids]
-                return DocumentListResponse(
-                    total=len(items),
-                    limit=limit,
-                    offset=offset,
-                    items=items,
-                )
-        except Exception:
-            pass
+    # Visibility is applied in Python over the page the repository returned
+    # only when owners exist; the repository has no notion of accounts.
+    hidden = hidden_document_ids(viewer_contact(request), repository.url)
+    if hidden:
+        everything = repository.list_documents(
+            q=q,
+            department=department,
+            document_type=document_type,
+            date_from=date_from,
+            date_to=date_to,
+            sort=sort,
+            limit=100000,
+            offset=0,
+        )
+        items = [i for i in everything.get("items", []) if i["document_id"] not in hidden]
+        return DocumentListResponse(
+            total=len(items), limit=limit, offset=offset, items=items[offset : offset + limit]
+        )
     return DocumentListResponse(**payload)
 
 
@@ -349,15 +334,12 @@ def get_document(
     offset basis, processing warnings and per-method segment counts -- enough
     for a consumer to decide whether to trust it before fetching any text.
     """
-    current = get_current_user(request)
-    if current is not None:
-        allowed = get_user_document_ids(current.contact, repository.url)
-        if document_id not in allowed:
-            raise ApiError(
-                "DOCUMENT_NOT_FOUND",
-                f"Document '{document_id}' was not found for the current user.",
-                status.HTTP_404_NOT_FOUND,
-            )
+    if not can_see(document_id, viewer_contact(request), repository.url):
+        raise ApiError(
+            "DOCUMENT_NOT_FOUND",
+            f"Document '{document_id}' was not found for the current user.",
+            status.HTTP_404_NOT_FOUND,
+        )
     return DocumentDetail(**repository.get_document(document_id))
 
 
@@ -394,15 +376,12 @@ def get_pages(
     paginate the filtered result. Both exist because they answer different
     questions -- "pages 3-5 of this document" and "the next 50 pages".
     """
-    current = get_current_user(request)
-    if current is not None:
-        allowed = get_user_document_ids(current.contact, repository.url)
-        if document_id not in allowed:
-            raise ApiError(
-                "DOCUMENT_NOT_FOUND",
-                f"Document '{document_id}' was not found for the current user.",
-                status.HTTP_404_NOT_FOUND,
-            )
+    if not can_see(document_id, viewer_contact(request), repository.url):
+        raise ApiError(
+            "DOCUMENT_NOT_FOUND",
+            f"Document '{document_id}' was not found for the current user.",
+            status.HTTP_404_NOT_FOUND,
+        )
     if page_from is not None and page_to is not None and page_to < page_from:
         raise ApiError(
             "VALIDATION_ERROR",
@@ -469,15 +448,12 @@ def get_clauses(
     ranges index into. It is ``normalized_text`` (D-11), and a consumer that
     slices a different field will get the wrong span.
     """
-    current = get_current_user(request)
-    if current is not None:
-        allowed = get_user_document_ids(current.contact, repository.url)
-        if document_id not in allowed:
-            raise ApiError(
-                "DOCUMENT_NOT_FOUND",
-                f"Document '{document_id}' was not found for the current user.",
-                status.HTTP_404_NOT_FOUND,
-            )
+    if not can_see(document_id, viewer_contact(request), repository.url):
+        raise ApiError(
+            "DOCUMENT_NOT_FOUND",
+            f"Document '{document_id}' was not found for the current user.",
+            status.HTTP_404_NOT_FOUND,
+        )
     if page_from is not None and page_to is not None and page_to < page_from:
         raise ApiError(
             "VALIDATION_ERROR",
@@ -540,15 +516,12 @@ def delete_document(
     repository: Repository = Depends(get_repository),
 ) -> Dict[str, Any]:
     """Delete a document and its associated versions and segments completely."""
-    current = get_current_user(request)
-    if current is not None:
-        allowed = get_user_document_ids(current.contact, repository.url)
-        if document_id not in allowed:
-            raise ApiError(
-                "FORBIDDEN",
-                f"Document '{document_id}' is not owned by the current user.",
-                status.HTTP_403_FORBIDDEN,
-            )
+    if not can_modify(document_id, viewer_contact(request), repository.url):
+        raise ApiError(
+            "FORBIDDEN",
+            f"Document '{document_id}' is not owned by the current user.",
+            status.HTTP_403_FORBIDDEN,
+        )
     success = delete_document_by_id(document_id, repository.url)
     if not success:
         raise ApiError(

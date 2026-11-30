@@ -148,7 +148,7 @@ class FakeSearchService:
             raise InvalidQuery(self.raise_invalid)
         return self._envelope([CLAUSE_HIT], query=query, **kwargs)
 
-    def facets(self):
+    def facets(self, owner=None):
         self._record("facets", None, {})
         return copy.deepcopy(FACETS)
 
@@ -442,11 +442,12 @@ def test_the_api_surface_is_exactly_fourteen_paths():
     ``backend/app/comparison/`` added ``/api/compare``,
     ``/api/compare/options``, ``/api/compare/entities`` and
     ``/api/compare/entities/labels``; sixteen since ``backend/app/ask/``
-    added ``/api/ask`` and ``/api/ask/status``. The count is deliberately
+    added ``/api/ask`` and ``/api/ask/status``; seventeen since ``/api/ask/sources/{source_id}/import``;
+    twenty-eight with persona memory (3), the change table (1) and Policy Watch (7). The count is deliberately
     exact rather than a lower bound, so a route added by accident still fails
     here. ``test_library_search_scaffold.py`` pins the full set by name.
     """
-    assert len(create_app().openapi()["paths"]) == 16
+    assert len(create_app().openapi()["paths"]) == 28
 
 
 def test_search_endpoints_document_the_error_envelope_in_openapi():

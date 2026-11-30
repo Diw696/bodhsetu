@@ -287,7 +287,7 @@
       localStorage.setItem('bodhsetu_login_contact', result.formatted);
       submitBtn.disabled = true;
 
-      // Method A: local NiyamSetu FastAPI backend
+      // Only this application's own server is asked whether an account exists.
       try {
         const response = await fetch('/api/check-user', {
           method: 'POST',
@@ -302,29 +302,6 @@
         }
       } catch (err) {
         console.warn('Local check-user error:', err);
-      }
-
-      // Method B: Supabase (if configured)
-      try {
-        const base = 'https://ipxqutjnwyilfbletkir.supabase.co/rest/v1/user_database';
-        const key = 'sb_publishable_F2RHMXsrlRD3OYjfHt-YfQ_0x6Sf9O8';
-
-        const url = result.type === 'email'
-          ? base + '?contact=eq.' + encodeURIComponent(result.formatted) + '&select=contact'
-          : base + '?or=(' + result.candidates.map(c => 'contact.eq.' + c).join(',') + ')&select=contact';
-
-        const resp = await fetch(url, { headers: { apikey: key, Authorization: 'Bearer ' + key } });
-        if (resp.ok) {
-          const records = await resp.json();
-          if (Array.isArray(records) && records.length > 0) {
-            window.location.href = 'login.html?contact=' + encodeURIComponent(records[0].contact || result.formatted);
-          } else {
-            window.location.href = 'register.html?contact=' + encodeURIComponent(result.formatted);
-          }
-          return;
-        }
-      } catch (err) {
-        console.warn('Supabase query failed:', err);
       }
 
       // Fallback: Proceed directly to register or login without blocking

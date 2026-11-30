@@ -383,3 +383,33 @@ class TestErrorDetailRedaction(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RateLimitWaitTests(unittest.TestCase):
+    """A free-tier 429 says how long to wait; waiting beats failing a demo."""
+
+    class _Resp:
+        def __init__(self, headers):
+            self.headers = headers
+
+    def test_retry_after_header_is_honoured(self):
+        from rag_module.generation.providers import _rate_limit_wait_seconds
+
+        wait = _rate_limit_wait_seconds(self._Resp({"retry-after": "4"}))
+        self.assertAlmostEqual(wait, 4.5)
+
+    def test_groq_token_reset_formats_are_parsed(self):
+        from rag_module.generation.providers import _rate_limit_wait_seconds
+
+        self.assertAlmostEqual(
+            _rate_limit_wait_seconds(self._Resp({"x-ratelimit-reset-tokens": "27.6s"})), 28.1
+        )
+        self.assertIsNone(
+            _rate_limit_wait_seconds(self._Resp({"x-ratelimit-reset-tokens": "1m3s"}))
+        )
+
+    def test_unknown_or_too_long_wait_gives_up(self):
+        from rag_module.generation.providers import _rate_limit_wait_seconds
+
+        self.assertIsNone(_rate_limit_wait_seconds(self._Resp({})))
+        self.assertIsNone(_rate_limit_wait_seconds(self._Resp({"retry-after": "120"})))
