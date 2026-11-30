@@ -1,4 +1,25 @@
 # NiyamSetu · BodhSetu
+<div align="center">
+
+<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=260&section=header&text=BodhSetu&fontSize=80&fontColor=ffffff&animation=twinkling&fontAlignY=38&desc=Making%20Government%20Rules%20Easy%20to%20Understand&descAlignY=58&descSize=22" alt="BodhSetu — Making Government Rules Easy to Understand" width="100%"/>
+
+<a href="https://git.io/typing-svg"><img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=20&duration=3500&pause=1000&color=38BDF8&center=true&vCenter=true&width=900&lines=Complex+Government+Document+%E2%86%92+NLP+Understanding+%E2%86%92+Simple%2C+Actionable+Explanation;Simple+language+and+regional+languages;Every+answer+with+the+original+source%2Fsection" alt="Typing animation"/></a>
+
+<br/>
+
+![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-14%2B-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-1%2C562%20passing-2ea44f?style=for-the-badge)
+![Groq](https://img.shields.io/badge/Groq-gpt--oss--120b-F55036?style=for-the-badge)
+![NLP](https://img.shields.io/badge/NLP-RAG%20%2B%20Transformers-8A2BE2?style=for-the-badge)
+
+</div>
+
+<p align="center"><img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=6,11,20&height=3" width="100%" alt=""/></p>
+
+# BodhSetu
+🚀 **Project Idea: BodhSetu — Making Government Rules Easy to Understand**
 
 **Government policy documents you can search, ask and compare, with every answer traced back to the page it came from.**
 
@@ -13,6 +34,7 @@ app on top of that store. In BodhSetu you can:
   documents and cites them, and each citation is checked against the stored text
   before it is shown.
 - **See what changed** between two issues of the same policy, side by side.
+**BodhSetu** is an NLP-based system that reads these documents, understands the important information, detects what has changed, and explains it to people in **simple language and regional languages**.
 
 ```text
 Official PDF  →  pages  →  clauses  →  PostgreSQL  →  Explore · Read · Ask · Compare
@@ -24,7 +46,7 @@ Official PDF  →  pages  →  clauses  →  PostgreSQL  →  Explore · Read ·
 > numbers below come with their sample sizes, and why some things are reported
 > as *not measured*.
 
----
+<p align="center"><img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=6,11,20&height=3" width="100%" alt=""/></p>
 
 ## Contents
 
@@ -39,7 +61,7 @@ Official PDF  →  pages  →  clauses  →  PostgreSQL  →  Explore · Read ·
 9. [Known limitations](#9-known-limitations)
 10. [Team and documentation](#10-team-and-documentation)
 
----
+<p align="center"><img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=6,11,20&height=3" width="100%" alt=""/></p>
 
 ## 1. What you can do
 
@@ -150,6 +172,7 @@ another account's document returns `404`.
 ## 2. Quick start
 
 **You need:** Windows, Python 3.11, PostgreSQL 14+ (18.6 is what we use).
+<p align="center"><img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=6,11,20&height=3" width="100%" alt=""/></p>
 
 ```bat
 :: 1. environment
@@ -164,6 +187,19 @@ copy .env.example .env
 
 :: 4. run
 start.bat
+```text
+┌──────────────────────────────────────┐
+│ BodhSetu                             │
+│                                      │
+│ 🔍 Search government policies...     │
+│                                      │
+│ [Upload Document]                    │
+│                                      │
+│ Recent Updates                       │
+│                                      │
+│ 🔴 New Policy        🟡 Amended      │
+│ 🟢 Scheme Update     🔵 Notification │
+└──────────────────────────────────────┘
 ```
 
 Optional, once: semantic search and reranking need the extra packages in
@@ -202,7 +238,7 @@ To start by hand instead of with `start.bat`:
 The app starts on **`niyamsetu_app`**, which is empty at first. Sign up, then
 either upload a PDF or ask *"which schemes suit me?"* and add one from the cards.
 
----
+<p align="center"><img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=6,11,20&height=3" width="100%" alt=""/></p>
 
 ## 3. How it works
 
@@ -256,7 +292,7 @@ The Ask stage in more detail:
 - **Generation.** Uses Groq, or any OpenAI-compatible endpoint, over `httpx`.
 - **Citation verification.** Every citation must be a verbatim match.
 
----
+<p align="center"><img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=6,11,20&height=3" width="100%" alt=""/></p>
 
 ## 4. Project layout
 
@@ -301,7 +337,7 @@ NiyamSetu/
                                throwaway developer UIs, not the product
 ```
 
----
+<p align="center"><img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=6,11,20&height=3" width="100%" alt=""/></p>
 
 ## 5. Configuration
 
@@ -325,9 +361,12 @@ setting.
 > your key can't use returns **404, not 401**. `GET /api/ask/status` shows what
 > is configured, but never the key.
 
----
+<p align="center"><img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=6,11,20&height=3" width="100%" alt=""/></p>
 
 ## 6. API
+### 🏆 The main idea in one sentence
+
+> **BodhSetu is an NLP-powered platform that turns complicated government documents into simple, searchable, multilingual and actionable information while detecting what changed between policies.**
 
 All routes are under `/api`, JSON only. Identifiers are public ids (`DOC-0001`,
 `VER-0001`, `CLS-0000123`), never database integers. Errors use one envelope:
@@ -355,9 +394,12 @@ substring of the clause:
 
 Full reference: [`backend/docs/api.md`](backend/docs/api.md) and Swagger at `/docs`.
 
----
+<p align="center"><img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=6,11,20&height=3" width="100%" alt=""/></p>
 
 ## 7. Tests and evaluation
+# Running BodhSetu
+
+## Start it — one click
 
 ```bat
 .venv\Scripts\python -m pytest                       :: everything
@@ -401,7 +443,7 @@ score model answers; this uses your API quota).
 
 Every metric with its method: [`backend/docs/final-backend-evaluation.md`](backend/docs/final-backend-evaluation.md).
 
----
+<p align="center"><img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=6,11,20&height=3" width="100%" alt=""/></p>
 
 ## 8. Development corpora
 
@@ -507,3 +549,97 @@ classification is the last module not yet implemented.**
 *Where it could go next:* Hindi and Punjabi explanations, myScheme integration,
 table-aware segmentation, an annotated version pair for real Compare accuracy,
 and automatic monitoring of new notifications.
+| [`backend/docs/PROJECT_STRUCTURE_AND_MODULE_GUIDE.md`](backend/docs/PROJECT_STRUCTURE_AND_MODULE_GUIDE.md) | **Read first.** What exists, where it lives, where your module goes |
+| [`backend/docs/BACKEND_FINAL_COMPLETION_REPORT.md`](backend/docs/BACKEND_FINAL_COMPLETION_REPORT.md) | What is built and what was verified, with the honest gaps |
+| [`backend/docs/backend-integration-contract.md`](backend/docs/backend-integration-contract.md) | **Start here if you are integrating.** IDs, schemas, provenance rules, errors |
+| [`backend/docs/api.md`](backend/docs/api.md) | Endpoints, examples, ingestion flow |
+| [`backend/docs/phase3-postgresql.md`](backend/docs/phase3-postgresql.md) | Schema design, every decision with a viva Q&A |
+| [`backend/docs/final-backend-evaluation.md`](backend/docs/final-backend-evaluation.md) | **Every metric**, with sample sizes and limitations |
+| [`backend/docs/evaluation-audit.md`](backend/docs/evaluation-audit.md) | What is measured, what is not, what is pending |
+| [`backend/docs/pdf-extraction.md`](backend/docs/pdf-extraction.md), [`backend/docs/phase2-segmentation.md`](backend/docs/phase2-segmentation.md) | Pipeline design and findings |
+| [`backend/docs/LIBRARY_SEARCH_IMPLEMENTATION_REPORT.md`](backend/docs/LIBRARY_SEARCH_IMPLEMENTATION_REPORT.md) | **Library & Search**: what was built, measured results, defects, limitations |
+| [`backend/app/library_search/README.md`](backend/app/library_search/README.md) | Search endpoint reference and the reuse map |
+| [`backend/docs/COMPARISON_IMPLEMENTATION_REPORT.md`](backend/docs/COMPARISON_IMPLEMENTATION_REPORT.md) | **Compare**: the teammate-module audit, the integration, every measured number, and what is deliberately *not* measured |
+| [`backend/app/comparison/README.md`](backend/app/comparison/README.md) | Compare module reference: the four-stage matcher, evidence, why no table |
+| [`data/version_pairs/README.md`](data/version_pairs/README.md) | The genuine RBI version-pair corpus and its provenance |
+| [`data/annotations/entities/README.md`](data/annotations/entities/README.md) | The entity annotation guideline, written before the annotations |
+| [`CLAUDE.md`](CLAUDE.md) | Project reference and open decisions |
+
+## 11. Known limitations
+
+Honest and load-bearing — see `backend/docs/final-backend-evaluation.md` §9 for the full list.
+
+- **The verified development corpus is 4 documents, one authority (RBI), zero
+  scanned** (D-10). Nothing here generalises to government documents at large.
+  Two further corpora exist in separate databases — 17 documents / 3
+  authorities for search, and 9 documents / 3 genuine version chains for
+  Compare — but all 9 of the version-pair documents are also RBI, so D-10 is
+  advanced rather than closed.
+- **Compare has no alignment accuracy figure, deliberately.** No clause-level
+  annotation exists for the 288 pages of master circulars, so the evaluation
+  reports invariants (12/12 version pairs pass), a self-comparison check (929
+  clauses against themselves: 100% unchanged) and descriptive counts — never a
+  score. Annotating one real pair is the highest-value next step.
+- **Entity extraction: only the rule-based condition was measured.** Exact
+  span F1 **0.61** / relaxed **0.69** on 30 clauses and 90 mentions judged by
+  one non-independent annotator. `AUTHORITY` recall is **0.22** — a closed list
+  of patterns cannot find the individual bank names in a district annexure,
+  which is the measured argument for a statistical model. CRF and transformer
+  conditions were **not run**, with the reasons recorded and pinned by tests.
+- **No independent validation of segmentation.** Boundary F1 comes from 21
+  clauses annotated by one non-independent annotator; inter-annotator agreement
+  is **PENDING**.
+- **Cleaning correctness is unmeasured.** Removals are reversible and audited,
+  which makes a mistake recoverable — not absent.
+- **Extraction has no accuracy figure** (no ground-truth transcription).
+- **Devanagari text is corrupted** and no available extractor fixes it.
+- **Tables flatten**; up to 39.9% of clause-aware segments overlap a detected
+  table region (an upper bound, not a false-positive rate).
+- **No authentication.** Anyone who can reach the port can ingest.
+
+<p align="center"><img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=6,11,20&height=3" width="100%" alt=""/></p>
+
+<div align="center">
+
+
+## 👥 Group Members
+
+<p align="center">
+  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=18&duration=3000&pause=800&color=A78BFA&center=true&vCenter=true&width=500&lines=Team+BodhSetu;Built+together" alt="Team typing animation"/>
+</p>
+
+<br/>
+
+<a href="https://github.com/Rohit-lpu-ai">
+  <img src="https://img.shields.io/badge/Rohit%20Sharma-38bdf8?style=for-the-badge&logo=github&logoColor=white" alt="Rohit Sharma"/>
+</a>
+<a href="https://github.com/Diw696">
+  <img src="https://img.shields.io/badge/Diwarka%20Kaushik-a78bfa?style=for-the-badge&logo=github&logoColor=white" alt="Diwarka Kaushik"/>
+</a>
+<a href="https://github.com/Shivambharti28">
+  <img src="https://img.shields.io/badge/Shivam%20Bharti-34d399?style=for-the-badge&logo=github&logoColor=white" alt="Shivam Bharti"/>
+</a>
+<a href="https://github.com/Rajat6125">
+  <img src="https://img.shields.io/badge/Rajat-f59e0b?style=for-the-badge&logo=github&logoColor=white" alt="Rajat"/>
+</a>
+<a href="https://github.com/mechapaia">
+  <img src="https://img.shields.io/badge/Mechapaia-f43f5e?style=for-the-badge&logo=github&logoColor=white" alt="Mechapaia"/>
+</a>
+<br/>
+
+| Rohit Sharma | Diwarka Kaushik | Shivam Bharti | Rajat | Mechapaia |
+|:---:|:---:|:---:|:---:|:---:|
+| 🧑‍💻 | 🧑‍💻 | 🧑‍💻 | 🧑‍💻 | 🧑‍💻 |
+
+
+<p align="center">
+  
+  <strong>🌟 Shared Vision. Collective Effort. Lasting Impact.</strong>
+</p>
+
+<p align="center">
+  <img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=6,11,20&height=3" width="100%" alt=""/>
+</p>
+<div align="center">
+  <img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=100&section=footer" width="100%" alt=""/>
+</div>
