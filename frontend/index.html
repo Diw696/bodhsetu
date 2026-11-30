@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BodhSetu — Public services, made understandable</title>
-  <meta name="description" content="Understand government schemes, check your eligibility and take your next step with confidence.">
-
+  <title>BodhSetu — Understand policy. Discover changes. Know your impact.</title>
+  <meta name="description" content="BodhSetu reads new government notifications, circulars and schemes, shows exactly what changed, and explains how it affects people like you — with the clause and page behind every statement.">
+  <link rel="icon" href="favicon.png">
   <style>
     :root {
       --ink: #14211c;
@@ -13,187 +13,211 @@
       --line: #dcdfd9;
       --paper: #f7f6f1;
       --accent: #1f5a45;
+      --gold: #a8842c;
     }
-
     * { box-sizing: border-box; margin: 0; padding: 0; }
-
     body {
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      background: var(--paper);
-      color: var(--ink);
-      line-height: 1.55;
+      color: var(--ink); line-height: 1.55;
+      background:
+        radial-gradient(1100px 520px at 85% -10%, rgba(31, 90, 69, 0.13), transparent 60%),
+        radial-gradient(800px 420px at -10% 30%, rgba(168, 132, 44, 0.08), transparent 60%),
+        var(--paper);
+      min-height: 100vh;
     }
+    a { color: inherit; }
 
-    .top {
-      max-width: 1080px;
-      margin: 0 auto;
-      padding: 20px 24px;
-      display: flex;
-      justify-content: flex-end;
-      align-items: center;
-      gap: 20px;
-      font-size: 0.95rem;
+    .top { max-width: 1180px; margin: 0 auto; padding: 18px 28px; display: flex; align-items: center; gap: 18px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; margin-right: auto; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center;
+      background: linear-gradient(145deg, #2a7258, #163f31); color: #f3efe2; font-weight: 700;
+      box-shadow: 0 1px 0 rgba(255,255,255,0.25) inset, 0 6px 14px rgba(22,63,49,0.25);
     }
-    .top a { color: var(--ink); font-weight: 600; text-decoration: none; }
-    .top a:hover { text-decoration: underline; }
+    .brand-name { font-family: Georgia, "Times New Roman", serif; font-size: 1.3rem; font-weight: 700; letter-spacing: -0.01em; }
+    .top a.plain { font-weight: 600; font-size: 0.93rem; text-decoration: none; color: var(--muted); }
+    .top a.plain:hover { color: var(--ink); }
+    .top a.signin {
+      font-weight: 600; font-size: 0.9rem; text-decoration: none; padding: 8px 16px; border-radius: 999px;
+      border: 1px solid var(--ink);
+    }
+    .top a.signin:hover { background: var(--ink); color: var(--paper); }
     .top select {
-      font: inherit;
-      padding: 5px 8px;
-      border: 1px solid var(--line);
-      border-radius: 6px;
-      background: #fff;
-      color: var(--ink);
+      font: inherit; font-size: 0.88rem; padding: 6px 8px; border: 1px solid var(--line);
+      border-radius: 8px; background: #fff; color: var(--ink);
     }
 
-    .wrap {
-      max-width: 1080px;
-      margin: 0 auto;
-      padding: 40px 24px 72px;
-      display: grid;
-      grid-template-columns: 1.15fr 1fr;
-      gap: 64px;
-      align-items: center;
+    .hero {
+      max-width: 1180px; margin: 0 auto; padding: 56px 28px 40px;
+      display: grid; grid-template-columns: 1.1fr 1fr; gap: 56px; align-items: center;
     }
-
     .eyebrow {
-      color: var(--accent);
-      font-weight: 600;
-      letter-spacing: 0.04em;
-      margin-bottom: 14px;
+      display: inline-flex; align-items: center; gap: 8px; color: var(--accent); font-weight: 600;
+      font-size: 0.86rem; letter-spacing: 0.05em; margin-bottom: 18px;
+      padding: 6px 12px; border-radius: 999px; background: rgba(31,90,69,0.08);
     }
-
     h1 {
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: clamp(2.2rem, 5vw, 3.6rem);
-      line-height: 1.1;
-      font-weight: 700;
-      margin-bottom: 18px;
+      font-family: Georgia, "Times New Roman", serif; font-weight: 700;
+      font-size: clamp(2.4rem, 5.4vw, 4.1rem); line-height: 1.04; letter-spacing: -0.025em; margin-bottom: 22px;
     }
     h1 em { font-style: italic; color: var(--accent); }
+    .lead { color: var(--muted); font-size: 1.12rem; max-width: 33em; margin-bottom: 30px; }
 
-    .lead { color: var(--muted); font-size: 1.1rem; max-width: 34em; margin-bottom: 32px; }
-
-    form { max-width: 440px; }
-    label { display: block; font-weight: 600; margin-bottom: 8px; }
-
-    .row { display: flex; gap: 10px; }
-    input {
-      flex: 1;
-      min-width: 0;
-      height: 50px;
-      padding: 0 14px;
-      font: inherit;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      background: #fff;
-      color: var(--ink);
+    form { max-width: 470px; }
+    label { display: block; font-weight: 600; margin-bottom: 8px; font-size: 0.95rem; }
+    .row {
+      display: flex; gap: 8px; padding: 6px; background: #fff; border: 1px solid var(--line); border-radius: 16px;
+      box-shadow: 0 20px 44px -28px rgba(20,33,28,0.35);
     }
-    input:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
-
+    input { flex: 1; min-width: 0; height: 48px; padding: 0 12px; font: inherit; border: 0; background: transparent; color: var(--ink); }
+    input:focus { outline: none; }
+    .row:focus-within { border-color: var(--accent); }
     button {
-      height: 50px;
-      padding: 0 22px;
-      border: none;
-      border-radius: 8px;
-      background: var(--accent);
-      color: #fff;
-      font: inherit;
-      font-weight: 600;
-      cursor: pointer;
+      height: 48px; padding: 0 22px; border: none; border-radius: 12px; background: var(--ink); color: #f7f6f1;
+      font: inherit; font-weight: 600; cursor: pointer;
     }
-    button:hover { background: #17473a; }
+    button:hover { background: var(--accent); }
     button:disabled { opacity: 0.6; cursor: default; }
+    .message { min-height: 22px; margin-top: 8px; font-size: 0.9rem; font-weight: 600; color: #8a3b2f; }
+    .hint { color: var(--muted); font-size: 0.88rem; margin-top: 2px; }
+    .hint a { color: var(--accent); font-weight: 600; text-decoration: none; }
 
-    .message { min-height: 22px; margin-top: 8px; font-size: 0.9rem; font-weight: 600; }
-    .hint { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    /* The illustration: a schematic of one change becoming one insight. It
+       carries labels only -- no policy, number or date is shown as if real. */
+    .visual { position: relative; }
+    .sheet {
+      background: #fff; border: 1px solid var(--line); border-radius: 22px; padding: 22px;
+      box-shadow: 0 40px 80px -48px rgba(20,33,28,0.5), 0 2px 0 rgba(20,33,28,0.03);
+    }
+    .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .sheet-head b { font-family: Georgia, serif; font-size: 1.05rem; }
+    .chip { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; }
+    .chip.v { background: rgba(31,90,69,0.1); color: var(--accent); }
+    .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .col { border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+    .col small { color: var(--muted); font-size: 0.74rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+    .bar { height: 8px; border-radius: 6px; background: #ecebe4; margin-top: 9px; }
+    .bar.w70 { width: 70%; } .bar.w90 { width: 90%; } .bar.w55 { width: 55%; }
+    .bar.del { background: rgba(138,59,47,0.25); }
+    .bar.add { background: rgba(31,90,69,0.32); }
+    .impact {
+      margin-top: 14px; border-radius: 14px; padding: 14px; color: #f3efe2;
+      background: linear-gradient(140deg, #1f5a45, #14211c);
+    }
+    .impact small { opacity: 0.75; font-size: 0.74rem; letter-spacing: 0.05em; text-transform: uppercase; font-weight: 600; }
+    .impact p { font-family: Georgia, serif; font-size: 1.02rem; margin-top: 4px; }
+    .impact .src { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+    .impact .src span { font-size: 0.74rem; border: 1px solid rgba(243,239,226,0.35); border-radius: 999px; padding: 3px 9px; }
+    .float {
+      position: absolute; right: -14px; bottom: -18px; background: #fff; border: 1px solid var(--line);
+      border-radius: 14px; padding: 10px 14px; font-size: 0.82rem; font-weight: 600;
+      box-shadow: 0 18px 40px -24px rgba(20,33,28,0.45); display: flex; gap: 8px; align-items: center;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); }
 
-    .steps {
-      list-style: none;
-      border-left: 2px solid var(--line);
-      padding-left: 28px;
-      display: grid;
-      gap: 28px;
-    }
-    .steps li { position: relative; }
-    .steps li::before {
-      content: attr(data-n);
-      position: absolute;
-      left: -46px;
-      top: -2px;
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      background: var(--paper);
-      border: 2px solid var(--accent);
-      color: var(--accent);
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .steps h3 { font-size: 1.1rem; margin-bottom: 2px; }
-    .steps p { color: var(--muted); font-size: 0.95rem; }
+    .pillars { max-width: 1180px; margin: 0 auto; padding: 36px 28px 20px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .pillar { padding: 22px; border-radius: 18px; border: 1px solid var(--line); background: rgba(255,255,255,0.6); }
+    .pillar .n { font-family: Georgia, serif; color: var(--accent); font-weight: 700; }
+    .pillar h3 { font-family: Georgia, serif; font-size: 1.25rem; margin: 6px 0 6px; letter-spacing: -0.01em; }
+    .pillar p { color: var(--muted); font-size: 0.94rem; }
 
-    footer {
-      max-width: 1080px;
-      margin: 0 auto;
-      padding: 0 24px 32px;
-      color: var(--muted);
-      font-size: 0.85rem;
-    }
+    .who { max-width: 1180px; margin: 0 auto; padding: 28px 28px 8px; }
+    .who h2 { font-family: Georgia, serif; font-size: 1.5rem; letter-spacing: -0.01em; margin-bottom: 14px; }
+    .who-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .who-card { padding: 16px; border-radius: 16px; background: #fff; border: 1px solid var(--line); }
+    .who-card b { display: block; margin-bottom: 4px; }
+    .who-card p { color: var(--muted); font-size: 0.88rem; }
 
-    @media (max-width: 800px) {
-      .wrap { grid-template-columns: 1fr; gap: 48px; padding-top: 16px; }
+    .trust { max-width: 1180px; margin: 28px auto 0; padding: 0 28px; display: flex; gap: 10px; flex-wrap: wrap; }
+    .trust span { font-size: 0.84rem; color: var(--ink); padding: 8px 14px; border-radius: 999px; background: rgba(31,90,69,0.07); }
+
+    footer { max-width: 1180px; margin: 0 auto; padding: 40px 28px 34px; color: var(--muted); font-size: 0.85rem; }
+
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; gap: 44px; padding-top: 24px; }
+      .pillars { grid-template-columns: 1fr; }
+      .who-grid { grid-template-columns: 1fr 1fr; }
+      .float { right: 8px; }
     }
-    @media (max-width: 480px) {
+    @media (max-width: 520px) {
+      .top, .hero, .pillars, .who, .trust, footer { padding-left: 16px; padding-right: 16px; }
+      .top a.plain { display: none; }
       .row { flex-direction: column; }
       button { width: 100%; }
+      .who-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
   <div class="top">
+    <a class="brand" href="index.html" aria-label="BodhSetu home">
+      <span class="brand-mark">ब</span><span class="brand-name">BodhSetu</span>
+    </a>
+    <a class="plain" href="explore.html" id="libLink">Policy library</a>
     <select id="lang" aria-label="Select language">
       <option value="en">English</option>
       <option value="hi">हिन्दी</option>
     </select>
-    <a href="login.html" id="signInLink">Sign In</a>
+    <a class="signin" href="login.html" id="signInLink">Sign In</a>
   </div>
 
-  <main class="wrap">
-    <section>
-      <p class="eyebrow" id="eyebrow">नियम से बोध तक।</p>
-      <h1 id="title">From government words to <em>people’s worlds.</em></h1>
-      <p class="lead" id="lead">Understand schemes, find the support you’re eligible for, and take your next step with confidence.</p>
+  <main>
+    <section class="hero">
+      <div>
+        <p class="eyebrow" id="eyebrow">नियम से बोध तक · Policy intelligence</p>
+        <h1 id="title">Understand policy. Discover changes. <em>Know your impact.</em></h1>
+        <p class="lead" id="lead">Government policies affect different people differently. BodhSetu reads new notifications, circulars and schemes, shows exactly what changed, and explains how it affects someone like you — with the clause and page behind every statement.</p>
 
-      <form id="form" novalidate>
-        <label for="contact" id="formLabel">Get started</label>
-        <div class="row">
-          <input type="text" id="contact" placeholder="Email or mobile number" autocomplete="username">
-          <button type="submit" id="submitBtn">Continue</button>
+        <form id="form" novalidate>
+          <label for="contact" id="formLabel">Get your policy briefing</label>
+          <div class="row">
+            <input type="text" id="contact" placeholder="Email or mobile number" autocomplete="username">
+            <button type="submit" id="submitBtn">Continue</button>
+          </div>
+          <div class="message" id="message" role="status" aria-live="polite"></div>
+          <p class="hint" id="hint">We’ll check if you already have an account.</p>
+          <p class="hint"><a href="explore.html" id="browseLink">Or browse the policy library without an account →</a></p>
+        </form>
+      </div>
+
+      <div class="visual" aria-hidden="true">
+        <div class="sheet">
+          <div class="sheet-head"><b id="vTitle">A new issue arrives</b><span class="chip v" id="vChip">Verified</span></div>
+          <div class="cols">
+            <div class="col"><small id="vOld">Previous version</small><div class="bar w90"></div><div class="bar w70 del"></div><div class="bar w55"></div></div>
+            <div class="col"><small id="vNew">New version</small><div class="bar w90"></div><div class="bar w70 add"></div><div class="bar w55"></div></div>
+          </div>
+          <div class="impact">
+            <small id="vImpactLabel">What it means for you</small>
+            <p id="vImpact">Each verified change in plain words — the ones that mention people like you flagged first.</p>
+            <div class="src"><span id="vSrc1">Old · clause &amp; page</span><span id="vSrc2">New · clause &amp; page</span></div>
+          </div>
         </div>
-        <div class="message" id="message" role="status" aria-live="polite"></div>
-        <p class="hint" id="hint">We’ll check if you already have an account.</p>
-        <p class="hint"><a href="explore.html" id="browseLink" style="color:var(--accent);font-weight:600">Or browse the policy library without an account →</a></p>
-      </form>
+        <div class="float"><span class="dot"></span><span id="vFloat">Every claim traceable to the source</span></div>
+      </div>
     </section>
 
-    <section aria-label="How it works">
-      <ol class="steps">
-        <li data-n="1">
-          <h3 id="s1t">Understand</h3>
-          <p id="s1p">Schemes explained in plain language, free of jargon.</p>
-        </li>
-        <li data-n="2">
-          <h3 id="s2t">Check eligibility</h3>
-          <p id="s2p">Answer a few simple questions to see what you qualify for.</p>
-        </li>
-        <li data-n="3">
-          <h3 id="s3t">Apply with confidence</h3>
-          <p id="s3p">Know which documents you need and what to do next.</p>
-        </li>
-      </ol>
+    <section class="pillars" aria-label="What BodhSetu does">
+      <div class="pillar"><span class="n">01</span><h3 id="p1t">Understand policy</h3><p id="p1p">Ask what any notification, circular or scheme says, in plain language, answered only from the official text.</p></div>
+      <div class="pillar"><span class="n">02</span><h3 id="p2t">Discover changes</h3><p id="p2p">When a new version is issued, every changed amount, date, obligation and provision is found and checked against both versions.</p></div>
+      <div class="pillar"><span class="n">03</span><h3 id="p3t">Know your impact</h3><p id="p3p">Changes are related to your confirmed profile — occupation, state, income — so you see what concerns you first.</p></div>
     </section>
+
+    <section class="who" aria-label="Who it is for">
+      <h2 id="whoTitle">The same change, read for different people</h2>
+      <div class="who-grid">
+        <div class="who-card"><b id="w1t">Students</b><p id="w1p">How a new education rule changes fees, scholarships or entitlements.</p></div>
+        <div class="who-card"><b id="w2t">Farmers</b><p id="w2p">What changed in subsidies, credit limits or who is excluded.</p></div>
+        <div class="who-card"><b id="w3t">Business owners</b><p id="w3p">New compliance duties, deadlines and thresholds.</p></div>
+        <div class="who-card"><b id="w4t">Every citizen</b><p id="w4p">Whether a policy brings a benefit, a restriction or an obligation.</p></div>
+      </div>
+    </section>
+
+    <div class="trust">
+      <span id="t1">Every statement cites its clause and page</span>
+      <span id="t2">Changes checked in both versions</span>
+      <span id="t3">Your profile stays in this app</span>
+    </div>
   </main>
 
   <footer id="footer">BodhSetu (बोधसेतु) means “bridge of understanding”.</footer>
@@ -206,40 +230,62 @@
 
     const text = {
       en: {
-        eyebrow: 'नियम से बोध तक।',
-        title: 'From government words to <em>people’s worlds.</em>',
-        lead: 'Understand schemes, find the support you’re eligible for, and take your next step with confidence.',
-        formLabel: 'Get started', placeholder: 'Email or mobile number', btn: 'Continue',
-        hint: 'We’ll check if you already have an account.', signIn: 'Sign In',
+        eyebrow: 'नियम से बोध तक · Policy intelligence',
+        title: 'Understand policy. Discover changes. <em>Know your impact.</em>',
+        lead: 'Government policies affect different people differently. BodhSetu reads new notifications, circulars and schemes, shows exactly what changed, and explains how it affects someone like you — with the clause and page behind every statement.',
+        formLabel: 'Get your policy briefing', placeholder: 'Email or mobile number', btn: 'Continue',
+        hint: 'We’ll check if you already have an account.', signIn: 'Sign In', lib: 'Policy library',
         browse: 'Or browse the policy library without an account →',
-        s1t: 'Understand', s1p: 'Schemes explained in plain language, free of jargon.',
-        s2t: 'Check eligibility', s2p: 'Answer a few simple questions to see what you qualify for.',
-        s3t: 'Apply with confidence', s3p: 'Know which documents you need and what to do next.',
+        p1t: 'Understand policy', p1p: 'Ask what any notification, circular or scheme says, in plain language, answered only from the official text.',
+        p2t: 'Discover changes', p2p: 'When a new version is issued, every changed amount, date, obligation and provision is found and checked against both versions.',
+        p3t: 'Know your impact', p3p: 'Changes are related to your confirmed profile — occupation, state, income — so you see what concerns you first.',
+        whoTitle: 'The same change, read for different people',
+        w1t: 'Students', w1p: 'How a new education rule changes fees, scholarships or entitlements.',
+        w2t: 'Farmers', w2p: 'What changed in subsidies, credit limits or who is excluded.',
+        w3t: 'Business owners', w3p: 'New compliance duties, deadlines and thresholds.',
+        w4t: 'Every citizen', w4p: 'Whether a policy brings a benefit, a restriction or an obligation.',
+        t1: 'Every statement cites its clause and page', t2: 'Changes checked in both versions', t3: 'Your profile stays in this app',
+        vTitle: 'A new issue arrives', vChip: 'Verified', vOld: 'Previous version', vNew: 'New version',
+        vImpactLabel: 'What it means for you',
+        vImpact: 'Each verified change in plain words — the ones that mention people like you flagged first.',
+        vSrc1: 'Old · clause & page', vSrc2: 'New · clause & page', vFloat: 'Every claim traceable to the source',
         footer: 'BodhSetu (बोधसेतु) means “bridge of understanding”.'
       },
       hi: {
-        eyebrow: 'नियम से बोध तक।',
-        title: 'सरकारी शब्दों से <em>जन-जन की दुनिया तक।</em>',
-        lead: 'योजनाओं को आसानी से समझें, अपनी पात्रता जानें, और पूरे विश्वास के साथ अपना अगला कदम उठाएं।',
-        formLabel: 'शुरुआत करें', placeholder: 'ईमेल या मोबाइल नंबर', btn: 'आगे बढ़ें',
-        hint: 'हम देखेंगे कि आपका खाता पहले से है या नहीं।', signIn: 'साइन इन',
+        eyebrow: 'नियम से बोध तक · नीति की समझ',
+        title: 'नीति समझें। बदलाव जानें। <em>अपना असर पहचानें।</em>',
+        lead: 'सरकारी नीतियाँ अलग-अलग लोगों पर अलग असर डालती हैं। बोधसेतु नई अधिसूचनाएँ, परिपत्र और योजनाएँ पढ़ता है, बताता है कि ठीक क्या बदला, और आप जैसे व्यक्ति पर उसका असर — हर बात के साथ धारा और पृष्ठ सहित।',
+        formLabel: 'अपनी नीति-जानकारी पाएं', placeholder: 'ईमेल या मोबाइल नंबर', btn: 'आगे बढ़ें',
+        hint: 'हम देखेंगे कि आपका खाता पहले से है या नहीं।', signIn: 'साइन इन', lib: 'नीति संग्रह',
         browse: 'या बिना खाते के नीति संग्रह देखें →',
-        s1t: 'समझें', s1p: 'योजनाएं सरल भाषा में, बिना कठिन शब्दों के।',
-        s2t: 'पात्रता जांचें', s2p: 'कुछ सरल सवालों के जवाब दें और जानें आप किसके पात्र हैं।',
-        s3t: 'विश्वास से आवेदन करें', s3p: 'जानें कौन-से दस्तावेज़ चाहिए और आगे क्या करना है।',
+        p1t: 'नीति समझें', p1p: 'किसी भी अधिसूचना, परिपत्र या योजना के बारे में सरल भाषा में पूछें — उत्तर केवल आधिकारिक पाठ से।',
+        p2t: 'बदलाव जानें', p2p: 'नया संस्करण आने पर हर बदली राशि, तारीख, दायित्व और प्रावधान दोनों संस्करणों में जाँचा जाता है।',
+        p3t: 'अपना असर पहचानें', p3p: 'बदलावों को आपकी पुष्टि की गई प्रोफ़ाइल — पेशा, राज्य, आय — से जोड़ा जाता है।',
+        whoTitle: 'एक ही बदलाव, अलग-अलग लोगों के लिए',
+        w1t: 'विद्यार्थी', w1p: 'नया शिक्षा नियम फ़ीस, छात्रवृत्ति या अधिकारों को कैसे बदलता है।',
+        w2t: 'किसान', w2p: 'सब्सिडी, ऋण सीमा या पात्रता में क्या बदला।',
+        w3t: 'व्यवसायी', w3p: 'नए अनुपालन दायित्व, समय-सीमाएँ और सीमाएँ।',
+        w4t: 'हर नागरिक', w4p: 'नीति से लाभ, प्रतिबंध या दायित्व — क्या आता है।',
+        t1: 'हर बात के साथ धारा और पृष्ठ', t2: 'बदलाव दोनों संस्करणों में जाँचे गए', t3: 'आपकी प्रोफ़ाइल इसी ऐप में रहती है',
+        vTitle: 'नया संस्करण आया', vChip: 'जाँचा गया', vOld: 'पिछला संस्करण', vNew: 'नया संस्करण',
+        vImpactLabel: 'आपके लिए इसका अर्थ',
+        vImpact: 'हर जाँचा गया बदलाव सरल शब्दों में — आप जैसे लोगों से जुड़े बदलाव सबसे पहले।',
+        vSrc1: 'पुराना · धारा व पृष्ठ', vSrc2: 'नया · धारा व पृष्ठ', vFloat: 'हर दावा स्रोत तक जाँचा जा सकता है',
         footer: 'बोधसेतु का अर्थ है “समझ का सेतु”।'
       }
     };
 
     document.getElementById('lang').addEventListener('change', (e) => {
       const t = text[e.target.value];
-      const set = (id, v) => document.getElementById(id).textContent = v;
-      set('eyebrow', t.eyebrow); set('lead', t.lead); set('formLabel', t.formLabel);
-      set('browseLink', t.browse);
-      set('hint', t.hint); set('signInLink', t.signIn); set('footer', t.footer);
-      set('s1t', t.s1t); set('s1p', t.s1p); set('s2t', t.s2t);
-      set('s2p', t.s2p); set('s3t', t.s3t); set('s3p', t.s3p);
-      document.getElementById('title').innerHTML = t.title;
+      Object.keys(t).forEach((key) => {
+        const node = document.getElementById(key);
+        if (!node || key === 'title') return;
+        node.textContent = t[key];
+      });
+      document.getElementById('title').innerHTML = t.title;   // fixed markup from this file only
+      document.getElementById('signInLink').textContent = t.signIn;
+      document.getElementById('libLink').textContent = t.lib;
+      document.getElementById('browseLink').textContent = t.browse;
       contact.placeholder = t.placeholder;
       submitBtn.textContent = t.btn;
     });
@@ -256,19 +302,15 @@
     function validate(input) {
       const cleaned = input.trim();
       if (!cleaned) return { valid: false, message: 'Please enter your email address or mobile number.' };
-
       const digits = cleaned.replace(/[\s\-\+]/g, '');
       if (/^\d+$/.test(digits)) {
         if (digits.length < 10) return { valid: false, message: 'Please enter a valid 10-digit mobile number.' };
         const core = digits.slice(-10);
-        return { valid: true, type: 'mobile', formatted: core, candidates: [core, '+91' + core, '91' + core, '0' + core] };
+        return { valid: true, type: 'mobile', formatted: core };
       }
-
       if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned)) {
-        const email = cleaned.toLowerCase();
-        return { valid: true, type: 'email', formatted: email, candidates: [email] };
+        return { valid: true, type: 'email', formatted: cleaned.toLowerCase() };
       }
-
       return { valid: false, message: 'Please enter a valid email address or 10-digit mobile number.' };
     }
 
@@ -276,18 +318,16 @@
       e.preventDefault();
       const raw = contact.value.trim();
       const result = validate(raw);
-
       if (!result.valid) {
         message.textContent = result.message;
         contact.focus();
         return;
       }
-
       message.textContent = '';
       localStorage.setItem('bodhsetu_login_contact', result.formatted);
       submitBtn.disabled = true;
 
-      // Method A: local NiyamSetu FastAPI backend
+      // Only this application's own server is asked whether an account exists.
       try {
         const response = await fetch('/api/check-user', {
           method: 'POST',
@@ -300,34 +340,17 @@
           window.location.href = page + '?contact=' + encodeURIComponent(data.contact || result.formatted);
           return;
         }
+        if (response.status === 429) {
+          const body = await response.json().catch(() => null);
+          message.textContent = (body && body.error && body.error.message) || 'Too many attempts. Please wait a few minutes.';
+          submitBtn.disabled = false;
+          return;
+        }
       } catch (err) {
         console.warn('Local check-user error:', err);
       }
 
-      // Method B: Supabase (if configured)
-      try {
-        const base = 'https://ipxqutjnwyilfbletkir.supabase.co/rest/v1/user_database';
-        const key = 'sb_publishable_F2RHMXsrlRD3OYjfHt-YfQ_0x6Sf9O8';
-
-        const url = result.type === 'email'
-          ? base + '?contact=eq.' + encodeURIComponent(result.formatted) + '&select=contact'
-          : base + '?or=(' + result.candidates.map(c => 'contact.eq.' + c).join(',') + ')&select=contact';
-
-        const resp = await fetch(url, { headers: { apikey: key, Authorization: 'Bearer ' + key } });
-        if (resp.ok) {
-          const records = await resp.json();
-          if (Array.isArray(records) && records.length > 0) {
-            window.location.href = 'login.html?contact=' + encodeURIComponent(records[0].contact || result.formatted);
-          } else {
-            window.location.href = 'register.html?contact=' + encodeURIComponent(result.formatted);
-          }
-          return;
-        }
-      } catch (err) {
-        console.warn('Supabase query failed:', err);
-      }
-
-      // Fallback: Proceed directly to register or login without blocking
+      // Fallback: proceed directly to register or login without blocking.
       const localUser = localStorage.getItem('bodhsetu_user');
       const targetPage = localUser ? 'login.html' : 'register.html';
       window.location.href = targetPage + '?contact=' + encodeURIComponent(result.formatted);

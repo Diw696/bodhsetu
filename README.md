@@ -1,3 +1,4 @@
+# NiyamSetu · BodhSetu
 <div align="center">
 
 <img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=260&section=header&text=BodhSetu&fontSize=80&fontColor=ffffff&animation=twinkling&fontAlignY=38&desc=Making%20Government%20Rules%20Easy%20to%20Understand&descAlignY=58&descSize=22" alt="BodhSetu — Making Government Rules Easy to Understand" width="100%"/>
@@ -20,90 +21,172 @@
 # BodhSetu
 🚀 **Project Idea: BodhSetu — Making Government Rules Easy to Understand**
 
-### 🧠 What is the project?
+**Government policy documents you can search, ask and compare, with every answer traced back to the page it came from.**
 
-Government notifications, schemes, rules and legal documents are usually written in complicated language.
+Indian government notifications, circulars and schemes are long PDFs written in
+dense official language. NiyamSetu ingests those PDFs, keeps the text of every
+page, splits it into clauses, and stores it in PostgreSQL. **BodhSetu** is the web
+app on top of that store. In BodhSetu you can:
 
+- **Explore** your documents, and search inside all of them at once.
+- **Read** a document as plain pages, sections and key facts.
+- **Ask** a question in everyday language. The answer is written from the
+  documents and cites them, and each citation is checked against the stored text
+  before it is shown.
+- **See what changed** between two issues of the same policy, side by side.
 **BodhSetu** is an NLP-based system that reads these documents, understands the important information, detects what has changed, and explains it to people in **simple language and regional languages**.
 
-Basically:
+```text
+Official PDF  →  pages  →  clauses  →  PostgreSQL  →  Explore · Read · Ask · Compare
+                  ↑ every output keeps:  document → page → character range
+```
 
-> **Complex Government Document → NLP Understanding → Simple, Actionable Explanation**
-
-<p align="center"><img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=6,11,20&height=3" width="100%" alt=""/></p>
-
-### 🔨 What are we actually going to build?
-
-We'll collect real government notifications/schemes and build an NLP pipeline that can understand things like:
-
-- Who does this rule apply to?
-- What is the person/department required to do?
-- What is the deadline?
-- What changed from the previous rule?
-- Which authority/document/section is involved?
-- Is this rule new, amended or replaced?
-
-Then users can simply ask:
-
-> "What changed in this new notification?"
-
-> "Does this apply to me?"
-
-> "What do I need to do?"
-
-> "Explain this in Hindi/Punjabi."
-
-And the system gives a **simple answer with the original source/section**, so the answer can be verified.
+> College NLP project, five-person team. It is graded on real NLP experiments
+> and honest evaluation, not on how many features it has. That is why the
+> numbers below come with their sample sizes, and why some things are reported
+> as *not measured*.
 
 <p align="center"><img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=6,11,20&height=3" width="100%" alt=""/></p>
 
-### 🎯 Main Features
+## Contents
 
-**1. Document Understanding**
-- Upload/search government documents
-- Automatically classify them
-- Extract important information
-
-**2. NLP Analysis**
-- Named Entity Recognition
-- Important dates/deadlines
-- Organizations, schemes, laws, forms, locations
-- Requirement/action extraction
-- Semantic understanding
-
-**3. Policy Change Detection 🔥**
-Compare old vs new documents and show:
-
-> Form 16 → Form 17  
-> Quarterly → Monthly  
-> Effective from → 1 April 2027
-
-So instead of reading two 30-page documents, users can see **exactly what changed**.
-
-**4. Ask Questions**
-Users can ask questions about policies/documents in normal language.
-
-**5. Simple Language Mode**
-Convert complicated government language into understandable language.
-
-**6. Multilingual**
-Initially English + Hindi, with the possibility of Punjabi and other Indian languages later.
-
-**7. Source-Based Answers**
-Every important answer should show:
-
-> Document → Page → Section/Clause
-
-So we're not just trusting an AI-generated answer.
+1. [What you can do](#1-what-you-can-do)
+2. [Quick start](#2-quick-start)
+3. [How it works](#3-how-it-works)
+4. [Project layout](#4-project-layout)
+5. [Configuration](#5-configuration)
+6. [API](#6-api)
+7. [Tests and evaluation](#7-tests-and-evaluation)
+8. [Development corpora](#8-development-corpora)
+9. [Known limitations](#9-known-limitations)
+10. [Team and documentation](#10-team-and-documentation)
 
 <p align="center"><img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=6,11,20&height=3" width="100%" alt=""/></p>
 
-### 🖥️ What could the interface look like?
+## 1. What you can do
 
-Something simple:
+| Page | What it does |
+|---|---|
+| **Sign up / profile** (`register.html`, `complete-profile.html`) | You create an account and answer a short profile: state, age group, occupation, education and income band. The assistant uses it to tailor answers. |
+| **Home** (`user_home.html`) | Your starting point after you sign in. |
+| **Explore** (`explore.html`) | Shows only your documents. You can search titles or the passages inside every document. Each result gives its page, and the counters show documents and pages. |
+| **Document** (`document.html`) | Three tabs: **Read** (the pages as paragraphs), **Sections** (detected clauses, each with *See it on the page*) and **Key facts** (dates, amounts, authorities and obligations). Buttons let you ask about the document, explain it in simple words, open the original PDF, or save it. |
+| **Ask** (`chat.html`) | The chat assistant, covered in detail below. |
+| **What changed** (`updates.html`) | Compares an older and a newer issue of one policy, covered in detail below. |
+| **My Profile** (`persona.html`) | What the assistant remembers about you (only what you confirm), and rule-based eligibility with each condition quoted from its source. |
+| **Policy Watch** (`watch.html`) | Follow a policy. When a new issue arrives, a seven-step agent workflow reads it, compares it, checks every change and alerts followers inside the app. |
+| **Add document** (`add-document.html`) | Upload a PDF. To make two uploads comparable, give the second issue the same *document group*. |
+| **Saved** (`saved.html`) | Passages you have bookmarked. |
 
-**Dashboard**
+### Ask, in detail
 
+- **It knows who it is talking to.** Say "hi" and it greets you from your
+  profile ("I see you're a farmer from Rajasthan, aged 18–25…"). Ask *"which
+  schemes suit me?"* and you get scheme cards for your occupation. Each card has
+  **Open official PDF ↗** and **Add to my documents**, and the second button
+  imports the PDF straight into your library.
+- **Your documents come first.** Retrieval is hybrid: BM25 and dense embeddings
+  combined with Reciprocal Rank Fusion. A sufficiency check runs before any
+  answer is written, so a question the documents can't answer is declined rather
+  than guessed.
+- **Outside sources come next, and are labelled.** When your documents don't
+  cover a question, Ask can read a short list of **official** scheme PDFs. Their
+  hosts are on an allowlist and they are fetched over HTTPS only. Examples are
+  PM-KISAN, PMFBY, the RBI KCC circular, PM-SYM, Mudra, PMJDY and PIB
+  backgrounders.
+- **Wikipedia is used for background only.** It is labelled *not an official
+  source* and is never used to decide whether you are eligible for anything.
+- **Each external citation shows its URL, publisher, "as of" date and the date
+  it was fetched.**
+- **Your personal data stays local.** Only topic words are sent to outside
+  services, never your name, contact details, age or income.
+- **Citations are checked.** Every `[S1]` marker must match text that is
+  actually stored for that clause. A citation the model invented is removed and
+  reported. Clicking a marker opens the passage in the document view.
+- **It works without a language model.** If no model is configured, the answer
+  is assembled word for word from the matching passages and labelled
+  *extractive*. It is never presented as model-written.
+
+### Persona memory, change table and Policy Watch
+
+See [`backend/docs/PERSONA_CHANGE_TABLE_POLICY_WATCH.md`](backend/docs/PERSONA_CHANGE_TABLE_POLICY_WATCH.md),
+which includes the demo script and the limitations.
+
+- **Eligibility is decided by rules, not by the model.**
+- **"What changed, at a glance"** is a table of before and after, each row
+  checked against its page.
+- **Policy Watch** is a fixed agent workflow. Only its summary step uses a model.
+
+### Policy impact: what a change means for you
+
+For every verified change between two versions, BodhSetu works out whom it
+concerns, what kind of change it is, the conditions and dates it sets, and the
+quoted clause and page behind each. Your profile is then matched to it by fixed
+rules: **applies to you**, **may apply (check)**, **not shown to apply to your
+profile**, or **not enough evidence**, with the reason and the details still
+missing. The AI model only explains those verdicts, and its draft is checked
+before you see it. It appears on What changed, the Briefing, Ask ("how does this
+affect me?"), Policy Watch alerts and My profile. Details, rules, measurements
+and limits: [`backend/docs/POLICY_IMPACT.md`](backend/docs/POLICY_IMPACT.md).
+
+### One chat, several agents
+
+The Ask page now talks to `POST /api/agent/ask`. One message can ask several
+things ("Am I eligible for this scheme, what documents do I need, and what
+changed in the latest version?"). An intent step routes it, mostly by rules;
+then only the needed agents run: retrieval, eligibility (rules, never the
+model), comparison (the verified change table), guidance (quoted documents,
+steps and deadlines) and an independent citation check. The page shows each
+step as it really runs. A greeting or single question costs no extra model
+call. Details and limits:
+[`backend/docs/AGENT_ORCHESTRATION.md`](backend/docs/AGENT_ORCHESTRATION.md).
+
+A clean database for testing freshly uploaded PDFs:
+`python -m backend.scripts.knowledge_base create --name niyamsetu_hackathon`
+(and `reset --db NAME`, a dry run unless `--confirm NAME` is given).
+
+### What changed, in detail
+
+- **A verdict at the top.** One plain-language sentence, such as *"Mostly the
+  same, with targeted changes"* or *"Substantially revised"*. Under it, a colour
+  bar shows how much was unchanged, reworded, new and taken out.
+- **Tabs:** Reworded · New · Taken out · Unchanged · Everything.
+- **True side-by-side rows.** Removed words are struck through on the left and
+  new words are highlighted on the right.
+- **Noise is hidden by default.** This covers headings, contents lists and
+  spacing artefacts from the PDF (`majori ty` → `majority`). A passage where a
+  number changed is never hidden.
+- **Matches the matcher is unsure of are flagged** with a *check this match*
+  badge.
+- **Every row links back to its page,** marked *✓ checked against the page*.
+
+### Accounts and privacy
+
+Each account sees its own documents plus shared, ownerless ones, and **never
+another account's**. This rule (`backend/app/api/visibility.py`) applies to
+listing, search, facets, document pages, Ask retrieval and Compare. Asking for
+another account's document returns `404`.
+
+---
+
+## 2. Quick start
+
+**You need:** Windows, Python 3.11, PostgreSQL 14+ (18.6 is what we use).
+<p align="center"><img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=6,11,20&height=3" width="100%" alt=""/></p>
+
+```bat
+:: 1. environment
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+
+:: 2. configuration: then edit .env and set NIYAMSETU_DB_PASSWORD
+copy .env.example .env
+
+:: 3. an empty database for the app
+"C:\Program Files\PostgreSQL\18\bin\createdb" -U postgres niyamsetu_app
+
+:: 4. run
+start.bat
 ```text
 ┌──────────────────────────────────────┐
 │ BodhSetu                             │
@@ -119,372 +202,277 @@ Something simple:
 └──────────────────────────────────────┘
 ```
 
-When opening a document:
+Optional, once: semantic search and reranking need the extra packages in
+`rag_module/requirements.txt` and, for reranking, the model (about 92 MB).
+Without them Ask runs on keyword search.
 
-```text
-POLICY CHANGE
-
-What changed?
-────────────────────
-Old: Quarterly submission
-New: Monthly submission
-
-Who is affected?
-District Offices
-
-Deadline:
-15 November 2026
-
-[Explain in Hindi]
-
-Source:
-Notification 42/2026
-Section 3.2
+```bat
+.venv\Scripts\python -m pip install -r rag_module\requirements.txt
 ```
 
-Clean and understandable. **Not another over-designed AI dashboard.**
+```bat
+.venv\Scripts\python -c "from huggingface_hub import snapshot_download as d; d('cross-encoder/ms-marco-MiniLM-L-6-v2', revision='233902d25c440f23af6f7d6e94d2946bac0bee0a', allow_patterns=['model.safetensors','*.json','vocab.txt'])"
+```
+
+`start.bat` checks the virtualenv, `.env`, PostgreSQL, the migrations and the
+port, then opens the browser. Each check that fails names its own cause.
+`start.bat 8080` uses another port. One FastAPI process serves **both** the API
+and the frontend, so there is no second server and no CORS to set up.
+
+| | |
+|---|---|
+| BodhSetu | http://127.0.0.1:8000/ |
+| Ask | http://127.0.0.1:8000/chat.html |
+| Explore | http://127.0.0.1:8000/explore.html |
+| What changed | http://127.0.0.1:8000/updates.html |
+| Add a document | http://127.0.0.1:8000/add-document.html |
+| API docs (Swagger) | http://127.0.0.1:8000/docs |
+
+To start by hand instead of with `start.bat`:
+
+```bat
+.venv\Scripts\python -m backend.app.db.migrate
+.venv\Scripts\python -m uvicorn backend.app.api.main:app --reload
+```
+
+The app starts on **`niyamsetu_app`**, which is empty at first. Sign up, then
+either upload a PDF or ask *"which schemes suit me?"* and add one from the cards.
 
 <p align="center"><img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=6,11,20&height=3" width="100%" alt=""/></p>
 
-### 👨‍👩‍👧‍👦 Who does this help?
+## 3. How it works
 
-**Parents / normal citizens**
+```mermaid
+flowchart LR
+    PDF["Official PDF"] --> V["Validate<br/>type · size · SHA-256"]
+    V --> X["Extract per page<br/>raw text kept verbatim"]
+    X --> N["Normalise + remove<br/>running headers (reversible)"]
+    N --> S["Segment<br/>paragraph AND clause-aware"]
+    S --> DB[("PostgreSQL<br/>documents · versions · pages<br/>segments · segment_pages")]
 
-They don't need to understand complicated government language to know what they need to do.
+    DB --> API["FastAPI /api"]
+    API --> EX["Explore + Search<br/>PostgreSQL full-text"]
+    API --> CMP["Compare<br/>clause alignment + word diff"]
+    API --> ASK["Ask<br/>BM25 + dense → RRF<br/>→ sufficiency gate → LLM<br/>→ citation verifier"]
+    EXT["Official scheme PDFs<br/>+ Wikipedia (background)"] -.-> ASK
+    EX & CMP & ASK --> UI["BodhSetu frontend"]
+```
 
-**Local people**
+| Stage | Where | Key idea |
+|---|---|---|
+| Extraction | `backend/app/document_processing/pdf_extractor.py` | `pypdf`, one record per page. `raw_text` is never overwritten. |
+| Cleaning | `document_processing/page_cleaning.py` | A line repeated on ≥90% of pages is a running header. It is removed reversibly, and each removal is recorded with its evidence. |
+| Segmentation | `document_processing/segmentation.py` | Two methods stored side by side: a **paragraph** baseline and **clause-aware**, which detects `3.2`, `(iv)`, `(a)`, annexures and headings. A clause can cross a page break. |
+| Provenance | `segments` + `segment_pages` | Every clause has `page_start`/`page_end` plus per-page character offsets into `normalized_text`. All 501 clauses in the development corpus rebuild exactly from those offsets. |
+| Storage | `backend/app/db/` | SQLAlchemy Core with plain SQL migrations. A runner guards each applied migration's SHA-256, and each version is loaded in one transaction. |
+| Search | `backend/app/library_search/` | `ts_rank_cd` over a stored `tsvector` with a GIN index, plus `ts_headline` snippets, facets and suggestions. |
+| Compare | `backend/app/comparison/` | Four-stage clause alignment (clause number, exact text, TF-IDF cosine, leftovers), change classification, a word-level diff and rule-based entities. |
+| Ask | `backend/app/ask/` + `rag_module/` | Covered in detail below. |
 
-They can access information in Hindi/Punjabi instead of struggling with English legal terminology.
+The Ask stage in more detail:
 
-**Students**
-
-They can understand government schemes, policies and official documents quickly.
-
-**Businesses**
-
-They can track regulatory changes that affect them.
-
-**Government/organizations**
-
-They can quickly identify changes across large numbers of documents.
-
-**International users/researchers**
-
-They can understand Indian policies and regulations without manually going through hundreds of pages.
-
-<p align="center"><img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=6,11,20&height=3" width="100%" alt=""/></p>
-
-### 📈 How can we scale it later?
-
-We don't need to build everything initially.
-
-Start with:
-
-> **Government notifications + English/Hindi + policy change detection**
-
-Later we can add:
-
-- Punjabi + more Indian languages
-- Legal documents
-- Government schemes
-- Court/legal information
-- Consumer complaints
-- Personalized citizen assistance
-- Voice input
-- Mobile application
-- WhatsApp/Telegram interface
-- More advanced policy knowledge graphs
-- Automatic monitoring of new government notifications
-
-Eventually it could become:
-
-> **"Google for understanding Indian government rules and policies."**
+- **Conversation routing.** Greetings and "which schemes suit me?" are answered
+  by `conversation.py` with no retrieval or LLM call.
+- **Search chunks.** Small clauses are merged and huge ones split for search
+  (`chunking.py`). Each citation still names one stored clause.
+- **Chat memory.** A follow-up carries the earlier question into the search
+  (`followup.py`).
+- **Spelling and Hinglish.** Handled by rules (`query_normalize.py`).
+- **Retrieval.** Hybrid BM25 + dense, fused with RRF. The index is built at
+  server start and passage vectors are cached.
+- **Reranker.** A small cross-encoder reorders the best 20 candidates
+  (`reranking/`). It adds about 0.7 s on a CPU, and `NIYAMSETU_RAG_RERANK=off`
+  turns it off. It needs the model in the local Hugging Face cache; without it
+  Ask runs without reranking.
+- **Figure check.** A sentence stating a number that is not in the sources
+  is removed (`citation/grounding.py`).
+- **Personalisation.** A topic-less question is expanded with your occupation's
+  terms (`personalization.py`).
+- **External discovery.** Lives in `rag_module/external/`.
+- **Generation.** Uses Groq, or any OpenAI-compatible endpoint, over `httpx`.
+- **Citation verification.** Every citation must be a verbatim match.
 
 <p align="center"><img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=6,11,20&height=3" width="100%" alt=""/></p>
 
-### 💪 Why is this stronger than a normal AI project?
+## 4. Project layout
 
-Because this isn't simply:
-
-> PDF → RAG → ChatGPT → Answer
-
-We're actually studying and implementing **NLP**:
-
-**Classical NLP**
-→ tokenization, POS, parsing, regex, etc.
-
-**ML NLP**
-→ classification, information extraction
-
-**Modern NLP**
-→ BERT/Transformers, embeddings, fine-tuning
-
-**Advanced system**
-→ semantic search, policy comparison, multilingual NLP, RAG
-
-And we can actually compare:
-
-> **Traditional NLP vs Transformer-based NLP**
-
-So the project is useful **and** academically connected to what we're learning.
+```text
+NiyamSetu/
+├── start.bat                  one-click launcher
+├── requirements.txt           pinned dependencies (root: shared by backend, evaluation, data scripts)
+├── pytest.ini                 runs backend/tests and rag_module/tests
+├── .env.example               configuration template (.env is git-ignored)
+│
+├── frontend/                  BodhSetu: plain HTML/CSS/JS, served by FastAPI at /
+│   ├── index · login · register · complete-profile · user_home
+│   ├── explore · document · chat · updates · saved · add-document
+│   └── assets/api.js          shared fetch + label helpers
+│
+├── backend/
+│   ├── app/
+│   │   ├── api/               FastAPI app, documents API, auth, visibility, ingestion
+│   │   ├── db/                engine, migrations, loader, read queries
+│   │   ├── document_processing/   extraction, cleaning, segmentation, CLIs
+│   │   ├── library_search/    full-text search + facets
+│   │   ├── comparison/        Compare: alignment, diff, entities, change table
+│   │   ├── persona/           confirmed facts and rule-based eligibility
+│   │   ├── watch/             the Policy Watch agent workflow
+│   │   └── ask/               Ask API, conversation routing, corpus loading
+│   ├── docs/                  all design docs and reports
+│   ├── scripts/               hand-run helpers (corpus setup, export, browser opener)
+│   └── tests/
+│
+├── rag_module/                retrieval, generation, citation checking, personalisation
+│   ├── retrieval/             BM25, dense, hybrid (RRF)
+│   ├── generation/            prompt, context blocks, LLM providers
+│   ├── citation/              citation verifier
+│   ├── external/              official-source registry, safe fetcher, Wikipedia
+│   ├── personalization.py
+│   └── pipeline.py            the Ask pipeline end to end
+│
+├── data/                      manifests, provenance, annotations (PDFs are git-ignored)
+├── evaluation/                experiment scripts and dated reports
+│
+└── search_preview/ · compare_preview/ · preview_app/
+                               throwaway developer UIs, not the product
+```
 
 <p align="center"><img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=6,11,20&height=3" width="100%" alt=""/></p>
 
+## 5. Configuration
+
+Settings live in `.env`. It is git-ignored, and `.env.example` documents every
+setting.
+
+| Setting | Purpose |
+|---|---|
+| `NIYAMSETU_DB_HOST` / `PORT` / `NAME` / `USER` / `PASSWORD` | Database connection. Set `NIYAMSETU_DB_NAME=niyamsetu_app` for the app. |
+| `NIYAMSETU_TEST_DATABASE_URL` | A throwaway database for the integration tests. Its name **must** contain `test`. |
+| `NIYAMSETU_RAG_LLM_PROVIDER` / `MODEL` / `API_KEY` | Answer generation. We use `groq` with `openai/gpt-oss-120b`. Leave unset for extractive answers only. |
+| `NIYAMSETU_RAG_LLM_MAX_TOKENS` | Use `2500` for gpt-oss: it spends tokens on reasoning before it answers. |
+| `NIYAMSETU_RAG_ENABLE_DENSE` | `0` keeps retrieval lexical-only and skips loading the embedding model. |
+| `NIYAMSETU_RAG_WARMUP` · `NIYAMSETU_RAG_CHUNKING` · `NIYAMSETU_RAG_EMBED_CACHE` | `0` turns off the startup index build, search chunks, or the vector cache. |
+| `NIYAMSETU_EXTERNAL_SOURCES` | `0` keeps Ask strictly inside your own documents. |
+| `NIYAMSETU_EXTERNAL_CONTACT` | A contact address for the User-Agent header. Wikipedia rejects anonymous clients, so without this Ask skips Wikipedia and says so. |
+| `NIYAMSETU_WATCH_INTERVAL_HOURS` | How often to check followed official sources. `0` (default) means only when asked. |
+| `NIYAMSETU_SERVE_FRONTEND` | `0` gives an API-only server. |
+
+> **Changing the model?** First check it is available on your account. A model
+> your key can't use returns **404, not 401**. `GET /api/ask/status` shows what
+> is configured, but never the key.
+
+<p align="center"><img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=6,11,20&height=3" width="100%" alt=""/></p>
+
+## 6. API
 ### 🏆 The main idea in one sentence
 
 > **BodhSetu is an NLP-powered platform that turns complicated government documents into simple, searchable, multilingual and actionable information while detecting what changed between policies.**
 
-For now, **this is just the idea**.
+All routes are under `/api`, JSON only. Identifiers are public ids (`DOC-0001`,
+`VER-0001`, `CLS-0000123`), never database integers. Errors use one envelope:
+`{"error": {"code", "message", "details"}}`.
 
-If everyone likes the direction, then we can move to the next step:
+| Area | Routes |
+|---|---|
+| Health | `GET /health` |
+| Accounts | `POST /check-user` · `POST /register` · `POST /login` · `POST /logout` · `GET /me` |
+| Documents | `POST /documents/ingest` · `GET /documents` · `GET /documents/{id}` · `GET /documents/{id}/pages` · `GET /documents/{id}/clauses` · `DELETE /documents/{id}` |
+| Search | `GET /search` · `GET /search/clauses` · `GET /search/suggest` · `GET /library/facets` |
+| Compare | `GET /compare/options` · `POST /compare` · `GET /compare/entities` · `GET /compare/entities/labels` |
+| Ask | `POST /ask` · `GET /ask/status` · `POST /ask/sources/{source_id}/import` |
+| Persona | `GET/POST/DELETE /me/facts` · `DELETE /me/facts/{key}` · `GET /me/eligibility` |
+| Change table | `POST /compare/table` |
+| Policy Watch | `GET /watch` · `POST /watch/follow` · `DELETE /watch/follow/{id}` · `POST /watch/{id}/new-issue` · `POST /watch/{id}/check` · `GET /watch/runs/{run_id}` · `POST /watch/alerts/{id}/read` |
 
-**Problem Statement → Requirements → Features → Architecture → Tech Stack → Dataset → Development Plan**
+Every citation in the system has the same shape. `quote` is always a verbatim
+substring of the clause:
 
-and decide exactly what we're going to build for the first version.
+```json
+{ "document_id": "DOC-0001", "version_id": "VER-0001", "clause_id": "CLS-0000123",
+  "page_start": 3, "page_end": 3, "quote": "…" }
+```
+
+Full reference: [`backend/docs/api.md`](backend/docs/api.md) and Swagger at `/docs`.
 
 <p align="center"><img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=6,11,20&height=3" width="100%" alt=""/></p>
 
+## 7. Tests and evaluation
 # Running BodhSetu
 
 ## Start it — one click
 
 ```bat
-start.bat
+.venv\Scripts\python -m pytest                       :: everything
+.venv\Scripts\python -m pytest -m "not integration"  :: no PostgreSQL needed
+.venv\Scripts\python -m evaluation.data_quality      :: 13 data-quality checks
 ```
 
-That is the whole thing. One FastAPI process on **one port** serves both the
-API and the **BodhSetu frontend**, so there is nothing else to launch and no
-CORS to configure. The script checks the virtualenv, `.env`, PostgreSQL, the
-schema migrations and the port before starting, and each failure names its own
-cause. `start.bat 8080` uses a different port.
+**Current run (2026-11-30): 1,809 passed, 0 failed.** This includes the
+integration tests against `niyamsetu_test`.
 
-| | |
-|---|---|
-| **BodhSetu** | http://127.0.0.1:8000/ |
-| Ask a question | http://127.0.0.1:8000/chat.html |
-| Explore policies | http://127.0.0.1:8000/explore.html |
-| What changed (Compare) | http://127.0.0.1:8000/updates.html |
-| Add a document | http://127.0.0.1:8000/add-document.html |
-| API documentation | http://127.0.0.1:8000/docs |
+The measured results below are **diagnostics, not validated benchmarks**. Each
+was judged by a single annotator who is not independent of the system, and
+inter-annotator agreement is **pending**.
 
-The application starts against **`niyamsetu_app`**, a database that begins
-empty: upload your own official policy PDFs through *Add Document* and they
-appear in the Library immediately. Giving a second issue the **same document
-group** makes the pair comparable in *What changed*.
+| What | Result | Sample |
+|---|---|---|
+| Extractor choice (Exp. A) | Keep `pypdf`. PyMuPDF only *hides* the Devanagari loss. | 4 documents, 5 conditions |
+| Segmentation boundary F1 (Exp. B) | Paragraph **0.865**, clause-aware **0.714**. Clause-number recovery 0% vs **92.9%**. | 21 clauses, 4 pages |
+| Page provenance | **501 / 501** clauses rebuild from their stored offsets | full development corpus |
+| Search P@5 | Full-text **0.84** vs substring **0.34** | 20 queries |
+| Ask retrieval Recall@10 (older benchmark, raw clauses) | Hybrid **1.000** (BM25 0.895, dense 0.895). MRR 0.787. | 19 questions |
+| Ask: right evidence reaches the model | **0.60 → 0.90** after Phase 1 and a reranker (held-out 0.64 → 0.95) | 60 answerable questions |
+| Ask: generated answers | 22 of 29 had the gold facts, 7 declined, **0 answered without them**. 12 / 12 unanswerable declined. | 41 questions, not a random sample |
+| Compare citations | **5,104 / 5,104** resolve to their page offsets | 12 real RBI version pairs |
+| Entity extraction (rule-based) | Span F1 **0.61** exact / **0.69** relaxed. AUTHORITY recall 0.22. | 30 clauses, 90 mentions |
 
-The three development corpora are untouched and one line of `.env` away —
-see `backend/docs/FINAL_FRONTEND_BACKEND_INTEGRATION_REPORT.md` §9.
+**Not measured:**
 
-**Status 2026-11-16: everything is integrated, Ask included.** Library, Search,
-Document View, Compare, ingestion **and Ask (RAG)** all run on real backend
-data.
+- **Answer quality before Phase 1,** so there is no before/after figure for
+  hallucination.
+- **Compare alignment accuracy.** No clause-level annotation exists yet (D-13).
+- **Extraction character and word error rates (CER/WER).**
+- **Cleaning correctness.**
 
-**Ask** answers a natural-language question from the clauses actually stored in
-the database. Retrieval is hybrid — BM25 and dense embeddings fused by
-Reciprocal Rank Fusion — and **every citation is checked against the stored
-clause text before it is shown**; a source the model invented is stripped and
-reported. Clicking a `[S1]` marker opens that clause in the document view.
+The scorers for these exist and report `PENDING`. A test keeps any invented
+number out.
 
-**Generation is configured and live** — Groq, `openai/gpt-oss-120b`, about a
-second per answer. The key lives in `.env` (git-ignored); see `.env.example`
-for the settings and the other supported providers.
+Ask in detail, including what got worse: [`evaluation/ask-eval-phase1.md`](evaluation/ask-eval-phase1.md).
+Run it with `python -m evaluation.ask_eval --label my-run` (add `--generate` to
+score model answers; this uses your API quota).
 
-**Without a key Ask still works**: it assembles the answer verbatim from the
-matching clauses and says so, in the UI and in the API's `generation_mode`. It
-never presents assembled text as model-written.
-
-> If you swap the model, check it is on your account first — a model your key
-> cannot use returns HTTP 404, not 401. `GET /api/ask/status` reports what is
-> configured (never the key itself).
-
-Full detail:
-[`backend/docs/RAG_IMPLEMENTATION_AND_INTEGRATION_REPORT.md`](backend/docs/RAG_IMPLEMENTATION_AND_INTEGRATION_REPORT.md)
-and, for the frontend integration before it,
-[`backend/docs/FINAL_FRONTEND_BACKEND_INTEGRATION_REPORT.md`](backend/docs/FINAL_FRONTEND_BACKEND_INTEGRATION_REPORT.md).
+Every metric with its method: [`backend/docs/final-backend-evaluation.md`](backend/docs/final-backend-evaluation.md).
 
 <p align="center"><img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=6,11,20&height=3" width="100%" alt=""/></p>
 
-# Backend — running it
+## 8. Development corpora
 
-> The sections above describe the **product idea**. This section is the
-> **backend as actually built** (Person 1: Backend + Document NLP).
->
-> Status 2026-11-16: ingestion, PostgreSQL persistence, the FastAPI layer,
-> **Library & Search**, **Compare**, **Ask (RAG)** and the **integrated
-> frontend** are implemented and verified — **1,562 tests passing, 0 skipped,
-> 0 failed**.
->
-> Search is PostgreSQL full-text over the stored `tsvector`, measured against a
-> substring baseline:
-> `backend/docs/LIBRARY_SEARCH_IMPLEMENTATION_REPORT.md`.
->
-> Compare aligns the clauses of two issues of a policy and classifies every one
-> as added, removed, modified or unchanged, with a **verified** citation on both
-> sides. It runs on **9 genuine RBI master-circular issues** acquired for it —
-> three circulars × three annual issues, 12 comparable version pairs, 6 of them
-> declared by the issuing authority — and **5,104 of 5,104 citations resolve**:
-> `backend/docs/COMPARISON_IMPLEMENTATION_REPORT.md`.
-> The single skipped test checks the TF-IDF implementation against
-> scikit-learn, which is deliberately not a dependency.
-> Teammates integrating against it should read
-> [`backend/docs/backend-integration-contract.md`](backend/docs/backend-integration-contract.md).
+The app uses `niyamsetu_app`. Three other databases hold the evaluation corpora.
+Each is one `.env` line away (`NIYAMSETU_DB_NAME=…`), and the app never writes to
+them.
 
-## 1. Prerequisites
+| Database | Contents | Used for |
+|---|---|---|
+| `niyamsetu` | 4 RBI PDFs, 57 pages, 501 segments | Every extraction and segmentation number |
+| `niyamsetu_sample` | 17 documents from RBI, IRDAI and NABARD | Search evaluation |
+| `niyamsetu_compare` | 9 RBI master-circular issues (3 circulars × 3 years), 12 version pairs | Compare |
 
-- **Python 3.11** (3.11.9 confirmed)
-- **PostgreSQL 14+** (18.6 confirmed). The Windows installer puts `psql` in
-  `C:\Program Files\PostgreSQL\18\bin`, which is **not on PATH** by default —
-  that is normal and nothing here needs it.
-
-## 2. Environment
+These databases are rebuilt from official sources with SHA-256 provenance. The
+PDFs themselves are not committed.
 
 ```bat
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-```
-
-```bash
-# macOS / Linux
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-```
-
-## 3. Database configuration
-
-```bat
-copy .env.example .env
-```
-
-Edit `.env` and set `NIYAMSETU_DB_PASSWORD`. `.env` is **git-ignored**; never
-commit it. `.env.example` holds placeholders only.
-
-Create the two databases (the test one must have `test` in its name — the code
-refuses to run destructive tests otherwise):
-
-```sql
-CREATE DATABASE niyamsetu;
-CREATE DATABASE niyamsetu_test;
-```
-
-## 4. Migrations
-
-```bat
-.venv\Scripts\python -m backend.app.db.migrate --status
-.venv\Scripts\python -m backend.app.db.migrate
-```
-
-Plain SQL files in `backend/app/db/migrations/`, applied in filename order. The
-runner records each file's SHA-256 and **refuses to continue if an applied
-migration was edited** — add a new migration instead.
-
-## 5. Build the corpus and load it
-
-`data/raw/` and `data/processed/` are git-ignored, so a fresh clone has no
-documents. With the source PDFs in `data/raw/` and `data/manifest.csv` present:
-
-```bat
+:: 4-document development corpus
 .venv\Scripts\python -m backend.app.document_processing.cli --manifest data/manifest.csv
 .venv\Scripts\python -m backend.app.document_processing.segmentation_cli --all
 .venv\Scripts\python -m backend.app.db.loader
-```
 
-Expected on the current corpus: 4 documents, 4 versions, 57 pages, 501 segments
-(138 paragraph + 363 clause-aware), 552 segment-page rows.
-
-## 6. Checks
-
-```bat
-.venv\Scripts\python -m evaluation.data_quality
-.venv\Scripts\python -m pytest
-.venv\Scripts\python -m pytest -m integration        :: the 129 needing PostgreSQL
-.venv\Scripts\python -m pytest -m "not integration"  :: the 631 that do not
-```
-
-## 7. Run the API
-
-`start.bat` does this with its pre-flight checks. The manual equivalent:
-
-```bat
-.venv\Scripts\python -m uvicorn backend.app.api.main:app --reload
-```
-
-This serves the frontend at `/` as well. `NIYAMSETU_SERVE_FRONTEND=0` gives an
-API-only server.
-
-| | |
-|---|---|
-| **Swagger UI** | http://127.0.0.1:8000/docs |
-| ReDoc | http://127.0.0.1:8000/redoc |
-| OpenAPI JSON | http://127.0.0.1:8000/openapi.json |
-| Health | http://127.0.0.1:8000/api/health |
-
-### Example requests
-
-```bash
-curl http://127.0.0.1:8000/api/health
-curl "http://127.0.0.1:8000/api/documents?limit=5"
-curl http://127.0.0.1:8000/api/documents/DOC-0001
-curl "http://127.0.0.1:8000/api/documents/DOC-0004/clauses?method=clause_aware&limit=3"
-
-# Library & Search
-curl "http://127.0.0.1:8000/api/search?q=capital%20adequacy&limit=3"
-curl "http://127.0.0.1:8000/api/search/clauses?q=transfer+of+shares&limit=5"
-curl "http://127.0.0.1:8000/api/search/suggest?q=capital"
-curl http://127.0.0.1:8000/api/library/facets
-
-# Compare (needs the version-pair corpus: see section 9)
-curl http://127.0.0.1:8000/api/compare/options
-curl -X POST http://127.0.0.1:8000/api/compare \
-  -H 'Content-Type: application/json' \
-  -d '{"base_version_id":"VER-0010","compare_version_id":"VER-0011",
-       "change_types":["added","removed","modified"]}'
-curl "http://127.0.0.1:8000/api/compare/entities?version_id=VER-0010&limit=5"
-curl http://127.0.0.1:8000/api/compare/entities/labels
-
-curl -X POST http://127.0.0.1:8000/api/documents/ingest \
-  -F "file=@data/raw/your-document.pdf" \
-  -F "title=Your Document Title" \
-  -F "document_group=your-document-group" \
-  -F "document_type=circular"
-```
-
-## 8. Try the search UI
-
-```bat
-:: terminal 1 - the API over the 17-document sample corpus
-set NIYAMSETU_DB_NAME=niyamsetu_sample
-.venv\Scripts\python -m uvicorn backend.app.api.main:app --port 8000
-
-:: terminal 2 - the temporary test frontend
-.venv\Scripts\python search_preview\serve.py --port 5173
-```
-
-Open **http://127.0.0.1:5173**. Library listing with live counts and filters,
-ranked search results with page references, and a document view that highlights
-a clause's stored character range inside the page text it came from.
-
-`search_preview/` is a **throwaway developer UI for testing search**, not
-Person 2's product frontend. The 17-document corpus lives in a separate
-database; the 4-document development corpus is untouched. To build it:
-
-```bat
+:: search corpus
 .venv\Scripts\python data\sample_corpus\fetch_sample_corpus.py
 .venv\Scripts\python -m backend.app.document_processing.cli --manifest data\sample_corpus\manifest.csv --output-dir data\sample_corpus\processed
 .venv\Scripts\python -m backend.app.document_processing.segmentation_cli --all --processed-dir data\sample_corpus\processed
 .venv\Scripts\python -m backend.scripts.setup_sample_database
-```
 
-## 9. Try the Compare UI
-
-Compare needs two issues of the *same* policy, and neither the 4-document
-development corpus nor the 17-document search corpus has any — every document
-in both has exactly one version. So Compare has its own corpus: **9 genuine
-RBI master-circular issues**, three circulars in three successive annual
-issues, in a third database.
-
-```bat
-:: build it once - downloads from www.rbi.org.in, verifies every reference number
+:: version-pair corpus
 .venv\Scripts\python data\version_pairs\fetch_version_pairs.py
 .venv\Scripts\python data\version_pairs\fetch_version_pairs.py --verify
 .venv\Scripts\python -m backend.app.document_processing.cli --manifest data\version_pairs\manifest.csv --output-dir data\version_pairs\processed --verify-checksums
@@ -492,42 +480,75 @@ issues, in a third database.
 .venv\Scripts\python -m backend.scripts.setup_compare_database
 ```
 
-```bat
-:: terminal 1 - the API over the version-pair corpus
-set NIYAMSETU_DB_NAME=niyamsetu_compare
-.venv\Scripts\python -m uvicorn backend.app.api.main:app --port 8010
+Where the version-pair documents come from, and how each one names its
+predecessor: [`data/version_pairs/README.md`](data/version_pairs/README.md).
 
-:: terminal 2 - the temporary test frontend
-.venv\Scripts\python compare_preview\serve.py --port 5174 --api http://127.0.0.1:8010
-```
+---
 
-Open **http://127.0.0.1:5174**. Pick a document and two of its issues, and you
-get the counts, a side-by-side word-level diff, filters for added / removed /
-modified / unchanged, and — for either side of any change — the document,
-version, clause, pages, character offsets and the verbatim text sliced out of
-the page.
+## 9. Known limitations
 
-`compare_preview/` is a **throwaway developer UI for testing Compare**, not
-Person 4's product interface. Both previews can run at once (5173 and 5174),
-which is how "did Compare break search?" gets answered.
+- **Small corpus.** Most documents are from RBI. The results do not generalise to
+  government documents in general (D-10).
+- **English only.** Devanagari text in bilingual PDFs comes out corrupted, and no
+  available extractor fixes it. Hindi and Punjabi output are **out of scope for
+  now** (D-3).
+- **No OCR.** Scanned PDFs are excluded.
+- **Tables are flattened into text.** Compare can report table rows that moved as
+  policy changes (D-12, the clearest next improvement).
+- **Clause-aware segmentation is rule-based** and tuned to the numbering styles
+  we have seen.
+- **Compare is greedy and lexical.** A clause reworded without shared vocabulary
+  will not be matched.
+- **The official-source list is hand-curated and short.** Occupations such as
+  salaried and retired have only a few entries. myScheme and data.gov.in are not
+  integrated yet.
+- **Accounts are still prototype-grade.** Passwords use salted scrypt, only a
+  fingerprint of each session token is stored, and sign-in, sign-up and account
+  lookups are rate limited. Still missing: password reset and email or phone
+  verification. The account check still reveals whether an email or number is
+  registered (only more slowly now). The limits are held in memory, so they reset
+  on restart, assume one server process, and behind a proxy would treat every
+  visitor as one address. A public deployment also needs HTTPS.
+- **After upgrading an older database,** run
+  `python -m backend.scripts.upgrade_password_hashes --apply` (back up first),
+  then restart the server. It protects old password hashes and session tokens
+  without changing passwords or signing anyone out.
+- **Evaluation uses one annotator throughout.** See §7.
 
-A real result, from the API: between the 2017 and 2018 issues of the Minority
-Communities master circular — 275 and 277 clauses — Compare reports 235
-unchanged, 40 modified, 2 added, 0 removed, and explains one of them as *"the
-percentage changed from 25%, 40 percent and 10 per cent to 25%, 40 percent and
-75%; Small Finance Banks is now named, and was not before."*
+---
 
-The evaluations:
+## 10. Team and documentation
 
-```bat
-.venv\Scripts\python -m evaluation.comparison_eval
-.venv\Scripts\python -m evaluation.entity_extraction_eval
-```
+| # | Role | Owns |
+|---|---|---|
+| 1 | Backend + document NLP | Ingestion, schema, API, extraction and segmentation experiments, data quality |
+| 2 | Frontend + classification | BodhSetu UI, TF-IDF vs Transformer classification *(planned)* |
+| 3 | Ask | Retrieval (BM25 / dense / hybrid), RAG, citation correctness |
+| 4 | Compare | Clause alignment, change classification, entity extraction |
+| 5 | Library intelligence + integration | Search and its evaluation, integration tests, end-to-end report |
 
-## 10. Documentation map
+**Status:** ingestion, storage, the API, Explore and Search, the document view,
+Compare, Ask and the integrated frontend are all built. **Document
+classification is the last module not yet implemented.**
 
-| Document | What it covers |
+| Read this | For |
 |---|---|
+| [`backend/docs/PROJECT_STRUCTURE_AND_MODULE_GUIDE.md`](backend/docs/PROJECT_STRUCTURE_AND_MODULE_GUIDE.md) | **Start here.** What exists and where it lives. |
+| [`backend/docs/backend-integration-contract.md`](backend/docs/backend-integration-contract.md) | IDs, schemas, provenance rules, error codes |
+| [`backend/docs/RAG_IMPLEMENTATION_AND_INTEGRATION_REPORT.md`](backend/docs/RAG_IMPLEMENTATION_AND_INTEGRATION_REPORT.md) | Ask: design, defects found, measurements |
+| [`backend/docs/COMPARISON_IMPLEMENTATION_REPORT.md`](backend/docs/COMPARISON_IMPLEMENTATION_REPORT.md) | Compare: alignment, evidence, what is not measured |
+| [`backend/docs/LIBRARY_SEARCH_IMPLEMENTATION_REPORT.md`](backend/docs/LIBRARY_SEARCH_IMPLEMENTATION_REPORT.md) | Search: design and measured results |
+| [`backend/docs/FINAL_FRONTEND_BACKEND_INTEGRATION_REPORT.md`](backend/docs/FINAL_FRONTEND_BACKEND_INTEGRATION_REPORT.md) | How the frontend is served and wired to the backend |
+| [`backend/docs/phase3-postgresql.md`](backend/docs/phase3-postgresql.md) | Schema design, with viva Q&A |
+| [`backend/docs/pdf-extraction.md`](backend/docs/pdf-extraction.md) · [`phase2-segmentation.md`](backend/docs/phase2-segmentation.md) | The extraction and segmentation pipeline |
+| [`backend/docs/final-backend-evaluation.md`](backend/docs/final-backend-evaluation.md) | Every metric, with sample sizes |
+| [`CLAUDE.md`](CLAUDE.md) | Full project reference and open decisions (D-1 … D-13) |
+
+---
+
+*Where it could go next:* Hindi and Punjabi explanations, myScheme integration,
+table-aware segmentation, an annotated version pair for real Compare accuracy,
+and automatic monitoring of new notifications.
 | [`backend/docs/PROJECT_STRUCTURE_AND_MODULE_GUIDE.md`](backend/docs/PROJECT_STRUCTURE_AND_MODULE_GUIDE.md) | **Read first.** What exists, where it lives, where your module goes |
 | [`backend/docs/BACKEND_FINAL_COMPLETION_REPORT.md`](backend/docs/BACKEND_FINAL_COMPLETION_REPORT.md) | What is built and what was verified, with the honest gaps |
 | [`backend/docs/backend-integration-contract.md`](backend/docs/backend-integration-contract.md) | **Start here if you are integrating.** IDs, schemas, provenance rules, errors |

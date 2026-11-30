@@ -36,13 +36,17 @@ is in play rather than inferring it from latency.
 from __future__ import annotations
 
 import logging
+import os
 import threading
 import time
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from backend.app.ask.corpus import CorpusSnapshot, corpus_fingerprint, load_corpus_from_repository
-from backend.app.db.config import load_dotenv
+from backend.app.db.config import REPO_ROOT, load_dotenv
+from rag_module.chunking import build_chunks
+from rag_module.embeddings.cache import CachingEmbedder
 from rag_module.citation.verifier import CitationVerifier
 from rag_module.config.settings import Settings as RagSettings
 from rag_module.core.models import RAGQuery, RAGResponse
@@ -55,6 +59,7 @@ from rag_module.generation.providers import (
     resolve_provider,
 )
 from rag_module.pipeline import AskPipeline
+from rag_module.reranking.cross_encoder import CrossEncoderReranker, RERANK_MODES
 from rag_module.retrieval.hybrid_retriever import HybridRetriever
 
 logger = logging.getLogger("niyamsetu.ask.service")
@@ -74,6 +79,17 @@ class AskServiceState:
     error: Optional[str] = None
 
 
+def search_units(snapshot: CorpusSnapshot, settings: Any) -> List[Any]:
+    """What retrieval indexes: well-sized chunks over the stored clauses.
+
+    ``NIYAMSETU_RAG_CHUNKING=0`` indexes the raw clauses instead, which is the
+    comparison condition in ``evaluation/ask_eval.py``.
+    """
+    if os.environ.get("NIYAMSETU_RAG_CHUNKING", "1").strip().lower() in {"0", "false", "no", "off"}:
+        return snapshot.segments
+    return build_chunks(snapshot.segments, snapshot.document_titles)
+
+
 class AskService:
     """Builds and holds the Ask index; answers one question at a time."""
 
@@ -86,8 +102,13 @@ class AskService:
         embedder: Optional[Any] = None,
         auto_embedder: bool = True,
         user_contact: Optional[str] = None,
+        external: Optional[Any] = None,
     ) -> None:
         self.repository = repository
+        #: ``rag_module.external.ExternalDiscovery`` or None. None means Ask
+        #: never leaves the stored collection; only the production singleton
+        #: below switches it on, so no test touches the network by accident.
+        self._external = external
         self.user_contact = user_contact.strip().lower() if user_contact else None
         # Load `.env` before reading the environment. `rag_module` deliberately
         # imports nothing from `backend`, so it reads `os.environ` and nothing
@@ -116,6 +137,8 @@ class AskService:
         self._dense_state = "disabled"
         self._dense_thread: Optional[threading.Thread] = None
         self._dense_ms: Optional[float] = None
+        self._reranker: Optional[Any] = None
+        self._reranker_error: Optional[str] = None
 
     # ------------------------------------------------------------- building
 
@@ -138,7 +161,16 @@ class AskService:
             # Force the lazy load now, so a missing package or missing weights
             # is a build-time fact rather than a surprise inside a request.
             embedder.embed_query("warmup")
-            return embedder
+            # Passage vectors are reused across restarts; without this every
+            # start spent a minute or two on keyword-only retrieval.
+            cache = os.environ.get("NIYAMSETU_RAG_EMBED_CACHE", "").strip()
+            if cache.lower() in {"0", "off", "none"}:
+                return embedder
+            return CachingEmbedder(
+                embedder,
+                Path(cache) if cache else REPO_ROOT / "data" / "app" / "embedding_cache.sqlite",
+                model_id=self.settings.embedding_model_name,
+            )
         except Exception as exc:  # noqa: BLE001 - every failure means "no dense arm"
             self._embedder_error = f"{type(exc).__name__}: {exc}"
             logger.info(
@@ -146,6 +178,26 @@ class AskService:
                 type(exc).__name__,
             )
             return None
+
+    @staticmethod
+    def _rerank_mode() -> Optional[str]:
+        """``NIYAMSETU_RAG_RERANK``: replace (default), blend, or off."""
+        mode = os.environ.get("NIYAMSETU_RAG_RERANK", "replace").strip().lower()
+        return mode if mode in RERANK_MODES else None
+
+    def _load_reranker(self) -> Optional[Any]:
+        """Best effort, local files only: without it Ask just does not rerank."""
+        if self._reranker is not None:
+            return self._reranker
+        if self._rerank_mode() is None:
+            self._reranker_error = "reranking is switched off (NIYAMSETU_RAG_RERANK)"
+            return None
+        try:
+            self._reranker = CrossEncoderReranker(device=self.settings.embedding_device)
+        except Exception as exc:  # noqa: BLE001 - optional component
+            self._reranker_error = f"{type(exc).__name__}: {exc}"
+            logger.info("ask: reranker unavailable (%s)", type(exc).__name__)
+        return self._reranker
 
     def _build_generator(self):
         """The configured model, or the labelled extractive fallback."""
@@ -197,6 +249,9 @@ class AskService:
             candidate_depth=self.settings.candidate_depth,
             context_char_budget=self.settings.context_char_budget,
             max_passage_chars=self.settings.max_passage_chars,
+            external=self._external,
+            reranker=self._reranker,
+            rerank_mode=self._rerank_mode() or "blend",
         )
 
     def ensure_ready(self, *, force: bool = False) -> None:
@@ -219,7 +274,7 @@ class AskService:
             # first question is answerable straight away.
             retriever = HybridRetriever(embedder=None, rrf_k=self.settings.rrf_k)
             if snapshot.segments:
-                retriever.index(snapshot.segments)
+                retriever.index(search_units(snapshot, self.settings))
             self._install(snapshot, retriever)
             self._build_ms = (time.perf_counter() - started) * 1000.0
             logger.info(
@@ -264,7 +319,11 @@ class AskService:
                 retriever = HybridRetriever(
                     embedder=embedder, rrf_k=self.settings.rrf_k
                 )
-                retriever.index(snapshot.segments)
+                retriever.index(search_units(snapshot, self.settings))
+                # Only beside a real, automatically loaded embedder: a test
+                # that injects its own must not pull a model off the disk.
+                if self._explicit_embedder is None:
+                    self._load_reranker()
             except Exception as exc:  # noqa: BLE001 - keep BM25 serving
                 self._embedder_error = f"{type(exc).__name__}: {exc}"
                 with self._lock:
@@ -324,6 +383,9 @@ class AskService:
         generation = describe_configuration(self.settings)
         generation.update(
             {
+                "external": (
+                    self._external.describe() if self._external is not None else None
+                ),
                 "mode": self._generation_mode,
                 "active": self._provider is not None,
                 "error": self._provider_error,
@@ -340,6 +402,9 @@ class AskService:
                 "dense_error": self._embedder_error,
                 "dense_ms": self._dense_ms,
                 "embedding_model": self.settings.embedding_model_name,
+                "reranker": getattr(self._reranker, "model_name", None),
+                "rerank_mode": self._rerank_mode() if self._reranker else None,
+                "reranker_error": self._reranker_error,
             },
             generation=generation,
             build_ms=self._build_ms,
@@ -350,12 +415,30 @@ class AskService:
     def ask(self, query: RAGQuery) -> RAGResponse:
         """Answer one question against the live corpus."""
         self.ensure_ready()
-        if self._pipeline is None or not (self._snapshot and self._snapshot.size):
+        empty = not (self._snapshot and self._snapshot.size)
+        # A new account has no documents, and that is normal, not a dead end:
+        # when outside sources are available the pipeline still runs, finds
+        # nothing stored, and falls back to official documents.
+        can_go_outside = self._external is not None and query.use_external
+        if self._pipeline is None or (empty and not can_go_outside):
             return self._empty_corpus_response(query)
         response = self._pipeline.ask(query)
         if self._snapshot is not None:
             response.metadata.setdefault("corpus", self._snapshot.summary())
         return response
+
+    def retrieve(self, query: RAGQuery) -> List[Any]:
+        """Evidence only, no generation: the passages ``ask`` would use."""
+        self.ensure_ready()
+        if self._pipeline is None or not (self._snapshot and self._snapshot.size):
+            return []
+        return list(self._pipeline.retrieve(query).passages)
+
+    @property
+    def generator_available(self) -> bool:
+        """Whether a language model is configured for written answers."""
+        self.ensure_ready()
+        return getattr(self, "_provider", None) is not None
 
     def _empty_corpus_response(self, query: RAGQuery) -> RAGResponse:
         """There is nothing to answer from, and saying so is the answer."""
@@ -396,12 +479,25 @@ _SERVICE: Optional[AskService] = None
 _SERVICE_LOCK = threading.Lock()
 
 
+def _build_external() -> Optional[Any]:
+    """Official-document and Wikipedia lookup, unless switched off.
+
+    ``NIYAMSETU_EXTERNAL_SOURCES=0`` keeps Ask strictly inside the stored
+    collection (e.g. on a machine with no internet).
+    """
+    if os.environ.get("NIYAMSETU_EXTERNAL_SOURCES", "1").strip().lower() in {"0", "false", "no", "off"}:
+        return None
+    from rag_module.external import ExternalDiscovery
+
+    return ExternalDiscovery()
+
+
 def get_ask_service(repository: Any) -> AskService:
     """The shared service, built on first use."""
     global _SERVICE
     with _SERVICE_LOCK:
         if _SERVICE is None:
-            _SERVICE = AskService(repository)
+            _SERVICE = AskService(repository, external=_build_external())
         return _SERVICE
 
 

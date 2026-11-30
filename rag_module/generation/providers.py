@@ -31,6 +31,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
@@ -165,27 +166,55 @@ class OpenAICompatibleProvider(BaseLLMProvider):
             "temperature": temperature,
             "max_tokens": max_tokens,
         }
+        if "gpt-oss" in (self.model or "").lower():
+            # A grounded answer over supplied extracts needs little deliberation;
+            # "low" leaves the token budget for the answer itself and roughly
+            # halves latency. Groq and OpenAI both accept this for gpt-oss.
+            payload["reasoning_effort"] = "low"
 
         import time
 
         started = time.perf_counter()
-        try:
-            response = httpx.post(
-                f"{self.base_url}/chat/completions",
-                headers=self._headers(),
-                json=payload,
-                timeout=timeout_seconds,
-            )
-        except httpx.TimeoutException as exc:
-            raise GenerationTimeout(
-                f"the model did not answer within {timeout_seconds:.0f}s"
-            ) from exc
-        except httpx.HTTPError as exc:
-            # The URL can contain a host but never a key: keys live in headers.
-            raise ProviderUnavailable(
-                f"could not reach the model endpoint at {self.base_url}: "
-                f"{type(exc).__name__}"
-            ) from exc
+        response = None
+        # A ConnectError means the request never reached the server, so it is
+        # safe to retry (a flaky network, not a rejected request).
+        rate_limit_waits = 0
+        for attempt in range(5):
+            try:
+                response = httpx.post(
+                    f"{self.base_url}/chat/completions",
+                    headers=self._headers(),
+                    json=payload,
+                    timeout=timeout_seconds,
+                )
+                # A 429 is rejected before it runs, so retrying cannot double-
+                # charge or double-act. Free tiers meter tokens per minute and
+                # say how long to wait; waiting a few seconds beats failing.
+                if response.status_code == 429 and rate_limit_waits < 2:
+                    wait = _rate_limit_wait_seconds(response)
+                    if wait is not None:
+                        rate_limit_waits += 1
+                        time.sleep(wait)
+                        continue
+                break
+            except httpx.ConnectError as exc:
+                if attempt < 2:
+                    time.sleep(1.0 + attempt)
+                    continue
+                raise ProviderUnavailable(
+                    f"could not reach the model endpoint at {self.base_url}: "
+                    f"{type(exc).__name__}"
+                ) from exc
+            except httpx.TimeoutException as exc:
+                raise GenerationTimeout(
+                    f"the model did not answer within {timeout_seconds:.0f}s"
+                ) from exc
+            except httpx.HTTPError as exc:
+                # The URL can contain a host but never a key: keys live in headers.
+                raise ProviderUnavailable(
+                    f"could not reach the model endpoint at {self.base_url}: "
+                    f"{type(exc).__name__}"
+                ) from exc
         latency_ms = (time.perf_counter() - started) * 1000.0
 
         if response.status_code == 401 or response.status_code == 403:
@@ -364,6 +393,35 @@ class MockProvider(BaseLLMProvider):
         if self.fail_with is not None:
             raise self.fail_with
         return LLMResult(text=self.reply, model="mock-model", provider=self.name)
+
+
+_MAX_RATE_LIMIT_WAIT = 30.0
+
+
+def _rate_limit_wait_seconds(response: Any) -> Optional[float]:
+    """How long the server asks us to wait after a 429, or None to give up.
+
+    Reads ``retry-after`` (seconds) and, failing that, Groq's
+    ``x-ratelimit-reset-tokens`` ("27.6s" or "1m3s"). A wait longer than
+    ``_MAX_RATE_LIMIT_WAIT`` is not worth holding a request open for.
+    """
+    headers = getattr(response, "headers", {}) or {}
+    raw = headers.get("retry-after")
+    seconds: Optional[float] = None
+    if raw is not None:
+        try:
+            seconds = float(raw)
+        except (TypeError, ValueError):
+            seconds = None
+    if seconds is None:
+        reset = str(headers.get("x-ratelimit-reset-tokens") or "")
+        match = re.fullmatch(r"(?:(\d+)m)?(?:(\d+(?:\.\d+)?)s)?", reset.strip())
+        if match and (match.group(1) or match.group(2)):
+            seconds = int(match.group(1) or 0) * 60 + float(match.group(2) or 0)
+    if seconds is None:
+        return None
+    seconds += 0.5
+    return seconds if seconds <= _MAX_RATE_LIMIT_WAIT else None
 
 
 def _safe_error_detail(body: str, limit: int = 200) -> str:

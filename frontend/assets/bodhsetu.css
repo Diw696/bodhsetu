@@ -54,21 +54,66 @@ body {
 
 header.site {
   width: 100%;
-  max-width: 1080px;
+  max-width: 1280px;
   margin: 0 auto;
-  padding: 20px 24px;
+  padding: 14px 28px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 16px;
+  gap: 20px;
+  flex-wrap: wrap;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(247, 246, 241, 0.88);
+  backdrop-filter: saturate(140%) blur(10px);
+  -webkit-backdrop-filter: saturate(140%) blur(10px);
+  border-bottom: 1px solid rgba(20, 33, 28, 0.07);
 }
 
-header.site nav { display: flex; gap: 22px; font-size: 0.95rem; flex-wrap: wrap; }
-header.site nav a { color: var(--muted); font-weight: 500; text-decoration: none; padding: 4px 0; }
-header.site nav a:hover { color: var(--ink); }
-header.site nav a.active { color: var(--ink); font-weight: 600; border-bottom: 2px solid var(--accent); }
+/* The wordmark: a Devanagari "ba" in a deep-green seal, then the name in serif. */
+.brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); }
+.brand-mark {
+  width: 32px; height: 32px; border-radius: 9px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: linear-gradient(145deg, #2a7258, #163f31);
+  color: #f3efe2; font-weight: 700; font-size: 1.05rem;
+  box-shadow: 0 1px 0 rgba(255,255,255,0.25) inset, 0 4px 10px rgba(22, 63, 49, 0.22);
+}
+.brand-name { font-family: Georgia, "Times New Roman", serif; font-size: 1.22rem; font-weight: 700; letter-spacing: -0.01em; }
 
-header.site .right { display: flex; align-items: center; gap: 14px; }
+header.site nav { display: flex; gap: 4px; font-size: 0.93rem; flex-wrap: wrap; }
+header.site nav a {
+  color: var(--muted); font-weight: 500; text-decoration: none;
+  padding: 7px 12px; border-radius: 999px; transition: background 0.15s, color 0.15s;
+}
+header.site nav a:hover { color: var(--ink); background: rgba(31, 90, 69, 0.06); }
+header.site nav a.active { color: var(--accent); font-weight: 600; background: rgba(31, 90, 69, 0.1); }
+
+header.site .right { display: flex; align-items: center; gap: 12px; }
+header.site .account-label { white-space: nowrap; }
+.header-cta {
+  display: inline-flex; align-items: center; height: 38px; padding: 0 16px;
+  border-radius: 999px; background: var(--ink); color: #f7f6f1;
+  font-size: 0.88rem; font-weight: 600; text-decoration: none; white-space: nowrap;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.header-cta:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(20, 33, 28, 0.18); }
+.header-cta.active { background: var(--accent); }
+
+@media (max-width: 980px) {
+  header.site nav { order: 3; width: 100%; overflow-x: auto; flex-wrap: nowrap; }
+  header.site nav a { white-space: nowrap; }
+}
+@media (max-width: 600px) {
+  /* Two rows of header would cover a third of a phone screen: let it scroll away. */
+  header.site { position: static; }
+}
+@media (max-width: 520px) {
+  header.site { padding: 12px 16px; }
+  .account-pill .account-label { display: none; }
+  .header-cta { padding: 0 12px; }
+}
 
 .account-wrap {
   position: relative;
@@ -420,3 +465,43 @@ del { background: #f2e2de; color: var(--removed); }
   button, .btn { width: 100%; }
   .row.keep button, .row.keep .btn { width: auto; }
 }
+
+/* ------------------------------------------------ change table, eligibility */
+.ct-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.ct-chips button { width: auto; }
+.ct-chips button[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+.change-table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); font-size: 0.9rem; margin-bottom: 12px; table-layout: fixed; }
+.change-table th, .change-table td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.change-table th { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.change-table th:nth-child(1) { width: 22%; }
+.change-table th:nth-child(2), .change-table th:nth-child(3) { width: 29%; }
+.change-table th:nth-child(4) { width: 9%; }
+.change-table th:nth-child(5) { width: 11%; }
+.ct-doubtful { opacity: 0.65; }
+.ct-before .ct-value { color: var(--removed); font-weight: 600; }
+.ct-after .ct-value { color: var(--added); font-weight: 600; }
+.ct-cat { display: block; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent); font-weight: 700; }
+.ct-topic { margin: 3px 0; }
+.ct-context { color: var(--muted); font-size: 0.8rem; margin-top: 4px; }
+.src-link { display: block; color: var(--accent); font-size: 0.8rem; }
+.ct-summary { border: 1px solid var(--accent); background: #fff; padding: 14px 16px; margin-bottom: 14px; border-radius: 10px; }
+.ct-summary-head { font-weight: 700; font-size: 0.85rem; margin-bottom: 6px; }
+.ct-summary p { margin-bottom: 4px; }
+.elig-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.elig-list { list-style: none; margin: 12px 0; }
+.elig-list li { display: flex; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.elig-mark { font-weight: 700; width: 18px; flex: none; text-align: center; }
+.elig-met .elig-mark { color: var(--added); }
+.elig-not_met .elig-mark { color: var(--removed); }
+.elig-unknown .elig-mark { color: var(--modified); }
+.elig-label { font-size: 0.92rem; }
+.elig details summary { cursor: pointer; color: var(--accent); font-size: 0.8rem; margin-top: 4px; }
+.elig blockquote { border-left: 3px solid var(--line); padding-left: 10px; color: var(--muted); font-size: 0.83rem; margin-top: 4px; }
+@media (max-width: 760px) {
+  .change-table thead { display: none; }
+  .change-table, .change-table tbody, .change-table tr, .change-table td { display: block; width: 100%; }
+  .change-table tr { border-bottom: 2px solid var(--line); }
+  .change-table td { border-bottom: 0; padding: 6px 12px; }
+  .change-table td::before { content: attr(data-label); display: block; font-size: 0.68rem; text-transform: uppercase; color: var(--muted); }
+}
+

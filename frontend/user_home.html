@@ -3,254 +3,333 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BodhSetu — Bridging Policies. Connecting People.</title>
-  <meta name="description" content="Government rules and welfare schemes made easier for everyone. Understand policies in simple language.">
-
+  <title>BodhSetu — Your policy briefing</title>
+  <meta name="description" content="What changed in the policies you follow, and what it means for you, with the clause and page behind every statement.">
+  <link rel="icon" href="favicon.png">
+  <link rel="stylesheet" href="assets/bodhsetu.css">
   <style>
-    :root {
-      --ink: #14211c;
-      --muted: #5b6862;
-      --line: #dcdfd9;
-      --paper: #f7f6f1;
-      --accent: #1f5a45;
-    }
+    main.brief { width: 100%; max-width: 1180px; margin: 0 auto; padding: 44px 28px 72px; flex: 1; }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      background: var(--paper);
-      color: var(--ink);
-      line-height: 1.55;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
+    .hello { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; }
+    .hello .eyebrow { margin-bottom: 10px; }
+    .hello h1 {
+      font-family: Georgia, "Times New Roman", serif; font-weight: 700;
+      font-size: clamp(2rem, 4.2vw, 3.1rem); line-height: 1.08; letter-spacing: -0.02em; max-width: 16em;
     }
-
-    header {
-      width: 100%;
-      max-width: 1080px;
-      margin: 0 auto;
-      padding: 20px 24px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
+    .hello h1 em { font-style: italic; color: var(--accent); }
+    .lens {
+      display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      padding: 10px 14px; border-radius: 14px; background: #fff;
+      border: 1px solid var(--line); font-size: 0.88rem; color: var(--muted);
     }
+    .lens b { color: var(--ink); font-weight: 600; }
+    .lens a { color: var(--accent); font-weight: 600; text-decoration: none; }
 
-    nav { display: flex; gap: 22px; font-size: 0.95rem; }
-    nav a { color: var(--muted); font-weight: 500; text-decoration: none; padding: 4px 0; }
-    nav a:hover { color: var(--ink); }
-    nav a.active { color: var(--ink); font-weight: 600; border-bottom: 2px solid var(--accent); }
+    .askbar {
+      margin-top: 30px; display: flex; gap: 10px; padding: 8px;
+      background: #fff; border: 1px solid var(--line); border-radius: 18px;
+      box-shadow: 0 1px 0 rgba(20,33,28,0.03), 0 18px 40px -24px rgba(20,33,28,0.28);
+    }
+    .askbar input {
+      flex: 1; min-width: 0; height: 52px; border: 0; padding: 0 14px; font: inherit; font-size: 1.02rem;
+      background: transparent; color: var(--ink);
+    }
+    .askbar input:focus { outline: none; }
+    .askbar button {
+      height: 52px; padding: 0 26px; border: 0; border-radius: 13px; font: inherit; font-weight: 600;
+      background: var(--ink); color: #f7f6f1; cursor: pointer;
+    }
+    .askbar button:hover { background: var(--accent); }
+    .prompts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+    .prompts button {
+      font: inherit; font-size: 0.86rem; padding: 7px 14px; border-radius: 999px; cursor: pointer;
+      border: 1px solid var(--line); background: transparent; color: var(--ink);
+    }
+    .prompts button:hover { border-color: var(--accent); color: var(--accent); background: #fff; }
 
-    .right { display: flex; align-items: center; gap: 14px; }
-    select {
-      font: inherit;
-      font-size: 0.9rem;
-      padding: 5px 8px;
-      border: 1px solid var(--line);
-      border-radius: 6px;
-      background: #fff;
-      color: var(--ink);
+    .grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 22px; margin-top: 40px; }
+    .panel {
+      background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 24px 24px 18px;
+      box-shadow: 0 18px 44px -34px rgba(20,33,28,0.35);
     }
-    .account-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      color: var(--ink);
-      text-decoration: none;
-    }
-    .avatar {
-      width: 36px;
-      height: 36px;
-      border-radius: 8px;
-      background: var(--accent);
-      color: #fff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 600;
-    }
-    .account-label {
-      font-size: 0.96rem;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-      color: var(--ink);
-    }
+    .panel h2 { font-family: Georgia, serif; font-size: 1.28rem; letter-spacing: -0.01em; margin-bottom: 4px; }
+    .panel .sub { color: var(--muted); font-size: 0.86rem; margin-bottom: 16px; }
+    .stack { display: grid; gap: 22px; }
 
-    main {
-      flex: 1;
-      width: 100%;
-      max-width: 1080px;
-      margin: 0 auto;
-      padding: 48px 24px 64px;
+    .change {
+      display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center;
+      padding: 14px 0; border-top: 1px solid var(--line); text-decoration: none; color: var(--ink);
     }
-
-    .eyebrow { color: var(--accent); font-weight: 600; letter-spacing: 0.04em; margin-bottom: 14px; }
-
-    h1 {
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: clamp(2.2rem, 5vw, 3.6rem);
-      line-height: 1.1;
-      margin-bottom: 18px;
-      max-width: 14em;
+    .change:first-of-type { border-top: 0; }
+    .change:hover .t { color: var(--accent); }
+    .badge {
+      font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+      padding: 4px 9px; border-radius: 999px; background: rgba(31,90,69,0.1); color: var(--accent);
+      white-space: nowrap;
     }
-    h1 em { font-style: italic; color: var(--accent); }
+    .badge.new { background: #8a6a1f; color: #fff; }
+    .change .t { font-weight: 600; font-size: 0.97rem; line-height: 1.35; }
+    .change .m { color: var(--muted); font-size: 0.82rem; margin-top: 2px; }
+    .change .go { color: var(--muted); font-size: 1.1rem; }
 
-    .lead { color: var(--muted); font-size: 1.1rem; max-width: 34em; margin-bottom: 32px; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .stat { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+    .stat .n { font-family: Georgia, serif; font-size: 1.7rem; font-weight: 700; line-height: 1.1; }
+    .stat .k { color: var(--muted); font-size: 0.78rem; }
+    .link-row { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 14px; font-size: 0.88rem; }
+    .link-row a { color: var(--accent); font-weight: 600; text-decoration: none; }
 
-    form { max-width: 640px; }
-    .row { display: flex; gap: 10px; }
-    input {
-      flex: 1;
-      min-width: 0;
-      height: 54px;
-      padding: 0 16px;
-      font: inherit;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      background: #fff;
-      color: var(--ink);
+    .empty { color: var(--muted); font-size: 0.92rem; padding: 6px 0 10px; }
+    .badge.v-DIRECT_IMPACT { background: var(--accent); color: #fff; }
+    .badge.v-POSSIBLE_IMPACT { background: #fdf3dc; color: #7a5b12; }
+    .change .why { color: var(--muted); font-size: 0.82rem; margin-top: 3px; }
+    .sumrow { display: flex; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--line); font-size: 0.9rem; }
+    .sumrow:first-child { border-top: 0; }
+    .sumrow b { font-family: Georgia, serif; font-size: 1.1rem; }
+    .need { margin-top: 10px; font-size: 0.85rem; }
+    .need a { display: inline-block; margin: 4px 6px 0 0; padding: 3px 10px; border-radius: 999px; border: 1px solid #e0c98a;
+              color: #6b5413; text-decoration: none; font-weight: 600; font-size: 0.78rem; background: #fffcf3; }
+    .empty a { color: var(--accent); font-weight: 600; }
+
+    .how { margin-top: 44px; }
+    .how h2 { font-family: Georgia, serif; font-size: 1.2rem; margin-bottom: 14px; }
+    .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .step { padding: 16px; border-radius: 16px; background: rgba(31,90,69,0.05); border: 1px solid rgba(31,90,69,0.1); }
+    .step .i { font-family: Georgia, serif; color: var(--accent); font-weight: 700; font-size: 0.9rem; }
+    .step b { display: block; margin: 4px 0 4px; font-size: 0.95rem; }
+    .step p { color: var(--muted); font-size: 0.84rem; line-height: 1.45; }
+
+    footer.site { max-width: 1180px; }
+
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+      .steps { grid-template-columns: repeat(2, 1fr); }
     }
-    input:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
-
-    .send {
-      height: 54px;
-      padding: 0 24px;
-      border: none;
-      border-radius: 8px;
-      background: var(--accent);
-      color: #fff;
-      font: inherit;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .send:hover { background: #17473a; }
-
-    .suggest-label { margin: 22px 0 8px; color: var(--muted); font-size: 0.9rem; }
-    .suggestions { display: flex; flex-wrap: wrap; gap: 10px; max-width: 700px; }
-    .suggestions button {
-      font: inherit;
-      font-size: 0.9rem;
-      padding: 8px 14px;
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      background: #fff;
-      color: var(--ink);
-      cursor: pointer;
-    }
-    .suggestions button:hover { border-color: var(--accent); color: var(--accent); }
-
-    footer {
-      width: 100%;
-      max-width: 1080px;
-      margin: 0 auto;
-      padding: 0 24px 28px;
-      color: var(--muted);
-      font-size: 0.88rem;
-    }
-
-    @media (max-width: 760px) {
-      nav { display: none; }
-      header { justify-content: flex-end; }
-    }
-    @media (max-width: 480px) {
-      .row { flex-direction: column; }
-      .send { width: 100%; }
+    @media (max-width: 520px) {
+      main.brief { padding: 28px 16px 56px; }
+      .askbar { flex-direction: column; }
+      .askbar button { width: 100%; }
+      .steps, .stats { grid-template-columns: 1fr 1fr; }
     }
   </style>
 </head>
 <body>
-  <header>
-    <nav aria-label="Main navigation">
-      <a href="user_home.html" class="active" aria-current="page">Home</a>
-      <a href="chat.html">Ask</a>
-      <a href="explore.html">Explore Policies</a>
-      <a href="updates.html">My Updates</a>
-      <a href="saved.html">Saved</a>
-      <a href="add-document.html">Add Document</a>
-    </nav>
-    <div class="right">
-      <select aria-label="Select language">
-        <option>English</option>
-        <option>हिन्दी</option>
-      </select>
-      <a class="account-pill" href="login.html" aria-label="Citizen account" title="Citizen account">
-        <span class="avatar" id="avatar">C</span>
-        <span class="account-label">Citizen account</span>
-      </a>
-    </div>
-  </header>
-
-  <main>
-    <p class="eyebrow">Bridging policies. Connecting people.</p>
-    <h1>Government rules, made <em>easier for everyone.</em></h1>
-    <p class="lead">Understand policies, discover schemes, and know what matters to you, in simple language.</p>
-    <p class="lead" id="corpus" aria-live="polite"></p>
-
-    <form id="form" novalidate>
-      <div class="row">
-        <input type="text" id="question" autocomplete="off" placeholder="Ask about a government rule or scheme..." aria-label="Ask about a government rule or scheme">
-        <button type="submit" class="send">Ask</button>
+  <main class="brief">
+    <section class="hello">
+      <div>
+        <p class="eyebrow" id="greet">Your policy briefing</p>
+        <h1>What changed, and <em>what it means for you.</em></h1>
       </div>
-    </form>
+      <div class="lens" id="lens"></div>
+    </section>
 
-    <p class="suggest-label">Or try one of these:</p>
-    <div class="suggestions">
-      <button type="button" data-prompt="Explain a government scheme">Explain a government scheme</button>
-      <button type="button" data-prompt="What does this notification mean?">What does this notification mean?</button>
-      <button type="button" data-prompt="Which documents do I need?">Which documents do I need?</button>
+    <form class="askbar" id="askForm" novalidate>
+      <input id="q" type="text" autocomplete="off" aria-label="Ask about a policy"
+             placeholder="Ask what changed in a policy, or how it affects you…">
+      <button type="submit">Ask</button>
+    </form>
+    <div class="prompts" id="prompts">
+      <button type="button">What changed in the latest version?</button>
+      <button type="button">How does this policy affect me?</button>
+      <button type="button">What new obligations or deadlines are there?</button>
     </div>
+
+    <section class="grid">
+      <div class="panel">
+        <h2>Policy updates relevant to you</h2>
+        <p class="sub">Changes in your policies that may concern your profile, decided by fixed rules from the policy text and your confirmed details.</p>
+        <div id="changes"><p class="empty">Loading…</p></div>
+      </div>
+
+      <div class="stack">
+        <div class="panel">
+          <h2>Policies you watch</h2>
+          <p class="sub">When a new issue of one of these arrives, BodhSetu compares it and tells you here.</p>
+          <div id="watching"><p class="empty">Loading…</p></div>
+        </div>
+        <div class="panel">
+          <h2>Your impact summary</h2>
+          <p class="sub">Across the latest version of each of your policies.</p>
+          <div id="impactSummary"><p class="empty">Loading…</p></div>
+        </div>
+        <div class="panel">
+          <h2>Your collection</h2>
+          <p class="sub">Read from the database just now.</p>
+          <div class="stats" id="stats"></div>
+          <div class="link-row">
+            <a href="explore.html">Open the library →</a>
+            <a href="add-document.html">Add a policy →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="how" aria-label="How BodhSetu reads a change">
+      <h2>How BodhSetu reads a change</h2>
+      <div class="steps">
+        <div class="step"><span class="i">01</span><b>Detect</b><p>A new issue is aligned clause by clause with the version before it.</p></div>
+        <div class="step"><span class="i">02</span><b>Verify</b><p>Every changed amount, date and obligation is checked in both documents.</p></div>
+        <div class="step"><span class="i">03</span><b>Relate to you</b><p>Changes that mention people like you are flagged first, from your confirmed profile.</p></div>
+        <div class="step"><span class="i">04</span><b>Explain</b><p>In plain words, with the clause and page beside every statement.</p></div>
+      </div>
+    </section>
   </main>
 
-  <footer>Answers grounded in official sources.</footer>
+  <footer class="site">BodhSetu — understand policy, discover changes, know your impact. Every answer is traceable to an official document.</footer>
 
+  <script src="assets/api.js"></script>
   <script>
-    const form = document.getElementById('form');
-    const question = document.getElementById('question');
+    mountHeader('home');
 
-    // Show the signed-in user's initial
-    try {
-      const user = JSON.parse(localStorage.getItem('bodhsetu_user') || sessionStorage.getItem('bodhsetu_user') || '{}');
-      const name = user.full_name || localStorage.getItem('bodhsetu_registered_name') || '';
-      if (name.trim()) document.getElementById('avatar').textContent = name.trim().charAt(0).toUpperCase();
-    } catch (err) {
-      console.warn('Could not read user profile', err);
-    }
+    // `$` (getElementById) comes from assets/api.js.
+    const user = currentUser() || {};
 
-
-    // Real counts, read from the database. Nothing here is a placeholder: if
-    // the API cannot be reached the line says so rather than showing a number.
-    (async function corpusCounts() {
-      const node = document.getElementById('corpus');
-      try {
-        const response = await fetch('/api/library/facets');
-        if (!response.ok) throw new Error('HTTP ' + response.status);
-        const f = await response.json();
-        const clauses = (f.segments && f.segments.clause_aware) || 0;
-        node.textContent = f.documents
-          ? `${f.documents} document${f.documents === 1 ? '' : 's'} · ${f.pages} pages · ${clauses} clauses in the collection right now.`
-          : 'No documents have been added yet. Use Add Document to upload an official policy PDF.';
-      } catch (err) {
-        node.textContent = 'The policy collection could not be reached — the backend may not be running.';
-      }
+    // Greeting by time of day, and the profile the briefing is read through.
+    (function hello() {
+      const h = new Date().getHours();
+      const part = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+      const first = String(user.full_name || '').trim().split(/\s+/)[0];
+      $('greet').textContent = part + (first ? ', ' + first : '') + ' · your policy briefing';
+      const lens = $('lens');
+      const bits = [user.primary_occupation, user.state, user.age_group].filter(Boolean);
+      lens.appendChild(el('span', null, 'Read for'));
+      lens.appendChild(el('b', null, bits.length ? bits.join(' · ') : 'no profile yet'));
+      const edit = el('a', null, bits.length ? 'Edit' : 'Add your profile');
+      edit.href = 'persona.html';
+      lens.appendChild(edit);
     })();
 
     function ask(text) {
       const q = (text || '').trim();
-      if (!q) { question.focus(); return; }
-      try { sessionStorage.setItem('bodhsetu_pending_question', q); } catch (err) {}
+      if (!q) { $('q').focus(); return; }
+      try { sessionStorage.setItem('bodhsetu_pending_question', q); } catch (err) { /* private mode */ }
       window.location.href = 'chat.html?q=' + encodeURIComponent(q);
     }
+    $('askForm').addEventListener('submit', (e) => { e.preventDefault(); ask($('q').value); });
+    document.querySelectorAll('#prompts button').forEach((b) => b.addEventListener('click', () => ask(b.textContent)));
 
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      ask(question.value);
-    });
+    function changeRow(href, badge, title, meta, isNew) {
+      const a = el('a', 'change');
+      a.href = href;
+      a.appendChild(el('span', 'badge' + (isNew ? ' new' : ''), badge));
+      const body = el('div');
+      body.appendChild(el('div', 't', title));
+      if (meta) body.appendChild(el('div', 'm', meta));
+      a.appendChild(body);
+      a.appendChild(el('span', 'go', '→'));
+      return a;
+    }
 
-    document.querySelectorAll('.suggestions button').forEach(btn => {
-      btn.addEventListener('click', () => ask(btn.dataset.prompt));
-    });
+    function emptyNote(node, text, linkText, href) {
+      clear(node);
+      const p = el('p', 'empty', text + ' ');
+      if (linkText) { const a = el('a', null, linkText); a.href = href; p.appendChild(a); }
+      node.appendChild(p);
+    }
+
+    const VERDICT = { DIRECT_IMPACT: 'Applies to you', POSSIBLE_IMPACT: 'Check applicability' };
+
+    (async function latestChanges() {
+      const box = $('changes');
+      const rows = [];
+      let briefing = null;
+      try {
+        const watch = await api('/watch');
+        renderWatching(watch.following || []);
+      } catch (err) {
+        renderWatching(null, err);
+      }
+      try {
+        briefing = await api('/impact/briefing');
+      } catch (err) { briefing = null; }
+      clear(box);
+      renderSummary(briefing);
+      if (briefing && (briefing.updates || []).length) {
+        briefing.updates.slice(0, 6).forEach((u) => {
+          const a = changeRow(
+            'updates.html?base=' + encodeURIComponent(u.base_version_id) + '&compare=' + encodeURIComponent(u.compare_version_id),
+            VERDICT[u.verdict] || 'Update', (u.title ? u.title + ': ' : '') + u.headline,
+            (u.compare_label && !/^VER-/.test(u.compare_label) ? 'Version ' + u.compare_label + ' · ' : '')
+              + (u.compare_date ? fmtDate(u.compare_date) + ' · ' : '') + 'see the evidence');
+          a.querySelector('.badge').classList.add('v-' + u.verdict);
+          a.querySelector('div').appendChild(el('div', 'why', u.reason));
+          box.appendChild(a);
+        });
+        return;
+      }
+      // Nothing shown to concern this profile: say so, and still list what changed.
+      (briefing ? briefing.policies || [] : []).forEach((p) => rows.push(changeRow(
+        'updates.html?base=' + encodeURIComponent(p.base_version_id) + '&compare=' + encodeURIComponent(p.compare_version_id),
+        'New version', p.title, 'None of its changes is shown to concern your profile · see what changed')));
+      if (!rows.length) {
+        emptyNote(box, 'No policy in your collection has a second version yet. Add a policy, then add its newer issue under Policy Watch, and what it means for you appears here.',
+          'Add a policy', 'add-document.html');
+        return;
+      }
+      box.appendChild(el('p', 'empty', 'No recent change is shown to concern your profile.'));
+      rows.slice(0, 6).forEach((r) => box.appendChild(r));
+    })();
+
+    function renderSummary(briefing) {
+      const box = $('impactSummary');
+      clear(box);
+      if (!briefing || !(briefing.profile && briefing.profile.signed_in)) {
+        emptyNote(box, 'Sign in and complete your profile to see what policy changes mean for you.', 'My profile', 'persona.html');
+        return;
+      }
+      const c = briefing.counts || {};
+      [['DIRECT_IMPACT', 'Changes that apply to you'], ['POSSIBLE_IMPACT', 'Changes that may apply (check)'],
+       ['INSUFFICIENT_EVIDENCE', 'Not enough evidence to say']].forEach(([k, label]) => {
+        const row = el('div', 'sumrow');
+        row.appendChild(el('span', null, label));
+        row.appendChild(el('b', null, String(c[k] || 0)));
+        box.appendChild(row);
+      });
+      const missing = (briefing.profile.missing || []).slice(0, 4);
+      if (missing.length) {
+        const need = el('div', 'need', 'Details that would make this more certain:');
+        missing.forEach((m) => {
+          const a = el('a', null, m.label);
+          a.href = 'persona.html?ask=' + encodeURIComponent(m.key);
+          a.title = m.question;
+          need.appendChild(a);
+        });
+        box.appendChild(need);
+      }
+    }
+
+    function renderWatching(items, err) {
+      const box = $('watching');
+      clear(box);
+      if (err) {
+        emptyNote(box, err.status === 401 ? 'Sign in to watch policies.' : 'Policy Watch could not be reached.',
+          err.status === 401 ? 'Sign in' : null, 'login.html');
+        return;
+      }
+      if (!items.length) {
+        emptyNote(box, 'You are not watching any policy yet.', 'Choose policies to watch', 'watch.html');
+        return;
+      }
+      items.slice(0, 5).forEach((f) => box.appendChild(changeRow(
+        'watch.html', 'Watching', f.title || f.document_id,
+        f.last_checked_at ? 'Last checked ' + fmtDate(f.last_checked_at) : 'Not checked yet')));
+    }
+
+    (async function collection() {
+      const box = $('stats');
+      try {
+        const f = await api('/library/facets');
+        const clauses = (f.segments && f.segments.clause_aware) || 0;
+        [[f.documents || 0, 'policies'], [f.pages || 0, 'pages'], [clauses, 'clauses']].forEach(([n, k]) => {
+          const s = el('div', 'stat');
+          s.appendChild(el('div', 'n', Number(n).toLocaleString('en-IN')));
+          s.appendChild(el('div', 'k', k));
+          box.appendChild(s);
+        });
+      } catch (err) {
+        box.appendChild(el('p', 'empty', 'The collection could not be reached — is the backend running?'));
+      }
+    })();
   </script>
 </body>
 </html>

@@ -171,7 +171,7 @@ class SearchService:
         _validate_choice("method", method, METHODS)
         _validate_choice("sort", sort, SORTS)
         _validate_choice("version_scope", version_scope, VERSION_SCOPES)
-        filters = repository.SearchFilters(**filter_kwargs)
+        filters = repository.SearchFilters(**self._scoped(filter_kwargs))
 
         if strategy == "ilike":
             return self._documents_via_ilike(
@@ -225,7 +225,7 @@ class SearchService:
         _validate_choice("method", method, METHODS)
         _validate_choice("sort", sort, SORTS)
         _validate_choice("version_scope", version_scope, VERSION_SCOPES)
-        filters = repository.SearchFilters(**filter_kwargs)
+        filters = repository.SearchFilters(**self._scoped(filter_kwargs))
 
         if strategy == "ilike":
             payload, took_ms = _timed(
@@ -366,11 +366,20 @@ class SearchService:
         }
 
     # -- library support ----------------------------------------------------
-    def facets(self) -> Dict[str, Any]:
-        """Filter values and counts, straight from the corpus."""
-        return repository.facet_counts(url=self._url)
+    def _scoped(self, filter_kwargs: Dict[str, Any]) -> Dict[str, Any]:
+        """Drop account scoping on a database that records no owners."""
+        kwargs = dict(filter_kwargs)
+        if kwargs.get("owner") is not None and not repository.owners_tracked(self._url):
+            kwargs["owner"] = None
+        return kwargs
 
-    def suggest(self, prefix: Optional[str], *, limit: int = 10) -> Dict[str, Any]:
+    def facets(self, owner: Optional[str] = None) -> Dict[str, Any]:
+        """Filter values and counts, over what this viewer may see."""
+        return repository.facet_counts(url=self._url, owner=owner)
+
+    def suggest(
+        self, prefix: Optional[str], *, limit: int = 10, owner: Optional[str] = None
+    ) -> Dict[str, Any]:
         """Type-ahead values. A short prefix returns nothing, not an error.
 
         Autocomplete fires on every keystroke; the first letter of a word is
@@ -379,7 +388,7 @@ class SearchService:
         cleaned = " ".join((prefix or "").split())
         return {
             "prefix": cleaned,
-            "items": repository.suggest(cleaned, limit=limit, url=self._url),
+            "items": repository.suggest(cleaned, limit=limit, url=self._url, owner=owner),
         }
 
     def explain(self, query: Optional[str], *, method: str = "clause_aware") -> str:

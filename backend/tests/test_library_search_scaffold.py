@@ -254,6 +254,30 @@ def test_the_api_exposes_exactly_the_documented_paths():
         # Ask (RAG), added by backend/app/ask/.
         "/api/ask",
         "/api/ask/status",
+        "/api/ask/sources/{source_id}/import",
+        # Persona memory, added by backend/app/persona/.
+        "/api/me/facts",
+        "/api/me/facts/{key}",
+        "/api/me/eligibility",
+        # The change table, added to Compare.
+        "/api/compare/table",
+        # Policy Watch, added by backend/app/watch/.
+        "/api/watch",
+        "/api/watch/follow",
+        "/api/watch/follow/{document_id}",
+        "/api/watch/{document_id}/new-issue",
+        "/api/watch/{document_id}/check",
+        "/api/watch/runs/{run_id}",
+        "/api/watch/alerts/{alert_id}/read",
+        # The agent layer, added by backend/app/agents/.
+        "/api/agent/ask",
+        "/api/agent/tools",
+        # Policy impact, added by backend/app/impact/.
+        "/api/impact",
+        "/api/impact/explain",
+        "/api/impact/dismiss",
+        "/api/impact/briefing",
+        "/api/impact/facts",
     }
 
 

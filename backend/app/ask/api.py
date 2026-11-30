@@ -27,21 +27,29 @@ from __future__ import annotations
 import logging
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Body, Depends, status
+from fastapi import APIRouter, Body, Depends, Request, status
 
-from backend.app.api.dependencies import Repository, get_repository
+from backend.app.api.dependencies import Repository, Settings, get_repository, get_settings
+from backend.app.api.auth import get_ask_profile, get_first_name, link_document_owner
 from backend.app.api.errors import ApiError
+from backend.app.api.visibility import hidden_document_ids, viewer_contact
+from backend.app.persona.chat import persona_turn
+from backend.app.persona.repository import FactStore
 from backend.app.api.schemas import ErrorResponse
 from backend.app.ask.schemas import (
     AskRequest,
     AskResponse,
     AskStatusResponse,
     CitationOut,
+    ImportSourceResponse,
+    SchemeCard,
     PageSpanOut,
     PassageOut,
 )
+from backend.app.ask.conversation import classify, reply_for
 from backend.app.ask.service import AskService, get_ask_service
 from rag_module.core.models import RAGQuery, RAGResponse
+from rag_module.personalization import describe_profile
 
 logger = logging.getLogger("niyamsetu.ask.api")
 
@@ -70,6 +78,7 @@ def get_ask_service_dependency(
     responses=ERROR_RESPONSES,
 )
 def ask(
+    http_request: Request,
     request: AskRequest = Body(
         ...,
         openapi_examples={
@@ -111,9 +120,73 @@ def ask(
             {"field": "question"},
         )
 
+    profile = (
+        get_ask_profile(http_request)
+        if request.personalize
+        else {}
+    )
+
+    # Persona memory: facts stated here are proposed for saving, and "am I
+    # eligible?" is decided by rules instead of by the model. A question about
+    # one document is left to the document.
+    contact = viewer_contact(http_request) if request.personalize else None
+    turn = None
+    if contact and not request.document_id and not request.version_id:
+        turn = persona_turn(
+            question, request.history, profile, contact,
+            FactStore(getattr(service.repository, "url", None)),
+        )
+        if turn.kind is not None:
+            return AskResponse(
+                kind=turn.kind,
+                question=question,
+                answer=turn.answer,
+                status="conversation",
+                sufficient_evidence=False,
+                generation_mode="rules" if turn.kind == "eligibility" else "none",
+                retrieval_strategy="none",
+                memory={"proposed": turn.proposed},
+                eligibility=turn.eligibility,
+                took_ms=0.0,
+            )
+
+    # Greetings, thanks, "what can you do" and "what suits me" are answered
+    # here, from the profile and the curated registry -- not by searching the
+    # documents for the word "hi". A question about one document never is.
+    if not request.document_id and not request.version_id:
+        kind = classify(question, profile)
+        if kind is not None:
+            reply = reply_for(kind, profile, get_first_name(http_request))
+            return AskResponse(
+                kind=reply.kind,
+                question=question,
+                answer=reply.answer,
+                status="conversation",
+                sufficient_evidence=False,
+                generation_mode="none",
+                retrieval_strategy="none",
+                schemes=[SchemeCard(**card) for card in reply.schemes],
+                suggested_questions=reply.suggested_questions,
+                personalization={
+                    "applied": bool(profile),
+                    "summary": describe_profile(profile),
+                    "fields": sorted(profile),
+                },
+                took_ms=0.0,
+            )
+
     try:
         query = RAGQuery(
+            user_profile=profile,
+            use_external=request.external,
+            hidden_document_ids=sorted(
+                hidden_document_ids(
+                    viewer_contact(http_request),
+                    getattr(service.repository, "url", None),
+                )
+            ),
             question=question,
+            history=[h.strip()[:1000] for h in request.history if h and h.strip()],
             document_ids=[request.document_id] if request.document_id else None,
             version_ids=[request.version_id] if request.version_id else None,
             segmentation_method=request.method,
@@ -140,7 +213,101 @@ def ask(
             status.HTTP_500_INTERNAL_SERVER_ERROR,
         ) from None
 
-    return _to_response(result, include_passages=request.include_passages)
+    payload = _to_response(result, include_passages=request.include_passages)
+    if turn is not None and turn.proposed:
+        payload.memory = {"proposed": turn.proposed}
+    return payload
+
+
+@ask_router.post(
+    "/sources/{source_id}/import",
+    response_model=ImportSourceResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Add an official scheme document to the signed-in user's collection",
+    responses=ERROR_RESPONSES,
+)
+def import_source(
+    source_id: str,
+    http_request: Request,
+    settings: Settings = Depends(get_settings),
+    repository: Repository = Depends(get_repository),
+) -> ImportSourceResponse:
+    """Download a registry document from its official site and ingest it.
+
+    The same extraction, cleaning, segmentation and storage as an upload, with
+    the official URL and today's date recorded as its provenance. Only ids in
+    the curated registry are accepted, so this cannot be pointed at an
+    arbitrary address. The document becomes the caller's own; a second account
+    importing the same file shares the one stored copy.
+    """
+    from datetime import date
+
+    from backend.app.api.ingestion import IngestionRequest, ingest_pdf_bytes
+    from rag_module.external.fetch import ExternalFetchError, fetch_pdf_bytes
+    from rag_module.external.registry import OFFICIAL_SOURCES
+
+    owner = viewer_contact(http_request)
+    if not owner:
+        raise ApiError(
+            "AUTH_REQUIRED",
+            "Sign in to add documents to your collection.",
+            status.HTTP_401_UNAUTHORIZED,
+        )
+    source = next((src for src in OFFICIAL_SOURCES if src["id"] == source_id), None)
+    if source is None:
+        raise ApiError(
+            "SOURCE_NOT_FOUND",
+            f"No official source with id {source_id!r}.",
+            status.HTTP_404_NOT_FOUND,
+        )
+    try:
+        content = fetch_pdf_bytes(str(source["url"]))
+    except ExternalFetchError as exc:
+        raise ApiError(
+            "SOURCE_UNAVAILABLE",
+            f"The official site could not be read right now ({exc}). You can open "
+            "the link, download the PDF yourself and add it through Add Document.",
+            status.HTTP_502_BAD_GATEWAY,
+        ) from None
+
+    result = ingest_pdf_bytes(
+        IngestionRequest(
+            filename=f"{source_id}.pdf",
+            content=content,
+            title=str(source["title"]),
+            document_group=f"official-{source_id}",
+            version_label=str(source["as_of"])[:60],
+            issuing_department=str(source["publisher"]),
+            document_type="guideline",
+            source_url=str(source["url"]),
+            retrieved_at=date.today().isoformat(),
+        ),
+        processed_dir=settings.processed_dir,
+        raw_dir=settings.raw_dir,
+        url=repository.url,
+        max_file_size_bytes=settings.max_upload_bytes,
+    )
+    outcome = result.outcome
+    if not outcome.document_public_id:
+        raise ApiError(
+            "EXTRACTION_FAILED",
+            outcome.message or "The document could not be processed.",
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+        )
+    link_document_owner(owner, outcome.document_public_id, repository.url)
+    already = outcome.status == "skipped_duplicate"
+    return ImportSourceResponse(
+        status="already_present" if already else "ingested",
+        document_id=outcome.document_public_id,
+        version_id=outcome.version_public_id,
+        title=str(source["title"]),
+        page_count=result.page_count,
+        message=(
+            "Added to your documents. Ask me anything about it."
+            if not already
+            else "This document was already stored; it is now in your documents too."
+        ),
+    )
 
 
 @ask_router.get(
@@ -231,8 +398,10 @@ def _to_response(result: RAGResponse, *, include_passages: bool) -> AskResponse:
                         str(k): int(v)
                         for k, v in (detail.get("component_ranks") or {}).items()
                     },
-                    marker=marker_by_clause.get(segment.clause_id),
+                    marker=segment.metadata.get("marker")
+                    or marker_by_clause.get(segment.clause_id),
                     cited=segment.clause_id in cited_clause_ids,
+                    **_external_fields(segment),
                 )
             )
 
@@ -257,7 +426,8 @@ def _to_response(result: RAGResponse, *, include_passages: bool) -> AskResponse:
                 quote=citation.quote,
                 verification_status=citation.verification_status,
                 quote_truncated=_quote_truncated(result, citation.clause_id, citation.quote),
-                marker=marker_by_clause.get(citation.clause_id),
+                marker=citation.marker or marker_by_clause.get(citation.clause_id),
+                **_external_fields(_segment_for(result, citation.clause_id)),
             )
         )
 
@@ -274,6 +444,9 @@ def _to_response(result: RAGResponse, *, include_passages: bool) -> AskResponse:
         citations=citations,
         passages=passages,
         warnings=list(metadata.get("warnings") or []),
+        conversation=dict(metadata.get("conversation") or {}),
+        personalization=dict(metadata.get("personalization") or {}),
+        external=dict(metadata.get("external") or {}),
         took_ms=float(result.latency_ms or 0.0),
         diagnostics={
             "sufficiency": metadata.get("sufficiency"),
@@ -283,6 +456,7 @@ def _to_response(result: RAGResponse, *, include_passages: bool) -> AskResponse:
                 if key != "markers"
             },
             "citation_report": metadata.get("citation_report"),
+            "figure_check": metadata.get("figure_check"),
             "corpus": corpus,
             "generation": {
                 key: generation.get(key)
@@ -290,6 +464,21 @@ def _to_response(result: RAGResponse, *, include_passages: bool) -> AskResponse:
             },
         },
     )
+
+
+def _external_fields(segment) -> Dict[str, Any]:
+    """Where an outside passage came from. Empty for a stored clause."""
+    meta = (segment.metadata if segment is not None else None) or {}
+    if meta.get("source_kind") != "external":
+        return {}
+    return {
+        "source_kind": "external",
+        "authority": meta.get("authority"),
+        "source_url": meta.get("source_url"),
+        "publisher": meta.get("publisher"),
+        "as_of": meta.get("as_of"),
+        "accessed_at": meta.get("accessed_at"),
+    }
 
 
 def _quote_truncated(result: RAGResponse, clause_id: str, quote: str) -> bool:

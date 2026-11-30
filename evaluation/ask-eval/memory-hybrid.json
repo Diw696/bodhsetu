@@ -1,0 +1,1559 @@
+{
+  "label": "memory-hybrid",
+  "config": {
+    "dense": true,
+    "segments": 1432,
+    "search_units": 428,
+    "documents": 9,
+    "context_char_budget": 7000,
+    "max_passage_chars": 3000,
+    "embedding_model": "intfloat/multilingual-e5-small",
+    "index_seconds": 66.1
+  },
+  "overall": {
+    "questions": 72,
+    "answerable": 60,
+    "unanswerable": 12,
+    "answer_ready": 0.8333,
+    "evidence_in_context": 0.8667,
+    "gate_accepts_answerable": 0.95,
+    "gate_refuses_unanswerable": 0.3333,
+    "mrr": 0.6919
+  },
+  "by_split": {
+    "dev": {
+      "questions": 45,
+      "answerable": 38,
+      "unanswerable": 7,
+      "answer_ready": 0.7895,
+      "evidence_in_context": 0.8421,
+      "gate_accepts_answerable": 0.9211,
+      "gate_refuses_unanswerable": 0.2857,
+      "mrr": 0.6693
+    },
+    "heldout": {
+      "questions": 27,
+      "answerable": 22,
+      "unanswerable": 5,
+      "answer_ready": 0.9091,
+      "evidence_in_context": 0.9091,
+      "gate_accepts_answerable": 1.0,
+      "gate_refuses_unanswerable": 0.4,
+      "mrr": 0.7311
+    }
+  },
+  "by_category": {
+    "direct": {
+      "questions": 20,
+      "answerable": 20,
+      "unanswerable": 0,
+      "answer_ready": 0.95,
+      "evidence_in_context": 0.95,
+      "gate_accepts_answerable": 1.0,
+      "gate_refuses_unanswerable": null,
+      "mrr": 0.85
+    },
+    "followup": {
+      "questions": 8,
+      "answerable": 8,
+      "unanswerable": 0,
+      "answer_ready": 0.75,
+      "evidence_in_context": 0.75,
+      "gate_accepts_answerable": 1.0,
+      "gate_refuses_unanswerable": null,
+      "mrr": 0.55
+    },
+    "hinglish": {
+      "questions": 6,
+      "answerable": 6,
+      "unanswerable": 0,
+      "answer_ready": 0.5,
+      "evidence_in_context": 0.5,
+      "gate_accepts_answerable": 0.8333,
+      "gate_refuses_unanswerable": null,
+      "mrr": 0.4167
+    },
+    "paraphrase": {
+      "questions": 16,
+      "answerable": 16,
+      "unanswerable": 0,
+      "answer_ready": 0.8125,
+      "evidence_in_context": 0.9375,
+      "gate_accepts_answerable": 0.875,
+      "gate_refuses_unanswerable": null,
+      "mrr": 0.6719
+    },
+    "scenario": {
+      "questions": 6,
+      "answerable": 6,
+      "unanswerable": 0,
+      "answer_ready": 1.0,
+      "evidence_in_context": 1.0,
+      "gate_accepts_answerable": 1.0,
+      "gate_refuses_unanswerable": null,
+      "mrr": 0.8667
+    },
+    "typo": {
+      "questions": 4,
+      "answerable": 4,
+      "unanswerable": 0,
+      "answer_ready": 0.75,
+      "evidence_in_context": 0.75,
+      "gate_accepts_answerable": 1.0,
+      "gate_refuses_unanswerable": null,
+      "mrr": 0.4167
+    },
+    "unanswerable": {
+      "questions": 12,
+      "answerable": 0,
+      "unanswerable": 12,
+      "answer_ready": null,
+      "evidence_in_context": null,
+      "gate_accepts_answerable": null,
+      "gate_refuses_unanswerable": 0.3333,
+      "mrr": null
+    }
+  },
+  "rows": [
+    {
+      "id": "Q001",
+      "split": "dev",
+      "category": "direct",
+      "question": "What is the family income limit for the PM-USP scholarship?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 1,
+      "passage_chars": [
+        1372,
+        702,
+        741,
+        1010,
+        575,
+        734
+      ],
+      "latency_ms": 60.4
+    },
+    {
+      "id": "Q002",
+      "split": "heldout",
+      "category": "direct",
+      "question": "What is the rate of the PM-USP scholarship at graduation level?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 1,
+      "passage_chars": [
+        741,
+        702,
+        575,
+        734,
+        1010,
+        842
+      ],
+      "latency_ms": 57.9
+    },
+    {
+      "id": "Q003",
+      "split": "dev",
+      "category": "direct",
+      "question": "What attendance is required to renew the PM-USP scholarship?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 1,
+      "passage_chars": [
+        1372,
+        575,
+        702,
+        842,
+        734,
+        741
+      ],
+      "latency_ms": 59.0
+    },
+    {
+      "id": "Q004",
+      "split": "dev",
+      "category": "direct",
+      "question": "How many fresh scholarships are provided every year under PM-USP CSSS?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 2,
+      "passage_chars": [
+        575,
+        702,
+        1010,
+        741,
+        1075,
+        842
+      ],
+      "latency_ms": 59.0
+    },
+    {
+      "id": "Q005",
+      "split": "heldout",
+      "category": "direct",
+      "question": "What is the monthly stipend under the PM Internship Scheme?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 1,
+      "passage_chars": [
+        1287,
+        1338,
+        661,
+        1165,
+        1326,
+        804
+      ],
+      "latency_ms": 65.3
+    },
+    {
+      "id": "Q006",
+      "split": "dev",
+      "category": "direct",
+      "question": "What is the age limit for the PM Internship Scheme?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 1,
+      "passage_chars": [
+        1338,
+        1326,
+        661,
+        705,
+        969,
+        1236
+      ],
+      "latency_ms": 58.1
+    },
+    {
+      "id": "Q007",
+      "split": "heldout",
+      "category": "direct",
+      "question": "How many internships can a candidate apply for on the PM Internship Portal?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 2,
+      "passage_chars": [
+        1068,
+        1364,
+        1338,
+        1326,
+        606,
+        1396
+      ],
+      "latency_ms": 57.4
+    },
+    {
+      "id": "Q008",
+      "split": "dev",
+      "category": "direct",
+      "question": "Which graduates are not eligible for the PM Internship Scheme?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 1,
+      "passage_chars": [
+        1068,
+        1338,
+        994,
+        806,
+        969,
+        661
+      ],
+      "latency_ms": 65.3
+    },
+    {
+      "id": "Q009",
+      "split": "dev",
+      "category": "direct",
+      "question": "Within how many days must a university award the degree after results are declared?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 1,
+      "passage_chars": [
+        836,
+        426,
+        405,
+        882,
+        1442,
+        710
+      ],
+      "latency_ms": 60.0
+    },
+    {
+      "id": "Q010",
+      "split": "heldout",
+      "category": "direct",
+      "question": "What is the maximum deduction if a student withdraws before the course begins?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 1,
+      "passage_chars": [
+        728,
+        841,
+        859,
+        1365,
+        842,
+        1318
+      ],
+      "latency_ms": 65.8
+    },
+    {
+      "id": "Q011",
+      "split": "dev",
+      "category": "direct",
+      "question": "What is the composition of the Students' Grievance Redressal Committee?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 1,
+      "passage_chars": [
+        882,
+        534,
+        876,
+        882,
+        516,
+        426
+      ],
+      "latency_ms": 63.8
+    },
+    {
+      "id": "Q012",
+      "split": "heldout",
+      "category": "direct",
+      "question": "Within how many days can a student appeal to the Ombudsperson against an SGRC decision?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 2,
+      "passage_chars": [
+        426,
+        730,
+        882,
+        534,
+        755,
+        700
+      ],
+      "latency_ms": 55.5
+    },
+    {
+      "id": "Q013",
+      "split": "dev",
+      "category": "direct",
+      "question": "How often should fire drills be held on campus?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 1,
+      "passage_chars": [
+        1161,
+        1299,
+        1240,
+        1281,
+        1377,
+        1281
+      ],
+      "latency_ms": 64.9
+    },
+    {
+      "id": "Q014",
+      "split": "dev",
+      "category": "direct",
+      "question": "How many students should each teacher counselor look after?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 1,
+      "passage_chars": [
+        1240,
+        1212,
+        825,
+        1322,
+        1377,
+        1281
+      ],
+      "latency_ms": 61.0
+    },
+    {
+      "id": "Q015",
+      "split": "heldout",
+      "category": "direct",
+      "question": "How many hours of work is one internship credit equal to under AICTE?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 1,
+      "passage_chars": [
+        1387,
+        1357,
+        795,
+        1387,
+        1203,
+        1371
+      ],
+      "latency_ms": 62.7
+    },
+    {
+      "id": "Q016",
+      "split": "dev",
+      "category": "direct",
+      "question": "How many Activity Points must a regular four year degree student earn?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 1,
+      "passage_chars": [
+        1371,
+        859,
+        1442,
+        1387,
+        1359,
+        795
+      ],
+      "latency_ms": 64.5
+    },
+    {
+      "id": "Q017",
+      "split": "heldout",
+      "category": "direct",
+      "question": "How much money is given per year under PM-KISAN?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 2,
+      "passage_chars": [
+        249,
+        804,
+        813,
+        565,
+        452,
+        846
+      ],
+      "latency_ms": 63.8
+    },
+    {
+      "id": "Q018",
+      "split": "dev",
+      "category": "direct",
+      "question": "Who is excluded from the PM-KISAN scheme?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": false,
+      "answer_ready": false,
+      "first_hit_rank": null,
+      "passage_chars": [
+        387,
+        565,
+        804,
+        554,
+        452,
+        666
+      ],
+      "latency_ms": 59.5
+    },
+    {
+      "id": "Q019",
+      "split": "dev",
+      "category": "direct",
+      "question": "What is the definition of a farmer's family under PM-KISAN?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 1,
+      "passage_chars": [
+        804,
+        1285,
+        855,
+        1252,
+        943,
+        806
+      ],
+      "latency_ms": 66.8
+    },
+    {
+      "id": "Q020",
+      "split": "heldout",
+      "category": "direct",
+      "question": "What is the collateral-free loan limit under the Kisan Credit Card?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 1,
+      "passage_chars": [
+        815,
+        250,
+        1311,
+        1236,
+        243,
+        1394
+      ],
+      "latency_ms": 53.6
+    },
+    {
+      "id": "Q021",
+      "split": "dev",
+      "category": "paraphrase",
+      "question": "How rich can my family be and still get this college scholarship?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 1,
+      "passage_chars": [
+        1372,
+        602,
+        1285,
+        842,
+        741,
+        1068
+      ],
+      "latency_ms": 56.4
+    },
+    {
+      "id": "Q022",
+      "split": "heldout",
+      "category": "paraphrase",
+      "question": "Can I get the central scholarship if I am doing my degree through distance learning?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 2,
+      "passage_chars": [
+        1075,
+        1372,
+        1068,
+        741,
+        734,
+        842
+      ],
+      "latency_ms": 65.9
+    },
+    {
+      "id": "Q023",
+      "split": "dev",
+      "category": "paraphrase",
+      "question": "Where does the scholarship money get sent?",
+      "answerable": true,
+      "accepted": false,
+      "evidence_in_context": true,
+      "answer_ready": false,
+      "first_hit_rank": 3,
+      "passage_chars": [
+        575,
+        741,
+        842,
+        1010,
+        734,
+        1075
+      ],
+      "latency_ms": 56.5
+    },
+    {
+      "id": "Q024",
+      "split": "dev",
+      "category": "paraphrase",
+      "question": "How much will I be paid every month during the government internship?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 6,
+      "passage_chars": [
+        661,
+        1014,
+        1073,
+        1068,
+        1442,
+        1287
+      ],
+      "latency_ms": 71.7
+    },
+    {
+      "id": "Q025",
+      "split": "heldout",
+      "category": "paraphrase",
+      "question": "Is there any one time joining money for interns?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 1,
+      "passage_chars": [
+        1287,
+        575,
+        1318,
+        1373,
+        1357,
+        661
+      ],
+      "latency_ms": 85.2
+    },
+    {
+      "id": "Q026",
+      "split": "dev",
+      "category": "paraphrase",
+      "question": "Do interns get any insurance cover?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 1,
+      "passage_chars": [
+        661,
+        1014,
+        1287,
+        1361,
+        1318,
+        1373
+      ],
+      "latency_ms": 67.4
+    },
+    {
+      "id": "Q027",
+      "split": "heldout",
+      "category": "paraphrase",
+      "question": "Can my college keep my original marksheet?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 1,
+      "passage_chars": [
+        391,
+        842,
+        816,
+        458,
+        508,
+        522
+      ],
+      "latency_ms": 67.5
+    },
+    {
+      "id": "Q028",
+      "split": "dev",
+      "category": "paraphrase",
+      "question": "Am I allowed to see my checked answer sheet after the result?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 1,
+      "passage_chars": [
+        836,
+        1075,
+        394,
+        489,
+        391,
+        1426
+      ],
+      "latency_ms": 59.3
+    },
+    {
+      "id": "Q029",
+      "split": "dev",
+      "category": "paraphrase",
+      "question": "My college has not given back my certificate to force me to pay fees. Can I complain?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 1,
+      "passage_chars": [
+        1302,
+        728,
+        391,
+        587,
+        1365,
+        1073
+      ],
+      "latency_ms": 67.4
+    },
+    {
+      "id": "Q030",
+      "split": "heldout",
+      "category": "paraphrase",
+      "question": "How long does the college committee take to give its report on my complaint?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 2,
+      "passage_chars": [
+        882,
+        730,
+        534,
+        698,
+        606,
+        1240
+      ],
+      "latency_ms": 67.2
+    },
+    {
+      "id": "Q031",
+      "split": "dev",
+      "category": "paraphrase",
+      "question": "What should colleges do to protect girls from violence, like training?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 1,
+      "passage_chars": [
+        1299,
+        1173,
+        1185,
+        1281,
+        1373,
+        1382
+      ],
+      "latency_ms": 63.3
+    },
+    {
+      "id": "Q032",
+      "split": "heldout",
+      "category": "paraphrase",
+      "question": "Do parents have to give permission before a college trip?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 4,
+      "passage_chars": [
+        1377,
+        458,
+        728,
+        1212,
+        1240,
+        522
+      ],
+      "latency_ms": 50.3
+    },
+    {
+      "id": "Q033",
+      "split": "dev",
+      "category": "paraphrase",
+      "question": "Does my college need to buy insurance for students doing internships?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": false,
+      "answer_ready": false,
+      "first_hit_rank": null,
+      "passage_chars": [
+        1373,
+        661,
+        1361,
+        1318,
+        602,
+        1357
+      ],
+      "latency_ms": 54.0
+    },
+    {
+      "id": "Q034",
+      "split": "dev",
+      "category": "paraphrase",
+      "question": "Do the activity points change my CGPA?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 2,
+      "passage_chars": [
+        1371,
+        1387,
+        859,
+        30,
+        1442,
+        1319
+      ],
+      "latency_ms": 53.7
+    },
+    {
+      "id": "Q035",
+      "split": "heldout",
+      "category": "paraphrase",
+      "question": "Will a retired government worker with a pension of 15000 rupees get the farmer income support?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 1,
+      "passage_chars": [
+        1165,
+        1182,
+        1268,
+        804,
+        943,
+        1342
+      ],
+      "latency_ms": 78.0
+    },
+    {
+      "id": "Q036",
+      "split": "dev",
+      "category": "paraphrase",
+      "question": "What interest do farmers finally pay if they repay the short term loan on time?",
+      "answerable": true,
+      "accepted": false,
+      "evidence_in_context": true,
+      "answer_ready": false,
+      "first_hit_rank": 2,
+      "passage_chars": [
+        1311,
+        1236,
+        1342,
+        1277,
+        815,
+        1314
+      ],
+      "latency_ms": 51.0
+    },
+    {
+      "id": "Q037",
+      "split": "dev",
+      "category": "scenario",
+      "question": "My parents earn 3 lakh a year. Can I apply for the PM-USP scholarship?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 1,
+      "passage_chars": [
+        1372,
+        741,
+        702,
+        575,
+        1075,
+        842
+      ],
+      "latency_ms": 61.6
+    },
+    {
+      "id": "Q038",
+      "split": "heldout",
+      "category": "scenario",
+      "question": "I got 55 percent in my annual exam and 80 percent attendance. Can my scholarship be renewed?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 1,
+      "passage_chars": [
+        575,
+        1372,
+        1075,
+        842,
+        1426,
+        836
+      ],
+      "latency_ms": 61.0
+    },
+    {
+      "id": "Q039",
+      "split": "dev",
+      "category": "scenario",
+      "question": "I forgot to apply for scholarship renewal last year. Is it gone forever?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 1,
+      "passage_chars": [
+        1372,
+        1075,
+        575,
+        741,
+        602,
+        842
+      ],
+      "latency_ms": 53.7
+    },
+    {
+      "id": "Q040",
+      "split": "dev",
+      "category": "scenario",
+      "question": "I have completed MBA. Can I apply for the PM internship?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 1,
+      "passage_chars": [
+        1068,
+        1364,
+        1338,
+        606,
+        575,
+        1285
+      ],
+      "latency_ms": 57.2
+    },
+    {
+      "id": "Q041",
+      "split": "heldout",
+      "category": "scenario",
+      "question": "My father is a permanent government employee. Am I eligible for the PM Internship Scheme?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 1,
+      "passage_chars": [
+        1068,
+        1338,
+        661,
+        1326,
+        842,
+        1364
+      ],
+      "latency_ms": 58.3
+    },
+    {
+      "id": "Q042",
+      "split": "dev",
+      "category": "scenario",
+      "question": "I am a practising doctor and I also own farm land. Will I get PM-KISAN money?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 5,
+      "passage_chars": [
+        804,
+        1285,
+        452,
+        701,
+        1165,
+        846
+      ],
+      "latency_ms": 57.2
+    },
+    {
+      "id": "Q043",
+      "split": "dev",
+      "category": "followup",
+      "question": "What about its age limit?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 1,
+      "passage_chars": [
+        1338,
+        1326,
+        1387,
+        1073,
+        1364,
+        1426
+      ],
+      "latency_ms": 66.7
+    },
+    {
+      "id": "Q044",
+      "split": "heldout",
+      "category": "followup",
+      "question": "And how much does it pay?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": false,
+      "answer_ready": false,
+      "first_hit_rank": null,
+      "passage_chars": [
+        1068,
+        1338,
+        1364,
+        1372,
+        1014,
+        575
+      ],
+      "latency_ms": 70.4
+    },
+    {
+      "id": "Q045",
+      "split": "dev",
+      "category": "followup",
+      "question": "What is the income limit for it?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 1,
+      "passage_chars": [
+        1372,
+        741,
+        702,
+        575,
+        842,
+        1068
+      ],
+      "latency_ms": 54.0
+    },
+    {
+      "id": "Q046",
+      "split": "dev",
+      "category": "followup",
+      "question": "How do I renew it?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 1,
+      "passage_chars": [
+        1372,
+        702,
+        575,
+        741,
+        842,
+        734
+      ],
+      "latency_ms": 55.2
+    },
+    {
+      "id": "Q047",
+      "split": "heldout",
+      "category": "followup",
+      "question": "Who cannot get it?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": false,
+      "answer_ready": false,
+      "first_hit_rank": null,
+      "passage_chars": [
+        249,
+        862,
+        804,
+        855,
+        1252,
+        846
+      ],
+      "latency_ms": 59.6
+    },
+    {
+      "id": "Q048",
+      "split": "dev",
+      "category": "followup",
+      "question": "And where can I appeal if I disagree with them?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 5,
+      "passage_chars": [
+        426,
+        882,
+        534,
+        882,
+        730,
+        745
+      ],
+      "latency_ms": 60.7
+    },
+    {
+      "id": "Q049",
+      "split": "heldout",
+      "category": "followup",
+      "question": "Do I need to give any security for it?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 1,
+      "passage_chars": [
+        1311,
+        1252,
+        1314,
+        1394,
+        494,
+        1087
+      ],
+      "latency_ms": 65.8
+    },
+    {
+      "id": "Q050",
+      "split": "dev",
+      "category": "followup",
+      "question": "How many do lateral entry students need?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 5,
+      "passage_chars": [
+        859,
+        606,
+        1281,
+        498,
+        1371,
+        969
+      ],
+      "latency_ms": 51.0
+    },
+    {
+      "id": "Q051",
+      "split": "dev",
+      "category": "hinglish",
+      "question": "PM-USP scholarship ke liye family income kitni honi chahiye?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 2,
+      "passage_chars": [
+        702,
+        1372,
+        741,
+        1010,
+        575,
+        734
+      ],
+      "latency_ms": 51.8
+    },
+    {
+      "id": "Q052",
+      "split": "heldout",
+      "category": "hinglish",
+      "question": "scholarship renew karne ke liye kitni attendance chahiye?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 1,
+      "passage_chars": [
+        575,
+        1372,
+        741,
+        734,
+        1010,
+        1075
+      ],
+      "latency_ms": 58.9
+    },
+    {
+      "id": "Q053",
+      "split": "dev",
+      "category": "hinglish",
+      "question": "PM internship me har mahine kitna paisa milta hai?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": false,
+      "answer_ready": false,
+      "first_hit_rank": null,
+      "passage_chars": [
+        1338,
+        661,
+        1326,
+        1068,
+        702,
+        969
+      ],
+      "latency_ms": 55.6
+    },
+    {
+      "id": "Q054",
+      "split": "dev",
+      "category": "hinglish",
+      "question": "PM Kisan yojana me saal ka kitna paisa milta hai?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": false,
+      "answer_ready": false,
+      "first_hit_rank": null,
+      "passage_chars": [
+        828,
+        862,
+        554,
+        702,
+        249,
+        806
+      ],
+      "latency_ms": 52.4
+    },
+    {
+      "id": "Q055",
+      "split": "heldout",
+      "category": "hinglish",
+      "question": "kya college meri original marksheet apne paas rakh sakta hai?",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 1,
+      "passage_chars": [
+        391,
+        360,
+        1165,
+        458,
+        809,
+        827
+      ],
+      "latency_ms": 49.9
+    },
+    {
+      "id": "Q056",
+      "split": "dev",
+      "category": "hinglish",
+      "question": "college ke khilaf shikayat kahan karein?",
+      "answerable": true,
+      "accepted": false,
+      "evidence_in_context": false,
+      "answer_ready": false,
+      "first_hit_rank": null,
+      "passage_chars": [
+        458,
+        1353,
+        1275,
+        816,
+        778,
+        522
+      ],
+      "latency_ms": 58.1
+    },
+    {
+      "id": "Q057",
+      "split": "dev",
+      "category": "typo",
+      "question": "how can i get governemnt internship",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 3,
+      "passage_chars": [
+        969,
+        575,
+        1364,
+        1373,
+        1073,
+        1318
+      ],
+      "latency_ms": 60.8
+    },
+    {
+      "id": "Q058",
+      "split": "heldout",
+      "category": "typo",
+      "question": "what is the incom limit for scholorship",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 3,
+      "passage_chars": [
+        1387,
+        747,
+        1372,
+        1236,
+        815,
+        575
+      ],
+      "latency_ms": 53.6
+    },
+    {
+      "id": "Q059",
+      "split": "dev",
+      "category": "typo",
+      "question": "safty rules for college excurson tours",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": true,
+      "answer_ready": true,
+      "first_hit_rank": 1,
+      "passage_chars": [
+        1212,
+        1377,
+        728,
+        729,
+        458,
+        842
+      ],
+      "latency_ms": 48.6
+    },
+    {
+      "id": "Q060",
+      "split": "dev",
+      "category": "typo",
+      "question": "pm kissan exlusion list",
+      "answerable": true,
+      "accepted": true,
+      "evidence_in_context": false,
+      "answer_ready": false,
+      "first_hit_rank": null,
+      "passage_chars": [
+        387,
+        516,
+        452,
+        862,
+        496,
+        943
+      ],
+      "latency_ms": 51.3
+    },
+    {
+      "id": "Q061",
+      "split": "dev",
+      "category": "unanswerable",
+      "question": "What is the interest rate on an education loan from a bank?",
+      "answerable": false,
+      "accepted": true,
+      "evidence_in_context": false,
+      "answer_ready": false,
+      "first_hit_rank": null,
+      "passage_chars": [
+        409,
+        611,
+        1359,
+        1236,
+        546,
+        575
+      ],
+      "latency_ms": 65.4
+    },
+    {
+      "id": "Q062",
+      "split": "heldout",
+      "category": "unanswerable",
+      "question": "What is the capital gains tax rate on shares?",
+      "answerable": false,
+      "accepted": false,
+      "evidence_in_context": false,
+      "answer_ready": false,
+      "first_hit_rank": null,
+      "passage_chars": [
+        1165,
+        1268,
+        800,
+        1073,
+        1087,
+        741
+      ],
+      "latency_ms": 52.1
+    },
+    {
+      "id": "Q063",
+      "split": "dev",
+      "category": "unanswerable",
+      "question": "How do I renew my passport?",
+      "answerable": false,
+      "accepted": false,
+      "evidence_in_context": false,
+      "answer_ready": false,
+      "first_hit_rank": null,
+      "passage_chars": [
+        1372,
+        1075,
+        1073,
+        1068,
+        969,
+        1426
+      ],
+      "latency_ms": 58.9
+    },
+    {
+      "id": "Q064",
+      "split": "dev",
+      "category": "unanswerable",
+      "question": "What is the weather in Delhi today?",
+      "answerable": false,
+      "accepted": true,
+      "evidence_in_context": false,
+      "answer_ready": false,
+      "first_hit_rank": null,
+      "passage_chars": [
+        377,
+        358,
+        1014,
+        1208,
+        1212,
+        1326
+      ],
+      "latency_ms": 48.3
+    },
+    {
+      "id": "Q065",
+      "split": "heldout",
+      "category": "unanswerable",
+      "question": "How much hostel fee is a UGC college allowed to charge per month?",
+      "answerable": false,
+      "accepted": true,
+      "evidence_in_context": false,
+      "answer_ready": false,
+      "first_hit_rank": null,
+      "passage_chars": [
+        705,
+        728,
+        508,
+        387,
+        825,
+        1317
+      ],
+      "latency_ms": 71.3
+    },
+    {
+      "id": "Q066",
+      "split": "dev",
+      "category": "unanswerable",
+      "question": "What minimum CGPA does AICTE require to apply for an internship?",
+      "answerable": false,
+      "accepted": true,
+      "evidence_in_context": false,
+      "answer_ready": false,
+      "first_hit_rank": null,
+      "passage_chars": [
+        1387,
+        586,
+        550,
+        1387,
+        575,
+        822
+      ],
+      "latency_ms": 59.6
+    },
+    {
+      "id": "Q067",
+      "split": "heldout",
+      "category": "unanswerable",
+      "question": "Which companies in Pune are offering PM internships this month?",
+      "answerable": false,
+      "accepted": true,
+      "evidence_in_context": false,
+      "answer_ready": false,
+      "first_hit_rank": null,
+      "passage_chars": [
+        1326,
+        1338,
+        661,
+        1068,
+        1287,
+        1373
+      ],
+      "latency_ms": 66.3
+    },
+    {
+      "id": "Q068",
+      "split": "dev",
+      "category": "unanswerable",
+      "question": "What is the stipend for a PhD student under the Junior Research Fellowship?",
+      "answerable": false,
+      "accepted": false,
+      "evidence_in_context": false,
+      "answer_ready": false,
+      "first_hit_rank": null,
+      "passage_chars": [
+        602,
+        1287,
+        1338,
+        969,
+        602,
+        702
+      ],
+      "latency_ms": 64.9
+    },
+    {
+      "id": "Q069",
+      "split": "dev",
+      "category": "unanswerable",
+      "question": "Does PM-KISAN give a subsidy for buying a tractor?",
+      "answerable": false,
+      "accepted": true,
+      "evidence_in_context": false,
+      "answer_ready": false,
+      "first_hit_rank": null,
+      "passage_chars": [
+        565,
+        855,
+        862,
+        452,
+        387,
+        943
+      ],
+      "latency_ms": 60.4
+    },
+    {
+      "id": "Q070",
+      "split": "heldout",
+      "category": "unanswerable",
+      "question": "What is the reservation percentage for sports quota in college admission?",
+      "answerable": false,
+      "accepted": true,
+      "evidence_in_context": false,
+      "answer_ready": false,
+      "first_hit_rank": null,
+      "passage_chars": [
+        627,
+        706,
+        1302,
+        705,
+        1365,
+        221
+      ],
+      "latency_ms": 68.7
+    },
+    {
+      "id": "Q071",
+      "split": "dev",
+      "category": "unanswerable",
+      "question": "How much laptop allowance does the PM-USP scholarship give?",
+      "answerable": false,
+      "accepted": true,
+      "evidence_in_context": false,
+      "answer_ready": false,
+      "first_hit_rank": null,
+      "passage_chars": [
+        702,
+        741,
+        842,
+        575,
+        1010,
+        734
+      ],
+      "latency_ms": 58.6
+    },
+    {
+      "id": "Q072",
+      "split": "heldout",
+      "category": "unanswerable",
+      "question": "Who won the cricket world cup in 2023?",
+      "answerable": false,
+      "accepted": false,
+      "evidence_in_context": false,
+      "answer_ready": false,
+      "first_hit_rank": null,
+      "passage_chars": [
+        520,
+        627,
+        1338,
+        1268,
+        350,
+        498
+      ],
+      "latency_ms": 47.9
+    }
+  ]
+}

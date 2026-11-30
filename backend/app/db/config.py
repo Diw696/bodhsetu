@@ -90,6 +90,10 @@ class DatabaseConfig:
     def from_env(cls, prefix: str = "NIYAMSETU_DB_") -> "DatabaseConfig":
         """Build from ``NIYAMSETU_DB_*``, or from a complete URL if given."""
         complete = os.environ.get(URL_VAR)
+        # The generic DATABASE_URL is honoured only when no NIYAMSETU_DB_* parts
+        # are set, so an unrelated global variable can never redirect the app.
+        if not complete and f"{prefix}NAME" not in os.environ:
+            complete = os.environ.get("DATABASE_URL")
         if complete:
             return cls(url=complete)
         port_raw = os.environ.get(f"{prefix}PORT", "5432")

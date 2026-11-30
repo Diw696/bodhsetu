@@ -1,8 +1,26 @@
-"""Tests for the auth and user management API endpoints."""
+"""Tests for the auth and user management API endpoints.
 
+These run against the module's in-memory fallback, never the database: they
+used to register a real "Test User" in the application database on every run
+(41 of them had accumulated in ``niyamsetu_app``). A unit test must not write
+to the data a person is using.
+"""
+
+import pytest
 from fastapi.testclient import TestClient
 
+import backend.app.api.auth as auth
 from backend.app.api.main import create_app
+
+
+@pytest.fixture(autouse=True)
+def no_database(monkeypatch):
+    def unavailable(*args, **kwargs):
+        raise RuntimeError("tests must not touch the application database")
+
+    monkeypatch.setattr(auth, "connection", unavailable)
+    monkeypatch.setattr(auth, "_MEMORY_USERS", {})
+    monkeypatch.setattr(auth, "_MEMORY_SESSIONS", {})
 
 
 def test_auth_flow_check_register_login() -> None:

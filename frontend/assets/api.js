@@ -219,6 +219,39 @@ function fmtDate(iso) {
 
 function plural(n, one, many) { return `${n} ${n === 1 ? one : (many || one + 's')}`; }
 
+/**
+ * A human label for a stored segment: "Section 3.2" when the detected number
+ * really looks like a section number, otherwise just "Passage".
+ *
+ * The segmenter records any number at the start of a line as a candidate
+ * clause number. In a press backgrounder that means figures -- "998.7 lakh
+ * applications", "46.1 per cent", "55.08 lakh" -- which a reader then saw as
+ * "998.7. clause". A real section number is small, has no leading zero, and
+ * is not immediately followed by a unit.
+ */
+function sectionLabel(clauseNumber, text, heading) {
+  const n = String(clauseNumber || '').trim().replace(/\.$/, '');
+  const head = heading ? String(heading).trim() : '';
+  const looksLikeSection = (() => {
+    if (!n) return false;
+    if (/^\(?[a-z]{1,3}\)?$/i.test(n)) return true;                 // (a), (iv)
+    if (!/^\d+(\.\d+){0,3}$/.test(n)) return false;
+    const parts = n.split('.');
+    if (parts.some((p) => p.length > 2 || (p.length > 1 && p[0] === '0'))) return false;
+    if (parts.some((p) => Number(p) > 60)) return false;
+    const after = String(text || '').trim().slice(n.length).trim().toLowerCase();
+    if (/^(\.|\s)*(per\s*cent|percent|%|lakh|crore|million|billion|thousand|km|kg|years?|days?|months?)\b/.test(after)) return false;
+    return true;
+  })();
+  if (looksLikeSection) return 'Section ' + n + (head ? ' — ' + head : '');
+  return head || 'Passage';
+}
+
+/** "page 3" or "pages 3–5". */
+function pageLabel(start, end) {
+  return start === end || !end ? `page ${start}` : `pages ${start}–${end}`;
+}
+
 function orDash(value) {
   if (value === null || value === undefined || value === '') return 'Not stated';
   return String(value);
@@ -227,11 +260,10 @@ function orDash(value) {
 /* ------------------------------------------------------------------- session */
 
 /**
- * The signed-in profile, if the teammate's auth flow stored one.
+ * The signed-in profile, as stored by the sign-in page.
  *
- * Auth is the teammate's module (frontend_backend.py + Supabase); nothing in
- * Library, Compare, Ask or ingestion requires it, so this only decorates the
- * header avatar and never gates a page.
+ * This only decorates the header and never decides what anyone may see: the
+ * server does that from the session token.
  */
 function currentUser() {
   try {
@@ -258,9 +290,7 @@ function userInitial() {
  * Only identifiers are stored locally; every saved item's title, pages and
  * text are re-read from the API when the Saved page renders, so nothing on
  * that page is a cached copy of document content. There is no `saved_items`
- * table and this does not invent one — adding one would mean a migration and
- * an account to hang it off, and the accounts live in the teammate's
- * Supabase project, not in PostgreSQL.
+ * table: saved references stay in this browser.
  */
 const SAVED_KEY = 'bodhsetu_saved_v1';
 
@@ -300,13 +330,14 @@ function removeSaved(item) {
 
 /* ---------------------------------------------------------------------- shell */
 
+// Ordered by BodhSetu's purpose: what changed, and what it means for you.
 const NAV = [
-  { href: 'user_home.html', label: 'Home', key: 'home' },
+  { href: 'user_home.html', label: 'Briefing', key: 'home' },
+  { href: 'updates.html', label: 'What changed', key: 'updates' },
+  { href: 'watch.html', label: 'Policy Watch', key: 'watch' },
+  { href: 'explore.html', label: 'Library', key: 'explore' },
   { href: 'chat.html', label: 'Ask', key: 'ask' },
-  { href: 'explore.html', label: 'Explore Policies', key: 'explore' },
-  { href: 'updates.html', label: 'My Updates', key: 'updates' },
-  { href: 'saved.html', label: 'Saved', key: 'saved' },
-  { href: 'add-document.html', label: 'Add Document', key: 'add' },
+  { href: 'persona.html', label: 'My profile', key: 'persona' },
 ];
 
 /**
@@ -318,6 +349,13 @@ const NAV = [
  */
 function mountHeader(activeKey) {
   const header = el('header', 'site');
+
+  const brand = el('a', 'brand');
+  brand.href = 'user_home.html';
+  brand.setAttribute('aria-label', 'BodhSetu briefing');
+  brand.appendChild(el('span', 'brand-mark', 'ब'));
+  brand.appendChild(el('span', 'brand-name', 'BodhSetu'));
+  header.appendChild(brand);
 
   const nav = el('nav');
   nav.setAttribute('aria-label', 'Main navigation');
@@ -376,7 +414,7 @@ function mountHeader(activeKey) {
 
     const profile = el('button', 'account-item', 'Profile / account');
     profile.type = 'button';
-    profile.addEventListener('click', () => { window.location.href = 'user_home.html'; });
+    profile.addEventListener('click', () => { window.location.href = 'persona.html'; });
     menu.appendChild(profile);
 
     const about = el('div', 'account-item account-detail', user.about || user.residence_area || 'About information not added yet');
@@ -424,6 +462,9 @@ function mountHeader(activeKey) {
     accountWrap.appendChild(account);
   }
 
+  const add = el('a', 'header-cta' + (activeKey === 'add' ? ' active' : ''), '+ Add a policy');
+  add.href = 'add-document.html';
+  right.appendChild(add);
   right.appendChild(select);
   right.appendChild(accountWrap);
   header.appendChild(nav);
@@ -442,3 +483,186 @@ function mountFooter(text) {
 function param(name) {
   return new URLSearchParams(window.location.search).get(name);
 }
+
+/* ------------------------------------------------------------- change table */
+
+const CHANGE_FIRST_ROWS = 12;
+
+function changeSource(label, ref) {
+  if (!ref) return null;
+  const link = el('a', 'src-link', label + ' · ' + pageLabel(ref.page_start, ref.page_end));
+  link.href = 'document.html?' + new URLSearchParams({
+    document_id: ref.document_id, version_id: ref.version_id, clause_id: ref.clause_id,
+  }).toString();
+  link.target = '_blank';
+  link.rel = 'noopener';
+  return link;
+}
+
+function changeCell(label, value, context) {
+  const cell = el('td');
+  cell.setAttribute('data-label', label);
+  cell.appendChild(el('div', 'ct-value', value));
+  // The sentence around the value, for reading it in place.
+  if (context && context !== value) cell.appendChild(el('div', 'ct-context', context));
+  return cell;
+}
+
+/**
+ * Render the rows of POST /api/compare/table. Everything is set as text.
+ * Used by Compare and by Policy Watch alerts, so they cannot drift apart.
+ */
+function renderChangeTable(container, rows, options) {
+  const opts = options || {};
+  clear(container);
+  if (!rows.length) {
+    container.appendChild(noteNode(null, 'No substantive changes', 'Only spacing or headings differ.'));
+    return;
+  }
+  const categories = [...new Set(rows.map((r) => r.category))];
+  const chips = el('div', 'ct-chips');
+  const table = el('table', 'change-table');
+  const head = el('tr');
+  ['What changed', 'Before', 'After', 'About you?', 'Source'].forEach((t) => head.appendChild(el('th', null, t)));
+  const thead = el('thead');
+  thead.appendChild(head);
+  table.appendChild(thead);
+  const body = el('tbody');
+  table.appendChild(body);
+  const more = el('button', 'ghost', '');
+  more.type = 'button';
+  let chosen = null;
+  let showAll = false;
+
+  const draw = () => {
+    clear(body);
+    const matching = rows.filter((r) => !chosen || r.category === chosen);
+    const shown = showAll ? matching : matching.slice(0, opts.limit || CHANGE_FIRST_ROWS);
+    shown.forEach((row) => {
+      const tr = el('tr');
+      const what = el('td');
+      what.setAttribute('data-label', 'What changed');
+      what.appendChild(el('span', 'ct-cat', row.category));
+      what.appendChild(el('div', 'ct-topic', row.topic));
+      if (row.uncertain_match) what.appendChild(el('span', 'tag modified', 'check this match'));
+      if (row.found_elsewhere) {
+        what.appendChild(el('span', 'tag unchanged', 'probably moved'));
+        tr.classList.add('ct-doubtful');
+      }
+      tr.appendChild(what);
+      const before = changeCell('Before', row.before, row.before_context);
+      const after = changeCell('After', row.after, row.after_context);
+      before.classList.add('ct-before');
+      after.classList.add('ct-after');
+      tr.appendChild(before);
+      tr.appendChild(after);
+      const about = el('td');
+      about.setAttribute('data-label', 'About you?');
+      const level = row.relevance && row.relevance.level;
+      const badge = el('span', level === 'mentions_you' ? 'tag strong' : 'tag unchanged',
+        level === 'mentions_you' ? 'Mentions you' : level === 'not_specific' ? 'Not specific' : '—');
+      badge.title = (row.relevance && row.relevance.reason) || 'Not checked';
+      about.appendChild(badge);
+      tr.appendChild(about);
+      const source = el('td');
+      source.setAttribute('data-label', 'Source');
+      [changeSource('Older', row.old_source), changeSource('Newer', row.new_source)]
+        .forEach((link) => { if (link) source.appendChild(link); });
+      source.appendChild(el('div', 'ct-context', '✓ checked against the page'));
+      tr.appendChild(source);
+      body.appendChild(tr);
+    });
+    more.hidden = matching.length <= shown.length;
+    more.textContent = `Show all ${matching.length}`;
+    Array.from(chips.children).forEach((chip) => {
+      chip.setAttribute('aria-pressed', String((chip.dataset.category || null) === chosen));
+    });
+  };
+
+  [[null, `All (${rows.length})`]]
+    .concat(categories.map((c) => [c, `${c} (${rows.filter((r) => r.category === c).length})`]))
+    .forEach(([category, label]) => {
+      const chip = el('button', 'pill', label);
+      chip.type = 'button';
+      if (category) chip.dataset.category = category;
+      chip.addEventListener('click', () => { chosen = category; showAll = false; draw(); });
+      chips.appendChild(chip);
+    });
+  more.addEventListener('click', () => { showAll = true; draw(); });
+  container.appendChild(chips);
+  container.appendChild(table);
+  container.appendChild(more);
+  draw();
+}
+
+/** The model-written summary, always labelled, with what the checker did. */
+function summaryNode(summary) {
+  if (!summary || !summary.text) return null;
+  const box = el('div', 'ct-summary');
+  box.appendChild(el('div', 'ct-summary-head', 'In plain words (written by the AI model)'));
+  String(summary.text).split('\n').filter((l) => l.trim()).forEach((line) => {
+    box.appendChild(el('p', null, line.replace(/\*\*/g, '')));
+  });
+  const rejected = (summary.rejected_figures || []).join(', ');
+  box.appendChild(el('div', 'ct-context',
+    'Only figures are checked automatically, not the wording. Rely on the table and its source pages.'));
+  box.appendChild(el('div', 'ct-context',
+    summary.status === 'verified'
+      ? 'Every figure above was found in the verified table'
+        + (rejected ? ` (a first draft was rejected for: ${rejected}).` : '.')
+      : summary.status === 'trimmed'
+        ? `Sentences with figures not in the table were removed (${rejected}).`
+        : 'Check the table below.'));
+  return box;
+}
+
+/* -------------------------------------------------------------- eligibility */
+
+const ELIGIBILITY_WORDS = {
+  meets_checked: ['All checked conditions met', 'tag strong'],
+  needs_info: ['Need more details', 'tag modified'],
+  not_eligible: ['Not eligible', 'tag removed'],
+};
+
+/** One scheme's rule-by-rule verdict, each condition with its quoted source. */
+function eligibilityCard(result) {
+  const card = el('div', 'card elig');
+  const top = el('div', 'elig-top');
+  top.appendChild(el('h3', null, result.short));
+  const [word, cls] = ELIGIBILITY_WORDS[result.status] || [result.status, 'tag'];
+  top.appendChild(el('span', cls, word));
+  card.appendChild(top);
+  card.appendChild(el('p', 'meta', result.summary));
+  const list = el('ul', 'elig-list');
+  result.checks.forEach((check) => {
+    const item = el('li', 'elig-' + check.outcome);
+    const mark = check.outcome === 'met' ? '✓' : check.outcome === 'not_met' ? '✕' : '?';
+    item.appendChild(el('span', 'elig-mark', mark));
+    const text = el('div');
+    text.appendChild(el('div', 'elig-label', check.label));
+    if (check.your_value) {
+      text.appendChild(el('div', 'ct-context', `Yours: ${check.your_value} (${check.value_from})`));
+    }
+    const why = el('details');
+    why.appendChild(el('summary', null, `Source, page ${check.page}`));
+    why.appendChild(el('blockquote', null, check.quote));
+    if (check.caveat) why.appendChild(el('div', 'ct-context', check.caveat));
+    text.appendChild(why);
+    item.appendChild(text);
+    list.appendChild(item);
+  });
+  card.appendChild(list);
+  const also = el('details');
+  also.appendChild(el('summary', null, 'What these rules cannot check'));
+  result.unchecked.forEach((line) => also.appendChild(el('p', 'ct-context', '• ' + line)));
+  card.appendChild(also);
+  const foot = el('p', 'meta', result.as_of + ' ');
+  const link = el('a', null, 'Official document ↗');
+  link.href = result.url;
+  link.target = '_blank';
+  link.rel = 'noopener';
+  foot.appendChild(link);
+  card.appendChild(foot);
+  return card;
+}
+

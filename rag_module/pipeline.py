@@ -34,10 +34,24 @@ from __future__ import annotations
 import logging
 import re
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Dict, List, Optional, Sequence
 
+from rag_module.chunking import public_segment
+from rag_module.citation.grounding import FigureReport, check_figures
 from rag_module.citation.verifier import CitationVerifier
+from rag_module.followup import contextualize, previous_context
+from rag_module.query_normalize import normalize_query
+from rag_module.reranking.cross_encoder import RERANK_POOL, rerank
+from rag_module.personalization import (
+    anchor_terms,
+    clean_profile,
+    describe_profile,
+    is_personal_question,
+    is_pure_intent_question,
+    expand_query,
+    strip_intent_words,
+)
 from rag_module.core.models import Citation, RAGQuery, RAGResponse, RetrievedPassage
 from rag_module.generation.context import (
     DEFAULT_CONTEXT_CHAR_BUDGET,
@@ -61,6 +75,14 @@ __all__ = ["AskPipeline", "SufficiencyVerdict", "assess_sufficiency", "MAX_QUEST
 #: message rather than silently truncated, because truncating the middle of a
 #: question changes what was asked.
 MAX_QUESTION_CHARS = 1000
+
+#: Questions that want an overview of a whole document, not one clause.
+_SUMMARY_RE = re.compile(
+    r"\b(summar(?:y|ise|ize|ised|ized)|overview|in brief|tl;?dr|main points|"
+    r"key points|key takeaways|what is (?:this|the) (?:policy|document|pdf|guideline)s? about|"
+    r"(?:explain|describe) (?:this|the) (?:policy|document|pdf))\b",
+    re.IGNORECASE,
+)
 
 #: Cosine similarity (multilingual-e5-small) above which dense retrieval alone
 #: counts as evidence. Measured on the live corpus: on-topic questions scored
@@ -237,18 +259,30 @@ def assess_sufficiency(
             words |= set(_content_words(passage.segment.clause_number))
         return {_fold(word) for word in words}
 
-    per_passage = [_passage_terms(passage) for passage in passages]
+    # A long word also counts as present when the passage has another form of
+    # it with the same first five letters: "excluded" / "exclusion",
+    # "eligible" / "eligibility". The keyword index does not stem, and without
+    # this a farmer asking who is "excluded" from PM-KISAN was refused while
+    # the retrieved guideline was entirely about its "exclusions".
+    def _with_prefixes(words: set) -> set:
+        return words | {"~" + w[:5] for w in words if len(w) >= 6}
+
+    def _keys(term: str) -> set:
+        folded_term = _fold(term)
+        return {folded_term} | ({"~" + folded_term[:5]} if len(folded_term) >= 6 else set())
+
+    per_passage = [_with_prefixes(_passage_terms(passage)) for passage in passages]
     corpus_terms: set = set()
     for words in per_passage:
         corpus_terms |= words
 
-    folded = {term: _fold(term) for term in terms}
-    unseen = [term for term in terms if folded[term] not in corpus_terms]
+    keys = {term: _keys(term) for term in terms}
+    unseen = [term for term in terms if not (keys[term] & corpus_terms)]
     unseen_share = sum(weights[t] for t in unseen) / total_weight
 
     best_coverage = 0.0
     for words in per_passage:
-        covered = sum(weights[t] for t in terms if folded[t] in words)
+        covered = sum(weights[t] for t in terms if keys[t] & words)
         best_coverage = max(best_coverage, covered / total_weight)
 
     if unseen_share > max_unseen_share:
@@ -301,6 +335,24 @@ def _list_terms(terms: Sequence[str], limit: int = 4) -> str:
     return ", ".join(shown[:-1]) + " or " + shown[-1]
 
 
+@dataclass
+class RetrievalResult:
+    """What retrieval decided for one question, before any generation."""
+
+    profile: Dict[str, str]
+    resolved: str
+    followed_up: bool
+    normalized: Any
+    search_text: str
+    personalization_meta: Dict[str, Any]
+    conversation_meta: Dict[str, Any]
+    detailed: List[Any]
+    passages: List[RetrievedPassage]
+    fusion_detail: Dict[str, Any]
+    document_id: Optional[str]
+    version_id: Optional[str]
+
+
 class AskPipeline:
     """Retrieve, generate and verify. Owns no corpus and no connections."""
 
@@ -316,8 +368,17 @@ class AskPipeline:
         context_char_budget: int = DEFAULT_CONTEXT_CHAR_BUDGET,
         max_passage_chars: int = DEFAULT_MAX_PASSAGE_CHARS,
         min_term_coverage: float = 0.25,
+        external: Optional[Any] = None,
+        reranker: Optional[Any] = None,
+        rerank_mode: str = "blend",
     ) -> None:
+        #: Optional cross-encoder that reorders retrieval's candidates.
+        self.reranker = reranker
+        self.rerank_mode = rerank_mode
         self.retriever = retriever
+        #: Optional ``ExternalDiscovery``. None (the default) means Ask never
+        #: leaves the stored collection -- which is also what every test gets.
+        self.external = external
         self.generator = generator if generator is not None else ExtractiveGenerator(
             context_char_budget=context_char_budget,
             max_passage_chars=max_passage_chars,
@@ -327,6 +388,28 @@ class AskPipeline:
         self.top_k = top_k
         self.candidate_depth = candidate_depth
         self.min_term_coverage = min_term_coverage
+
+    def _overview_passages(self, anchor: RetrievedPassage, limit: int = 14):
+        """Clauses spread evenly through the anchor's document, in reading order."""
+        segments = [
+            seg
+            for seg in getattr(self.retriever.bm25, "_segments", [])
+            if seg.document_id == anchor.document_id
+            and seg.version_id == anchor.version_id
+            and len((seg.text or "").strip()) >= 250
+        ]
+        if not segments:
+            return []
+        segments.sort(key=lambda seg: seg.ordinal)
+        if len(segments) > limit:
+            step = len(segments) / limit
+            segments = [segments[int(i * step)] for i in range(limit)]
+        return [
+            RetrievedPassage(
+                segment=seg, score=0.0, rank=rank, retrieval_method="summary"
+            )
+            for rank, seg in enumerate(segments, start=1)
+        ]
 
     # ------------------------------------------------------------------ ask
 
@@ -348,31 +431,162 @@ class AskPipeline:
                 status="question_too_long",
             )
 
+        found = self._retrieve(query, question)
+        profile = found.profile
+        resolved, followed_up, normalized = found.resolved, found.followed_up, found.normalized
+        search_text = found.search_text
+        personalization_meta = found.personalization_meta
+        conversation_meta = found.conversation_meta
+        detailed, passages, fusion_detail = found.detailed, found.passages, found.fusion_detail
+        document_id, version_id = found.document_id, found.version_id
+
+        # "Summarise this policy" is not a lookup: the top 5 keyword hits give a
+        # lopsided summary. Spread the evidence across the whole document.
+        summary_mode = bool(passages) and bool(_SUMMARY_RE.search(question))
+        return self._answer_from(
+            query, question, started, found, summary_mode,
+            profile, resolved, followed_up, normalized, search_text,
+            personalization_meta, conversation_meta, detailed, passages,
+            fusion_detail, document_id, version_id,
+        )
+
+    # ------------------------------------------------------------- retrieve
+
+    def retrieve(self, query: RAGQuery) -> "RetrievalResult":
+        """Retrieval only: follow-up, normalisation, hybrid search, access
+        filter and rerank -- exactly the evidence ``ask`` would use, with no
+        model call. The agent layer uses this to share evidence between agents.
+        """
+        return self._retrieve(query, query.question.strip())
+
+    def _retrieve(self, query: RAGQuery, question: str) -> "RetrievalResult":
         document_id = _single(query.document_ids)
         version_id = _single(query.version_ids)
 
+        # Personal questions are *searched* with the reader's profile vocabulary
+        # added; the question that is displayed, gated and answered is the one
+        # they typed. With no profile, or a non-personal question, this is a no-op.
+        profile = clean_profile(query.user_profile)
+        # A follow-up ("what about its age limit?") is searched and gated with
+        # the earlier question that names its subject.
+        resolved = contextualize(question, query.history)
+        followed_up = resolved != question
+        # Spelling and Hinglish. The user's words stay in the search; the tidied
+        # form is added to it, and is what the keyword gate reads.
+        normalized = normalize_query(
+            resolved, getattr(self.retriever.bm25, "vocabulary", ())
+        )
+        if normalized.changed:
+            resolved = normalized.text
+        if followed_up or normalized.changed:
+            search_text = normalized.search_text
+        else:
+            search_text = expand_query(question, profile)
+        personalized = bool(profile)
+        personalization_meta: Dict[str, Any] = {
+            "applied": personalized,
+            "summary": describe_profile(profile),
+            "fields": sorted(profile),
+            "search_expanded": not followed_up and search_text != question,
+            "search_text": search_text if search_text != question else None,
+        }
+        conversation_meta: Dict[str, Any] = {
+            "follow_up": followed_up,
+            "carried_from": previous_context(query.history) if followed_up else [],
+            "normalization": normalized.to_dict(),
+        }
+        if normalized.changed:
+            personalization_meta["search_expanded"] = False
+
+        hidden = set(query.hidden_document_ids or [])
+        want = max(self.top_k, query.top_k)
+        # The reranker chooses from a wider pool than is finally kept.
+        pool = want if self.reranker is None else max(want, RERANK_POOL)
         detailed = self.retriever.retrieve_with_detail(
-            question,
-            top_k=max(self.top_k, query.top_k),
+            search_text,
+            # Over-fetch when some documents are off limits, then drop them:
+            # one shared index, filtered per asker, rather than one per account.
+            top_k=pool if not hidden else max(want * 8, pool, self.candidate_depth),
             document_id=document_id,
             version_id=version_id,
-            candidate_depth=self.candidate_depth,
+            candidate_depth=max(self.candidate_depth, pool)
+            if not hidden else max(self.candidate_depth, want * 8, pool),
         )
+        if hidden:
+            detailed = [
+                (passage, detail)
+                for passage, detail in detailed
+                if passage.document_id not in hidden
+            ][:pool]
+        if self.reranker is not None:
+            # Read beside the tidied question (translated, spelling fixed), not
+            # the raw words plus profile terms added only to widen the search.
+            detailed = rerank(
+                self.reranker, resolved, detailed, top_k=want, mode=self.rerank_mode
+            )
         passages = [passage for passage, _ in detailed]
         fusion_detail = {
             passage.clause_id: detail for passage, detail in detailed
         }
+        return RetrievalResult(
+            profile=profile, resolved=resolved, followed_up=followed_up,
+            normalized=normalized, search_text=search_text,
+            personalization_meta=personalization_meta,
+            conversation_meta=conversation_meta, detailed=detailed,
+            passages=passages, fusion_detail=fusion_detail,
+            document_id=document_id, version_id=version_id,
+        )
 
+    def _answer_from(
+        self, query, question, started, found, summary_mode,
+        profile, resolved, followed_up, normalized, search_text,
+        personalization_meta, conversation_meta, detailed, passages,
+        fusion_detail, document_id, version_id,
+    ) -> RAGResponse:
+        if summary_mode:
+            overview = self._overview_passages(passages[0])
+            if overview:
+                passages = overview
+                fusion_detail = {}
+
+        # Gate on what the user typed. For a personalised question the intent
+        # words ("best", "help", "improve my salary") are not vocabulary any
+        # document contains, so they are dropped from the gate; if nothing
+        # distinctive remains, the profile-expanded text is gated instead, with
+        # the unseen-word limit relaxed because that text is deliberately broad.
+        gate_text, gate_kwargs = resolved, {}
+        if (
+            not followed_up
+            and not normalized.changed
+            and profile
+            and is_personal_question(question)
+        ):
+            distinctive = strip_intent_words(question)
+            if distinctive:
+                # The user named a topic ("PM Kisan"): hold it to the normal
+                # standard, so a word the corpus has never seen still refuses.
+                gate_text = distinctive
+            elif search_text != question:
+                gate_text = search_text
+                gate_kwargs = {"max_unseen_share": 0.8}
         verdict = assess_sufficiency(
-            question,
+            gate_text,
             passages,
             idf=self.retriever.bm25.term_idf,
             min_term_coverage=self.min_term_coverage,
+            **gate_kwargs,
         )
 
         # The lexical gate above only counts shared words, so a paraphrase
         # ("get paid" vs "stipend") is refused even when dense retrieval found
         # the right clause. If the meaning-based score is high, trust it.
+        if summary_mode and passages:
+            verdict = SufficiencyVerdict(
+                sufficient=True,
+                reason="Summary request: clauses were sampled across the document.",
+                matched_passages=len(passages),
+            )
+
         if not verdict.sufficient and passages:
             dense_scores = [
                 detail.get("component_scores", {}).get("dense")
@@ -388,6 +602,92 @@ class AskPipeline:
                     ),
                     matched_passages=len(passages),
                     term_coverage=verdict.term_coverage,
+                    unseen_term_share=verdict.unseen_term_share,
+                    unseen_terms=list(verdict.unseen_terms),
+                )
+
+        # A farmer asking "what is best for me" must not be shown an engineering
+        # internship policy just because it was the least-bad keyword match. When
+        # the question names no topic of its own and none of the stored passages
+        # is about this kind of person, the stored collection has nothing for them.
+        profile_mismatch = False
+        if (
+            profile
+            and passages
+            and not summary_mode
+            and not followed_up
+            and not normalized.changed
+            and search_text != question
+            and is_pure_intent_question(question)
+        ):
+            anchors = anchor_terms(profile)
+            if anchors and not any(
+                anchors & set(re.findall(r"[a-z][a-z-]+", p.text.lower()))
+                for p in passages
+            ):
+                profile_mismatch = True
+                personalization_meta["profile_mismatch"] = True
+                passages = []
+                fusion_detail = {}
+                verdict = SufficiencyVerdict(
+                    sufficient=False,
+                    reason=(
+                        "None of the documents stored in this collection are about "
+                        f"{describe_profile(profile).split(' · ')[0].lower()}s, so "
+                        "they cannot answer this for you."
+                    ),
+                    matched_passages=0,
+                )
+
+        # The user named something the stored collection has never seen ("PM
+        # Kisan"), the keyword gate let weak matches through, and an official
+        # source on exactly that exists: go there instead of answering from
+        # an unrelated document.
+        if (
+            verdict.sufficient
+            and verdict.unseen_terms
+            and not summary_mode
+            and self.external is not None
+            and query.use_external
+            and self.external.names_topic(verdict.unseen_terms)
+            and self.external.covers(resolved, profile)
+        ):
+            verdict = SufficiencyVerdict(
+                sufficient=False,
+                reason=(
+                    "The stored documents never mention "
+                    + ", ".join(f"“{t}”" for t in verdict.unseen_terms[:3])
+                    + "."
+                ),
+                matched_passages=0,
+                unseen_terms=list(verdict.unseen_terms),
+            )
+
+        # Outside evidence is a fallback, never a supplement: it is read only when
+        # the stored documents cannot answer, and it is labelled as outside.
+        external_meta: Dict[str, Any] = {"used": False, "notes": [], "sources": []}
+        if not verdict.sufficient and self.external is not None and query.use_external:
+            found = self.external.discover(resolved, profile, limit=6)
+            external_meta.update(
+                notes=found.notes, sources=found.sources, search_text=found.search_text
+            )
+            if found.passages:
+                passages = found.passages
+                fusion_detail = {}
+                external_meta["used"] = True
+                external_meta["official"] = found.has_official
+                verdict = SufficiencyVerdict(
+                    sufficient=True,
+                    reason="Answered from outside sources; the stored documents had nothing relevant.",
+                    matched_passages=len(passages),
+                )
+            elif profile_mismatch:
+                verdict = SufficiencyVerdict(
+                    sufficient=False,
+                    reason=verdict.reason
+                    + " No outside source could be read either"
+                    + (f" ({'; '.join(found.notes)})." if found.notes else "."),
+                    matched_passages=0,
                 )
 
         if not verdict.sufficient:
@@ -400,11 +700,24 @@ class AskPipeline:
                 extra={
                     "sufficiency": verdict.to_dict(),
                     "fusion": fusion_detail,
+                    "personalization": personalization_meta,
+                    "conversation": conversation_meta,
+                    "external": external_meta,
                 },
             )
 
+        generate_kwargs: Dict[str, Any] = {"document_titles": self.document_titles}
+        if profile:
+            # Only passed when there is one, so a generator written before
+            # personalisation existed keeps working unchanged.
+            generate_kwargs["user_profile"] = profile
+        asked = question
+        if followed_up:
+            # The model sees what "it" refers to, and which part is the question.
+            earlier = " / ".join(conversation_meta["carried_from"])
+            asked = f"{question}\n(This follows the earlier question: {earlier})"
         outcome: GenerationOutcome = self.generator.generate(
-            question, passages, document_titles=self.document_titles
+            asked, passages, **generate_kwargs
         )
 
         if outcome.failed:
@@ -417,6 +730,9 @@ class AskPipeline:
                 extra={
                     "sufficiency": verdict.to_dict(),
                     "fusion": fusion_detail,
+                    "personalization": personalization_meta,
+                    "conversation": conversation_meta,
+                    "external": external_meta,
                     "generation": {
                         "mode": outcome.generation_mode,
                         "provider": outcome.provider,
@@ -426,8 +742,24 @@ class AskPipeline:
                 },
             )
 
+        # Model-written text only: an extractive answer is the source verbatim.
+        figures = FigureReport(answer=outcome.answer)
+        if outcome.generation_mode == "llm":
+            sources = [b.render(self.document_titles) for b in outcome.context.blocks]
+            figures = check_figures(
+                outcome.answer,
+                [*sources, asked, *query.history, describe_profile(profile)],
+            )
+        answer_text = figures.answer
+        if figures.removed_sentences and not answer_text.strip():
+            answer_text = (
+                "I found related passages, but the answer stated figures that "
+                "are not in them, so I have not shown it. Please read the "
+                "passages below."
+            )
+
         report = self.verifier.build_citations(
-            outcome.answer,
+            answer_text,
             outcome.marker_to_passage,
             document_titles=self.document_titles,
         )
@@ -437,6 +769,12 @@ class AskPipeline:
         # suppressed -- suppressing it hides a real defect -- but it is marked,
         # and the API and UI both show the warning.
         warnings: List[str] = []
+        if figures.removed_sentences:
+            warnings.append(
+                f"{len(figures.removed_sentences)} sentence(s) were removed because "
+                "they stated a number that is not in the source passages "
+                f"({', '.join(figures.unsupported[:4])})."
+            )
         if report.unknown_markers:
             warnings.append(
                 "The model referred to "
@@ -454,7 +792,21 @@ class AskPipeline:
                 "passage(s) did not fit in the model's context."
             )
 
-        answer = _strip_unknown_markers(outcome.answer, report.unknown_markers)
+        answer = _strip_unknown_markers(answer_text, report.unknown_markers)
+        # Search chunks leave the pipeline under real clause ids: the cited
+        # member where there is one, otherwise the chunk's first clause.
+        public_ids = {
+            p.clause_id: public_segment(
+                p.segment, report.resolved_clause_ids.get(p.clause_id)
+            ).clause_id
+            for p in passages
+        }
+        passages = _publish(
+            passages,
+            report.resolved_clause_ids,
+            {b.clause_id: b.marker for b in outcome.context.blocks},
+        )
+        fusion_detail = {public_ids.get(k, k): v for k, v in fusion_detail.items()}
 
         return RAGResponse(
             query=question,
@@ -469,10 +821,14 @@ class AskPipeline:
             latency_ms=(time.perf_counter() - started) * 1000.0,
             metadata={
                 "status": "answered",
+                "personalization": personalization_meta,
+                "conversation": conversation_meta,
+                "external": external_meta,
                 "generation": {
                     "mode": outcome.generation_mode,
                     "provider": outcome.provider,
                     "model": outcome.model,
+                    "refused": not outcome.sufficient_evidence,
                     "latency_ms": outcome.latency_ms,
                     "prompt_tokens": outcome.prompt_tokens,
                     "completion_tokens": outcome.completion_tokens,
@@ -485,16 +841,21 @@ class AskPipeline:
                 },
                 "context": {
                     "markers": {
-                        block.marker: block.clause_id
+                        block.marker: public_ids.get(block.clause_id, block.clause_id)
                         for block in outcome.context.blocks
                     },
                     "blocks": len(outcome.context.blocks),
                     "chars": outcome.context.total_chars,
                     "budget_chars": outcome.context.budget_chars,
-                    "dropped_clause_ids": outcome.context.dropped_clause_ids,
-                    "duplicate_clause_ids": outcome.context.duplicate_clause_ids,
+                    "dropped_clause_ids": [
+                        public_ids.get(i, i) for i in outcome.context.dropped_clause_ids
+                    ],
+                    "duplicate_clause_ids": [
+                        public_ids.get(i, i) for i in outcome.context.duplicate_clause_ids
+                    ],
                 },
                 "citation_report": report.to_dict(),
+                "figure_check": figures.to_dict(),
                 "sufficiency": verdict.to_dict(),
                 "fusion": fusion_detail,
                 "warnings": warnings,
@@ -529,12 +890,41 @@ class AskPipeline:
             answer=answer,
             sufficient_evidence=False,
             citations=[],
-            retrieved_passages=list(passages or []),
+            retrieved_passages=_publish(list(passages or [])),
             segmentation_method=query.segmentation_method,
             retrieval_strategy="hybrid" if self.retriever.is_hybrid else "bm25",
             latency_ms=(time.perf_counter() - started) * 1000.0,
             metadata=metadata,
         )
+
+
+def _publish(
+    passages: Sequence[RetrievedPassage],
+    resolved: Optional[Dict[str, str]] = None,
+    markers: Optional[Dict[str, str]] = None,
+) -> List[RetrievedPassage]:
+    """Replace each search chunk's internal id with a real clause id.
+
+    ``markers`` (internal id -> "S1") is recorded on the passage itself: two
+    pieces of one long clause can share a public id, so the id alone cannot
+    say which source marker a passage was given.
+    """
+    resolved = resolved or {}
+    published = []
+    for p in passages:
+        segment = public_segment(p.segment, resolved.get(p.clause_id))
+        marker = (markers or {}).get(p.clause_id)
+        if marker:
+            segment = replace(segment, metadata={**(segment.metadata or {}), "marker": marker})
+        published.append(
+            RetrievedPassage(
+                segment=segment,
+                score=p.score,
+                rank=p.rank,
+                retrieval_method=p.retrieval_method,
+            )
+        )
+    return published
 
 
 def _single(values: Optional[Sequence[str]]) -> Optional[str]:
