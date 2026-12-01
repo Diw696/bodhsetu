@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BodhSetu — Find a policy</title>
+  <meta name="description" content="Search official government sites for policies, schemes, notifications and guidelines, check each document, and add it to your Library.">
+  <link rel="icon" href="favicon.png">
+  <link rel="stylesheet" href="assets/bodhsetu.css">
+  <style>
+    .search-bar { display: flex; gap: 10px; margin: 18px 0 8px; }
+    .search-bar input { flex: 1; height: 54px; font-size: 1.02rem; padding: 0 18px; border: 1px solid var(--line);
+      border-radius: 10px; background: #fff; }
+    .search-bar button { height: 54px; padding: 0 26px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+    .result { display: grid; gap: 8px; }
+    .result-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+    .result-head h3 { font-size: 1.05rem; line-height: 1.35; }
+    .facts { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .86rem; color: var(--muted); }
+    .facts b { color: var(--ink); font-weight: 600; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 4px; }
+    .actions .btn, .actions button { height: 40px; padding: 0 16px; font-size: .9rem; }
+    .reason { font-size: .86rem; color: var(--muted); }
+    .attach { display: flex; gap: 8px; align-items: center; font-size: .86rem; color: var(--muted); }
+    .attach select { height: 36px; max-width: 280px; }
+    .providers { font-size: .82rem; color: var(--muted); margin-top: 6px; }
+    .or-upload { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); }
+    @media (max-width: 600px) { .search-bar { flex-direction: column; } .search-bar button { width: 100%; } .result-head { flex-direction: column; } }
+  </style>
+</head>
+<body>
+  <main class="site" id="main">
+    <p class="eyebrow">Policy discovery</p>
+    <h1 class="display">Find an official <em>policy.</em></h1>
+    <p class="lead">Search government policies, schemes, notifications and guidelines. BodhSetu only shows documents on official government sites, checks each file before it enters your Library, and never treats a search result as verified just because it was found.</p>
+
+    <form class="search-bar" id="searchForm" role="search">
+      <label for="q" class="sr-only" hidden>Search official sources</label>
+      <input id="q" name="q" autocomplete="off" maxlength="200" placeholder="e.g. PM-KISAN latest guidelines" required>
+      <button type="submit" id="go">Search</button>
+    </form>
+    <div class="chips" id="examples"></div>
+    <p class="providers" id="providers"></p>
+
+    <div id="results" aria-live="polite"></div>
+
+    <section class="card" style="margin-top:22px">
+      <h3>Have a link to an official document?</h3>
+      <p class="meta">Paste an https link from a government site (.gov.in, .nic.in, RBI, NABARD). BodhSetu fetches it and checks it.</p>
+      <form class="search-bar" id="pasteForm" style="margin-top:10px">
+        <input id="pasteUrl" type="url" maxlength="1000" placeholder="https://…gov.in/…/guidelines.pdf" required>
+        <button type="submit" class="ghost">Check link</button>
+      </form>
+      <div id="pasteResult"></div>
+    </section>
+
+    <p class="or-upload">Already have the PDF? <a href="add-document.html">Upload it yourself</a> · Want to see what changed between two versions? <a href="updates.html">Compare them</a>.</p>
+  </main>
+
+  <script src="assets/api.js"></script>
+  <script>
+    mountHeader('add');
+    mountFooter('Only official government sites are searched. Your search words go to the search service; nothing from your profile does.');
+
+    const STATUS = {
+      DISCOVERED: ['Found on an official site — not checked yet', 'warn'],
+      PENDING_VERIFICATION: ['Needs another check', 'warn'],
+      VERIFIED: ['Verified document', 'ok'],
+      PROCESSED: ['In BodhSetu', 'ok'],
+      SUPERSEDED: ['Superseded', 'bad'],
+      REJECTED: ['Rejected', 'bad'],
+    };
+    const VIA = { registry: 'BodhSetu’s curated list', tavily: 'web search of government sites', pasted: 'your link', attachment: 'linked from an official page' };
+    let myDocs = null;
+
+    function chip(status) {
+      const [label, kind] = STATUS[status] || [status, ''];
+      return el('span', 'status-chip ' + kind, label);
+    }
+
+    async function loadMyDocs() {
+      if (myDocs !== null || !currentUser()) return myDocs || [];
+      try {
+        const data = await apiGet('/documents', { limit: 100 });
+        myDocs = (data.items || []).map((d) => ({ id: d.document_id, title: d.title }));
+      } catch (err) { myDocs = []; }
+      return myDocs;
+    }
+
+    function factsLine(r) {
+      const facts = el('div', 'facts');
+      const add = (k, v, note) => { if (!v) return; const s = el('span'); s.appendChild(el('b', null, k + ' ')); s.appendChild(document.createTextNode(v + (note ? ` (${note})` : ''))); facts.appendChild(s); };
+      add('Source', r.host);
+      add('Issued by', r.authority, { registry: 'curated list', domain: 'site owner', document_text: 'from the document' }[r.authority_basis]);
+      add('Date', r.publication_date ? fmtDate(r.publication_date) : null, 'stated in the document');
+      if (!r.publication_date && r.published_hint) add('Search date', String(r.published_hint).slice(0, 10), 'when the search engine saw it, not the policy date');
+      add('Reference', r.reference_no);
+      if (r.page_count) add('Pages', String(r.page_count));
+      add('Found via', VIA[r.found_via] || r.found_via);
+      return facts;
+    }
+
+    async function resultCard(r) {
+      const card = el('article', 'card result');
+      const head = el('div', 'result-head');
+      const h = el('h3');
+      const a = el('a', null, r.title || r.url.split('/').pop());
+      a.href = r.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      h.appendChild(a);
+      head.appendChild(h);
+      head.appendChild(chip(r.status));
+      card.appendChild(head);
+      if (r.snippet) card.appendChild(el('p', 'meta', r.snippet.length > 260 ? r.snippet.slice(0, 260) + '…' : r.snippet));
+      card.appendChild(factsLine(r));
+      if (r.status_reason) card.appendChild(el('p', 'reason', r.status_reason));
+
+      const actions = el('div', 'actions');
+      const open = el('a', 'btn ghost', 'Open original ↗');
+      open.href = r.url; open.target = '_blank'; open.rel = 'noopener noreferrer';
+      const out = el('div');
+
+      if (r.in_library || (r.status === 'PROCESSED' && r.document_id && r.in_library !== false)) {
+        const view = el('a', 'btn', 'Open in Library');
+        view.href = 'document.html?' + new URLSearchParams({ document_id: r.library_document_id || r.document_id });
+        actions.appendChild(view);
+      } else if (r.status !== 'REJECTED') {
+        const verify = el('button', 'ghost', r.status === 'VERIFIED' ? 'Check again' : 'Check this document');
+        verify.type = 'button';
+        const add = el('button', null, 'Add to my Library');
+        add.type = 'button';
+        let attach = null;
+        const docs = await loadMyDocs();
+        if (docs.length) {
+          attach = el('select');
+          attach.appendChild(el('option', null, 'as a new policy'));
+          attach.options[0].value = '';
+          docs.forEach((d) => { const o = el('option', null, 'as a newer version of: ' + d.title.slice(0, 60)); o.value = d.id; attach.appendChild(o); });
+        }
+        verify.addEventListener('click', () => act('/discover/verify', { url: r.url }, card, verify, 'Checking…'));
+        add.addEventListener('click', () => {
+          if (!currentUser()) { window.location.href = 'login.html'; return; }
+          const body = { url: r.url };
+          if (attach && attach.value) body.attach_to_document_id = attach.value;
+          act('/discover/add', body, card, add, 'Checking and adding…');
+        });
+        actions.appendChild(add);
+        actions.appendChild(verify);
+        if (attach) { const w = el('label', 'attach'); w.appendChild(document.createTextNode('Add ')); w.appendChild(attach); actions.appendChild(w); }
+      }
+      actions.appendChild(open);
+      card.appendChild(actions);
+      card.appendChild(out);
+      return card;
+    }
+
+    async function act(path, body, card, button, busy) {
+      const label = button.textContent;
+      button.disabled = true;
+      button.textContent = '';
+      button.appendChild(el('span', 'spinner'));
+      button.appendChild(document.createTextNode(' ' + busy));
+      try {
+        const data = await apiPost(path, body);
+        const fresh = await resultCard({ ...data, in_library: data.added ? true : undefined,
+                                         library_document_id: data.document_id });
+        fresh.classList.add('reveal');
+        if (data.message) fresh.appendChild(noteNode('good', data.message, ''));
+        (data.attachments || []).forEach(async (att) => fresh.appendChild(await resultCard(att)));
+        card.replaceWith(fresh);
+      } catch (err) {
+        button.disabled = false;
+        button.textContent = label;
+        const old = card.querySelector('.state, .note');
+        if (old) old.remove();
+        showError(card, err, 'this document');
+      }
+    }
+
+    async function search(q) {
+      const box = $('results');
+      clear(box);
+      showSkeleton(box, 3);
+      $('go').disabled = true;
+      history.replaceState(null, '', '?' + new URLSearchParams({ q }));
+      try {
+        const data = await apiGet('/discover', { q });
+        clear(box);
+        const p = data.providers || {};
+        $('providers').textContent = p.tavily === 'not_configured'
+          ? 'Searched BodhSetu’s curated list of official sources. Web search of government sites is not configured.'
+          : (String(p.tavily || '').startsWith('unavailable')
+            ? 'Web search of government sites is unavailable right now, so only the curated list was searched.'
+            : `Searched the curated list and government websites${data.rejected_non_official ? ` · ${plural(data.rejected_non_official, 'non-official result')} left out` : ''}.`);
+        if (!data.results.length) {
+          box.appendChild(noteNode(null, 'No official document found',
+            'Try the scheme’s full name or its department, or paste a link to the official document below.'));
+          return;
+        }
+        box.appendChild(el('p', 'meta', data.note));
+        for (const r of data.results) box.appendChild(await resultCard(r));
+      } catch (err) {
+        clear(box);
+        showError(box, err, 'the search');
+      } finally {
+        $('go').disabled = false;
+      }
+    }
+
+    ['PM-KISAN operational guidelines', 'Kisan Credit Card master circular', 'PM Fasal Bima Yojana guidelines',
+     'National Scholarship Portal guidelines'].forEach((ex) => {
+      const b = el('button', 'pill', ex);
+      b.type = 'button';
+      b.addEventListener('click', () => { $('q').value = ex; search(ex); });
+      $('examples').appendChild(b);
+    });
+
+    $('searchForm').addEventListener('submit', (e) => { e.preventDefault(); const q = $('q').value.trim(); if (q) search(q); });
+    $('pasteForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const box = $('pasteResult');
+      clear(box);
+      const placeholder = el('article', 'card');
+      box.appendChild(placeholder);
+      const btn = e.target.querySelector('button');
+      await act('/discover/verify', { url: $('pasteUrl').value.trim() }, placeholder, btn, 'Checking…');
+      btn.disabled = false; btn.textContent = 'Check link';
+    });
+
+    const initial = param('q');
+    if (initial) { $('q').value = initial; search(initial); }
+  </script>
+</body>
+</html>

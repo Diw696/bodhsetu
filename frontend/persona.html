@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BodhSetu — My Profile</title>
+  <meta name="description" content="What the assistant remembers about you, and which schemes' rules you meet.">
+  <link rel="stylesheet" href="assets/bodhsetu.css">
+  <style>
+    .fact { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 0; border-top:1px solid var(--line); flex-wrap:wrap; }
+    .fact .v { font-weight:700; }
+    .two { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1.5fr); gap:26px; align-items:start; }
+    .ask-row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:8px 0 4px; }
+    .ask-row label { flex:1 1 100%; font-size:.88rem; }
+    .ask-row input, .ask-row select { width:auto; min-width:160px; flex:1; }
+    .ask-row button, .fact button { width:auto; }
+    @media (max-width: 860px) { .two { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main class="site wide" id="main">
+    <p class="eyebrow">Bridging policies. Connecting people.</p>
+    <h1 class="display">What I know <em>about you.</em></h1>
+    <p class="lead">Only details you confirm are used. Saved details stay in this app: they are not added to anything sent to the AI model or to outside websites. (A question you type is sent to the model to be answered, including anything you write in it.) Eligibility is decided by fixed rules, each quoted from the scheme's own document.</p>
+
+    <div id="signedOut" hidden></div>
+    <div class="two" id="content" hidden>
+      <section>
+        <div id="proposals"></div>
+        <h2 class="section">Remembered</h2>
+        <div id="facts"></div>
+        <p style="margin-top:10px"><button type="button" class="link" id="forgetAll" hidden>Forget everything</button></p>
+
+        <h2 class="section" style="margin-top:24px">Add a detail</h2>
+        <div class="ask-row">
+          <label for="addKey">Detail</label>
+          <select id="addKey" class="compact"></select>
+        </div>
+        <div id="addValue"></div>
+        <p class="meta" style="margin-top:8px">You can also just tell the assistant, for example “My family earns 3 lakh a year”.</p>
+        <p class="state inline" id="message" role="status" aria-live="polite"></p>
+      </section>
+      <section>
+        <h2 class="section">Used to work out policy impact</h2>
+        <p class="meta">What the impact checks read about you, and where it came from. Change it on your profile or here; affected results are recomputed.</p>
+        <div id="impactFacts"><p class="meta">Loading…</p></div>
+        <h2 class="section" style="margin-top:24px">Schemes checked for you</h2>
+        <div id="eligibility"></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="assets/api.js"></script>
+  <script>
+    mountHeader('persona');
+    mountFooter('Eligibility here is a rule check, not an official decision. Confirm on the official scheme page.');
+
+    let available = [];
+
+    /** A question with the right input for its kind, saving on submit. */
+    function askForm(spec, label) {
+      const form = el('form', 'ask-row');
+      const id = 'q-' + spec.fact_key + '-' + Math.random().toString(36).slice(2, 7);
+      const title = el('label', null, label || spec.question);
+      title.setAttribute('for', id);
+      let input;
+      if (spec.kind === 'choice') {
+        input = el('select', 'compact');
+        spec.choices.forEach((c) => {
+          const option = el('option', null, c.charAt(0).toUpperCase() + c.slice(1));
+          option.value = c;
+          input.appendChild(option);
+        });
+      } else {
+        input = el('input');
+        input.type = 'text';
+        input.inputMode = spec.kind === 'number' ? 'decimal' : 'text';
+        input.placeholder = spec.kind === 'money' ? 'e.g. 3 lakh or 300000' : 'Number';
+        input.required = true;
+      }
+      input.id = id;
+      const save = el('button', null, 'Save');
+      save.type = 'submit';
+      form.append(title, input, save);
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        saveFact(spec.fact_key, input.value);
+      });
+      return form;
+    }
+
+    async function saveFact(key, value) {
+      $('message').textContent = '';
+      try {
+        await apiPost('/me/facts', { key: key, value: value });
+        await load();
+      } catch (err) {
+        $('message').textContent = err.message;
+      }
+    }
+
+    async function forget(path) {
+      try { await apiDelete(path); await load(); }
+      catch (err) { $('message').textContent = err.message; }
+    }
+
+    function renderFacts(data) {
+      const proposals = $('proposals');
+      clear(proposals);
+      data.proposed.forEach((fact) => {
+        const box = el('div', 'note good');
+        box.appendChild(el('h2', null, `Remember: ${fact.label} — ${fact.display}?`));
+        if (fact.said) box.appendChild(el('p', null, `You said: “${fact.said}”`));
+        const row = el('div', 'row keep');
+        const yes = el('button', null, 'Yes, remember');
+        yes.type = 'button';
+        yes.addEventListener('click', () => saveFact(fact.key, fact.value));
+        const no = el('button', 'ghost', 'No');
+        no.type = 'button';
+        no.addEventListener('click', () => forget(`/me/facts/${encodeURIComponent(fact.key)}?proposed_only=true`));
+        row.append(yes, no);
+        box.appendChild(row);
+        proposals.appendChild(box);
+      });
+
+      const list = $('facts');
+      clear(list);
+      if (!data.facts.length) list.appendChild(el('p', 'meta', 'Nothing saved yet.'));
+      data.facts.forEach((fact) => {
+        const row = el('div', 'fact');
+        const text = el('div');
+        text.appendChild(el('div', 'meta', fact.label));
+        text.appendChild(el('div', 'v', fact.display));
+        if (fact.said) text.appendChild(el('div', 'ct-context', `You said: “${fact.said}”`));
+        const remove = el('button', 'link', 'Forget');
+        remove.type = 'button';
+        remove.addEventListener('click', () => forget(`/me/facts/${encodeURIComponent(fact.key)}`));
+        row.append(text, remove);
+        list.appendChild(row);
+      });
+      $('forgetAll').hidden = !data.facts.length && !data.proposed.length;
+
+      available = data.available;
+      const select = $('addKey');
+      const chosen = select.value;
+      clear(select);
+      available.forEach((spec) => {
+        const option = el('option', null, spec.label);
+        option.value = spec.key;
+        select.appendChild(option);
+      });
+      if (chosen) select.value = chosen;
+      renderAdd();
+    }
+
+    function renderAdd() {
+      const spec = available.find((s) => s.key === $('addKey').value);
+      clear($('addValue'));
+      if (spec) $('addValue').appendChild(askForm(Object.assign({ fact_key: spec.key }, spec)));
+    }
+
+    function renderEligibility(data) {
+      const box = $('eligibility');
+      clear(box);
+      data.schemes.forEach((result) => {
+        const card = eligibilityCard(result);
+        if (result.for_you && result.questions.length) {
+          const next = el('div');
+          next.appendChild(el('div', 'elig-label', 'Answer to check further:'));
+          result.questions.slice(0, 2).forEach((q) => next.appendChild(askForm(q)));
+          card.appendChild(next);
+        }
+        box.appendChild(card);
+      });
+    }
+
+    /** Facts the impact engine used, where each came from, and what it still needs. */
+    function renderImpactFacts(data) {
+      const box = $('impactFacts');
+      clear(box);
+      const used = data.used || [];
+      if (!used.length) box.appendChild(el('p', 'meta', 'Nothing yet. Complete your profile (occupation and state).'));
+      used.forEach((u) => {
+        const row = el('div', 'fact');
+        const text = el('div');
+        text.appendChild(el('div', 'meta', u.label + ' · ' + (u.source === 'signup' ? 'from your profile' : 'confirmed by you')));
+        text.appendChild(el('div', 'v', u.display));
+        row.appendChild(text);
+        box.appendChild(row);
+      });
+      const missing = data.missing || [];
+      if (missing.length) {
+        box.appendChild(el('div', 'elig-label', 'Still unknown, and needed by a change in your policies:'));
+        missing.forEach((m) => {
+          if (m.kind === 'profile') {
+            const p = el('p', 'meta', m.label + ': ' + m.question);
+            box.appendChild(p);
+          } else {
+            box.appendChild(askForm(Object.assign({ fact_key: m.key }, m),
+              m.question + (m.changes > 1 ? ` (helps decide ${m.changes} changes)` : '')));
+          }
+        });
+      } else if (used.length) {
+        box.appendChild(el('p', 'meta', 'Nothing more is needed for the changes in your policies.'));
+      }
+    }
+
+    async function load() {
+      try {
+        const [facts, eligibility] = await Promise.all([apiGet('/me/facts'), apiGet('/me/eligibility')]);
+        $('content').hidden = false;
+        renderFacts(facts);
+        renderEligibility(eligibility);
+        apiGet('/impact/facts').then(renderImpactFacts).catch((err) => showError($('impactFacts'), err, 'the facts used for impact'));
+        // ?ask=nri_family (from a "needs to know" link) opens that question.
+        const ask = param('ask');
+        if (ask && available.some((a) => a.key === ask)) {
+          $('addKey').value = ask;
+          renderAdd();
+          $('addValue').scrollIntoView({ block: 'center' });
+          const input = $('addValue').querySelector('input, select');
+          if (input) input.focus();
+        }
+      } catch (err) {
+        if (err.status === 401) {
+          $('content').hidden = true;
+          const box = $('signedOut');
+          box.hidden = false;
+          clear(box);
+          box.appendChild(noteNode(null, 'Sign in to use profile memory', 'Each account has its own memory.'));
+          const link = el('a', 'btn', 'Sign in');
+          link.href = 'login.html';
+          box.appendChild(link);
+          return;
+        }
+        $('content').hidden = false;
+        showError($('eligibility'), err, 'your profile memory');
+      }
+    }
+
+    $('addKey').addEventListener('change', renderAdd);
+    $('forgetAll').addEventListener('click', () => forget('/me/facts'));
+    load();
+  </script>
+</body>
+</html>

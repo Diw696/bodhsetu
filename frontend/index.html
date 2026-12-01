@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BodhSetu — Bridging Knowledge, Empowering Minds</title>
+  <meta name="description" content="BodhSetu is a government policy intelligence platform: understand government policies, discover what changed, and learn what those changes mean for you — with the official source behind every statement.">
+  <link rel="icon" href="favicon.png">
+  <style>
+    :root {
+      --ink: #14211c;
+      --muted: #5b6862;
+      --line: #dcdfd9;
+      --paper: #f7f6f1;
+      --accent: #1f5a45;
+      --accent-dark: #17473a;
+      --gold: #a8842c;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--ink); line-height: 1.55; background: var(--paper); min-height: 100vh; overflow-x: hidden;
+    }
+    a { color: inherit; }
+
+    /* Ambient light: two soft glows from the existing palette, drifting slowly. */
+    .ambient { position: fixed; inset: -20%; z-index: -2; pointer-events: none;
+      background:
+        radial-gradient(40% 35% at 78% 18%, rgba(31, 90, 69, 0.16), transparent 70%),
+        radial-gradient(35% 30% at 12% 62%, rgba(168, 132, 44, 0.10), transparent 70%),
+        radial-gradient(30% 25% at 55% 95%, rgba(31, 90, 69, 0.08), transparent 70%);
+      animation: drift 26s ease-in-out infinite alternate; }
+    @keyframes drift { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(-3%, 2%, 0) scale(1.06); } }
+
+    /* Knowledge nodes: a light constellation behind the hero. Decorative only. */
+    .nodes { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; opacity: .55; pointer-events: none; }
+    .nodes line { stroke: rgba(31, 90, 69, 0.22); stroke-width: 1; stroke-dasharray: 4 6; animation: flow 18s linear infinite; }
+    .nodes circle { fill: var(--accent); opacity: .35; animation: glow 5s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    .nodes circle:nth-of-type(2n) { animation-delay: -1.6s; fill: var(--gold); opacity: .3; }
+    .nodes circle:nth-of-type(3n) { animation-delay: -3.1s; }
+    @keyframes flow { to { stroke-dashoffset: -200; } }
+    @keyframes glow { 0%, 100% { opacity: .2; transform: scale(.85); } 50% { opacity: .55; transform: scale(1.1); } }
+
+    .top { max-width: 1180px; margin: 0 auto; padding: 18px 28px; display: flex; align-items: center; gap: 18px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; margin-right: auto; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center;
+      background: linear-gradient(145deg, #2a7258, #163f31); color: #f3efe2; font-weight: 700;
+      box-shadow: 0 1px 0 rgba(255,255,255,0.25) inset, 0 6px 14px rgba(22,63,49,0.25);
+    }
+    .brand-name { font-family: Georgia, "Times New Roman", serif; font-size: 1.3rem; font-weight: 700; letter-spacing: -0.01em; }
+    .top a.plain { font-weight: 600; font-size: 0.93rem; text-decoration: none; color: var(--muted); }
+    .top a.plain:hover { color: var(--ink); }
+    .top a.signin { font-weight: 600; font-size: 0.9rem; text-decoration: none; padding: 8px 16px; border-radius: 999px;
+      border: 1px solid var(--ink); transition: background .2s, color .2s; }
+    .top a.signin:hover { background: var(--ink); color: var(--paper); }
+
+    .hero { position: relative; max-width: 1180px; margin: 0 auto; padding: 72px 28px 64px; text-align: center; }
+    .logo-reveal { width: 86px; height: 86px; margin: 0 auto 26px; border-radius: 24px; display: flex; align-items: center;
+      justify-content: center; font-size: 2.6rem; font-weight: 700; color: #f3efe2;
+      background: linear-gradient(145deg, #2a7258, #163f31);
+      box-shadow: 0 1px 0 rgba(255,255,255,0.25) inset, 0 24px 48px -18px rgba(22,63,49,0.55);
+      animation: reveal 1s cubic-bezier(.2,.8,.2,1) both; }
+    @keyframes reveal { from { opacity: 0; transform: scale(.6) rotate(-8deg); filter: blur(6px); }
+                        to { opacity: 1; transform: none; filter: none; } }
+    .name { font-family: Georgia, "Times New Roman", serif; font-size: 1.05rem; letter-spacing: .32em; text-transform: uppercase;
+      color: var(--accent); font-weight: 700; animation: rise .8s .25s both; }
+    h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 700; font-size: clamp(2.3rem, 5.6vw, 4.2rem);
+      line-height: 1.06; letter-spacing: -0.025em; margin: 14px auto 20px; max-width: 15em; animation: rise .8s .4s both; }
+    h1 em { font-style: italic; color: var(--accent); }
+    .lead { color: var(--muted); font-size: 1.16rem; max-width: 34em; margin: 0 auto 34px; animation: rise .8s .55s both; }
+    .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; animation: rise .8s .7s both; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; height: 52px; padding: 0 26px; border-radius: 14px;
+      font-weight: 600; text-decoration: none; font-size: 1rem; cursor: pointer; border: 1px solid transparent;
+      transition: background .2s, color .2s, transform .15s, box-shadow .2s; font-family: inherit; }
+    .btn.primary { background: var(--ink); color: #f7f6f1; box-shadow: 0 18px 36px -20px rgba(20,33,28,.6); }
+    .btn.primary:hover { background: var(--accent); transform: translateY(-1px); }
+    .btn.primary .arrow { transition: transform .2s; }
+    .btn.primary:hover .arrow { transform: translateX(3px); }
+    .btn.secondary { background: rgba(255,255,255,.7); color: var(--ink); border-color: var(--line); }
+    .btn.secondary:hover { border-color: var(--accent); color: var(--accent); }
+    @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+    .start { max-width: 460px; margin: 26px auto 0; text-align: left; }
+    .start[hidden] { display: none; }
+    .start label { display: block; font-weight: 600; margin-bottom: 8px; font-size: .95rem; }
+    .start .row { display: flex; gap: 8px; padding: 6px; background: #fff; border: 1px solid var(--line); border-radius: 16px;
+      box-shadow: 0 20px 44px -28px rgba(20,33,28,0.35); animation: rise .4s both; }
+    .start .row:focus-within { border-color: var(--accent); }
+    .start input { flex: 1; min-width: 0; height: 46px; padding: 0 12px; font: inherit; border: 0; background: transparent; color: var(--ink); }
+    .start input:focus { outline: none; }
+    .start button { height: 46px; padding: 0 20px; border: none; border-radius: 12px; background: var(--accent); color: #f7f6f1;
+      font: inherit; font-weight: 600; cursor: pointer; }
+    .start button:disabled { opacity: .6; }
+    .message { min-height: 22px; margin-top: 8px; font-size: .9rem; font-weight: 600; color: #8a3b2f; }
+    .hint { color: var(--muted); font-size: .88rem; }
+    .hint a { color: var(--accent); font-weight: 600; text-decoration: none; }
+
+    section.about { max-width: 1180px; margin: 0 auto; padding: 40px 28px 20px; }
+    .section-title { font-family: Georgia, serif; font-size: clamp(1.6rem, 3vw, 2.1rem); letter-spacing: -0.015em; text-align: center; }
+    .section-sub { color: var(--muted); text-align: center; max-width: 40em; margin: 8px auto 30px; }
+    .features { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .feature { padding: 24px 20px; border-radius: 18px; border: 1px solid var(--line); background: rgba(255,255,255,.72);
+      transition: transform .25s, box-shadow .25s, border-color .25s; opacity: 0; transform: translateY(16px); }
+    .feature.in { opacity: 1; transform: none; transition: opacity .6s, transform .6s, box-shadow .25s, border-color .25s; }
+    .feature:hover { transform: translateY(-3px); box-shadow: 0 22px 40px -28px rgba(20,33,28,.45); border-color: rgba(31,90,69,.4); }
+    .feature .ico { width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+      background: rgba(31,90,69,.09); color: var(--accent); margin-bottom: 14px; }
+    .feature h3 { font-family: Georgia, serif; font-size: 1.16rem; margin-bottom: 6px; letter-spacing: -0.01em; }
+    .feature p { color: var(--muted); font-size: .93rem; }
+
+    .flow { max-width: 1180px; margin: 0 auto; padding: 44px 28px 10px; }
+    .steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; counter-reset: step; }
+    .step { position: relative; padding: 16px; border-radius: 14px; background: #fff; border: 1px solid var(--line); }
+    .step b { display: block; font-size: .95rem; margin-bottom: 4px; }
+    .step b::before { counter-increment: step; content: counter(step, decimal-leading-zero) "  "; color: var(--accent); font-family: Georgia, serif; }
+    .step p { color: var(--muted); font-size: .84rem; line-height: 1.45; }
+
+    .trust { max-width: 1180px; margin: 30px auto 0; padding: 0 28px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+    .trust span { font-size: .84rem; padding: 8px 14px; border-radius: 999px; background: rgba(31,90,69,.07); }
+
+    footer { max-width: 1180px; margin: 0 auto; padding: 44px 28px 34px; color: var(--muted); font-size: .85rem; text-align: center; }
+
+    @media (max-width: 960px) { .features { grid-template-columns: 1fr 1fr; } .steps { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 560px) {
+      .top, .hero, section.about, .flow, .trust, footer { padding-left: 16px; padding-right: 16px; }
+      .top a.plain { display: none; }
+      .hero { padding-top: 40px; }
+      .features, .steps { grid-template-columns: 1fr; }
+      .cta .btn { width: 100%; justify-content: center; }
+      .start .row { flex-direction: column; } .start button { width: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      html { scroll-behavior: auto; }
+      .feature { opacity: 1; transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"></div>
+
+  <div class="top">
+    <a class="brand" href="index.html" aria-label="BodhSetu home">
+      <span class="brand-mark">ब</span><span class="brand-name">BodhSetu</span>
+    </a>
+    <a class="plain" href="explore.html">Policy library</a>
+    <a class="signin" href="login.html" id="signInLink">Sign In</a>
+  </div>
+
+  <main>
+    <section class="hero">
+      <svg class="nodes" viewBox="0 0 1180 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <line x1="120" y1="120" x2="290" y2="230"/><line x1="290" y1="230" x2="210" y2="420"/>
+        <line x1="290" y1="230" x2="420" y2="90"/><line x1="900" y1="110" x2="1050" y2="210"/>
+        <line x1="1050" y1="210" x2="960" y2="400"/><line x1="900" y1="110" x2="780" y2="60"/>
+        <line x1="960" y1="400" x2="1100" y2="470"/><line x1="210" y1="420" x2="80" y2="500"/>
+        <circle cx="120" cy="120" r="4"/><circle cx="290" cy="230" r="6"/><circle cx="210" cy="420" r="4"/>
+        <circle cx="420" cy="90" r="3"/><circle cx="900" cy="110" r="6"/><circle cx="1050" cy="210" r="4"/>
+        <circle cx="960" cy="400" r="5"/><circle cx="780" cy="60" r="3"/><circle cx="1100" cy="470" r="3"/>
+        <circle cx="80" cy="500" r="3"/>
+      </svg>
+      <div class="logo-reveal" aria-hidden="true">ब</div>
+      <p class="name">BodhSetu</p>
+      <h1>Bridging Knowledge, <em>Empowering Minds.</em></h1>
+      <p class="lead">Understand government policies, discover what changed, and learn what those changes mean for you.</p>
+      <div class="cta">
+        <a class="btn primary" href="login.html" id="getStarted">Get Started <span class="arrow">→</span></a>
+        <a class="btn secondary" href="#about">Explore BodhSetu</a>
+      </div>
+
+      <form class="start" id="startForm" novalidate hidden>
+        <label for="contact">Continue with your email or mobile number</label>
+        <div class="row">
+          <input type="text" id="contact" placeholder="Email or mobile number" autocomplete="username">
+          <button type="submit" id="submitBtn">Continue</button>
+        </div>
+        <div class="message" id="message" role="status" aria-live="polite"></div>
+        <p class="hint">We’ll check whether you already have an account, then take you to sign in or sign up. · <a href="login.html">Go to sign in</a></p>
+      </form>
+    </section>
+
+    <section class="about" id="about" aria-label="What BodhSetu does">
+      <h2 class="section-title">A government policy intelligence platform</h2>
+      <p class="section-sub">BodhSetu reads official policy documents so you don’t have to read them line by line — and shows you the official source behind every statement.</p>
+      <div class="features">
+        <div class="feature">
+          <div class="ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></div>
+          <h3>Discover official policies</h3>
+          <p>Search government sites for guidelines, circulars and notifications. Each document is checked before it enters your Library.</p>
+        </div>
+        <div class="feature">
+          <div class="ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3M12 3v18"/></svg></div>
+          <h3>Compare policy changes</h3>
+          <p>Add an older and a newer version. Every new, removed and modified provision is found and checked in both texts.</p>
+        </div>
+        <div class="feature">
+          <div class="ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div>
+          <h3>Understand your personal impact</h3>
+          <p>Each change is matched to your confirmed profile by fixed rules — and BodhSetu says plainly what it still needs to know.</p>
+        </div>
+        <div class="feature">
+          <div class="ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+          <h3>Ask with verified sources</h3>
+          <p>Ask in plain words. Answers come only from the documents, and every citation is checked against the clause and page.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="flow" aria-label="How it works">
+      <h2 class="section-title">How it works</h2>
+      <p class="section-sub">The hard part happens behind the scenes. You see the answer and the evidence.</p>
+      <div class="steps">
+        <div class="step"><b>Find</b><p>Search official sites, or upload a PDF you have.</p></div>
+        <div class="step"><b>Verify</b><p>The file is fetched and checked: official site, real document, readable text.</p></div>
+        <div class="step"><b>Compare</b><p>Two versions are aligned clause by clause.</p></div>
+        <div class="step"><b>Relate to you</b><p>Changes are matched to your profile by rules, not guesses.</p></div>
+        <div class="step"><b>Explain</b><p>In plain words, with the clause and page behind each point.</p></div>
+      </div>
+    </section>
+
+    <div class="trust">
+      <span>Every statement cites its clause and page</span>
+      <span>Only official government sources are searched</span>
+      <span>Your profile is never sent to search services</span>
+    </div>
+  </main>
+
+  <footer>BodhSetu (बोधसेतु) means “bridge of understanding”.</footer>
+
+  <script>
+    // Signed in already: "Get Started" goes straight to the briefing.
+    let signedIn = false;
+    try { signedIn = !!localStorage.getItem('bodhsetu_token'); } catch (err) { signedIn = false; }
+    const getStarted = document.getElementById('getStarted');
+    const startForm = document.getElementById('startForm');
+    if (signedIn) {
+      getStarted.href = 'user_home.html';
+      document.getElementById('signInLink').textContent = 'Open BodhSetu';
+      document.getElementById('signInLink').href = 'user_home.html';
+    } else {
+      // Not signed in: reveal the existing email/mobile step, which routes to
+      // sign in or sign up. Without JavaScript the link still goes to login.html.
+      getStarted.addEventListener('click', (e) => {
+        e.preventDefault();
+        startForm.hidden = false;
+        document.getElementById('contact').focus();
+      });
+    }
+
+    // Feature cards fade in as they scroll into view.
+    const cards = document.querySelectorAll('.feature');
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((entries) => entries.forEach((entry) => {
+        if (entry.isIntersecting) { entry.target.classList.add('in'); io.unobserve(entry.target); }
+      }), { threshold: 0.2 });
+      cards.forEach((c, i) => { c.style.transitionDelay = (i * 70) + 'ms'; io.observe(c); });
+    } else {
+      cards.forEach((c) => c.classList.add('in'));
+    }
+
+    // The existing sign-in entry: this application's own server says whether
+    // the account exists, then the existing login or register page takes over.
+    const contact = document.getElementById('contact');
+    const message = document.getElementById('message');
+    const submitBtn = document.getElementById('submitBtn');
+
+    function validate(input) {
+      const cleaned = input.trim();
+      if (!cleaned) return { valid: false, message: 'Please enter your email address or mobile number.' };
+      const digits = cleaned.replace(/[\s\-\+]/g, '');
+      if (/^\d+$/.test(digits)) {
+        if (digits.length < 10) return { valid: false, message: 'Please enter a valid 10-digit mobile number.' };
+        return { valid: true, formatted: digits.slice(-10) };
+      }
+      if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned)) return { valid: true, formatted: cleaned.toLowerCase() };
+      return { valid: false, message: 'Please enter a valid email address or 10-digit mobile number.' };
+    }
+
+    startForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const raw = contact.value.trim();
+      const result = validate(raw);
+      if (!result.valid) { message.textContent = result.message; contact.focus(); return; }
+      message.textContent = '';
+      try { localStorage.setItem('bodhsetu_login_contact', result.formatted); } catch (err) { /* private mode */ }
+      submitBtn.disabled = true;
+      try {
+        const response = await fetch('/api/check-user', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contact: raw })
+        });
+        if (response.ok) {
+          const data = await response.json();
+          window.location.href = (data.exists ? 'login.html' : 'register.html') + '?contact=' + encodeURIComponent(data.contact || result.formatted);
+          return;
+        }
+        if (response.status === 429) {
+          const body = await response.json().catch(() => null);
+          message.textContent = (body && body.error && body.error.message) || 'Too many attempts. Please wait a few minutes.';
+          submitBtn.disabled = false;
+          return;
+        }
+      } catch (err) { /* fall through to the sign-in page */ }
+      window.location.href = 'login.html?contact=' + encodeURIComponent(result.formatted);
+    });
+  </script>
+</body>
+</html>

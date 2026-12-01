@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BodhSetu — Supervisor log</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="favicon.png">
+  <link rel="stylesheet" href="assets/bodhsetu.css">
+  <style>
+    .kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin: 16px 0 22px; }
+    .kpi { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+    .kpi .n { font-family: Georgia, serif; font-size: 1.4rem; font-weight: 700; }
+    .kpi .k { color: var(--muted); font-size: .8rem; }
+    table { width: 100%; border-collapse: collapse; font-size: .86rem; background: #fff; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; }
+    td.mono, .mono { font-family: ui-monospace, Consolas, monospace; font-size: .8rem; }
+    .steps { color: var(--muted); font-size: .8rem; }
+    .wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+    @media (max-width: 760px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+  </style>
+</head>
+<body>
+  <main class="wide site" id="main">
+    <p class="eyebrow">Developer view</p>
+    <h1 class="display">Supervisor <em>log.</em></h1>
+    <p class="lead">Every coordinated AI operation (Ask, impact, discovery) and the application events behind them. Accounts appear only as one-way references; no question text, profile value, token or key is stored.</p>
+    <div id="body"><p class="meta"><span class="spinner"></span> Loading…</p></div>
+  </main>
+  <script src="assets/api.js"></script>
+  <script>
+    mountHeader('admin');
+    mountFooter('Visible only to accounts listed in BODHSETU_ADMIN_CONTACTS.');
+
+    function kpi(n, k) { const d = el('div', 'kpi'); d.appendChild(el('div', 'n', String(n))); d.appendChild(el('div', 'k', k)); return d; }
+
+    (async function load() {
+      const box = $('body');
+      let data;
+      try { data = await apiGet('/admin/supervisor', { limit: 100 }); }
+      catch (err) {
+        clear(box);
+        box.appendChild(noteNode('bad', 'Not available', err.status === 404 || err.status === 401
+          ? 'This page is only for admin accounts.' : 'The log could not be loaded.'));
+        return;
+      }
+      clear(box);
+      const s = data.summary || {};
+      const k = el('div', 'kpis');
+      [[s.runs || 0, 'runs'], [s.failed || 0, 'failed'], [s.degraded || 0, 'degraded'], [s.llm_calls || 0, 'model calls'],
+       [s.tokens || 0, 'tokens'], [s.p50_ms != null ? Math.round(s.p50_ms) + ' / ' + Math.round(s.p90_ms) + ' ms' : '—', 'p50 / p90']]
+        .forEach(([n, l]) => k.appendChild(kpi(n, l)));
+      box.appendChild(k);
+
+      box.appendChild(el('h2', 'section', 'Runs'));
+      const wrap = el('div', 'wrap');
+      const t = el('table');
+      const head = el('tr');
+      ['When', 'Operation', 'Intents', 'Steps', 'Models', 'Status', 'Verification', 'ms', 'Calls / tokens', 'Account'].forEach((h) => head.appendChild(el('th', null, h)));
+      t.appendChild(head);
+      (data.runs || []).forEach((r) => {
+        const tr = el('tr');
+        tr.appendChild(el('td', null, new Date(r.created_at).toLocaleString()));
+        tr.appendChild(el('td', null, r.operation));
+        tr.appendChild(el('td', null, (r.intents || []).join(', ')));
+        tr.appendChild(el('td', 'steps', (r.steps || []).map((x) => `${x.name}:${x.status}${x.ms ? ' ' + Math.round(x.ms) + 'ms' : ''}`).join(' → ')));
+        tr.appendChild(el('td', 'mono', (r.models || []).join(', ') || '—'));
+        tr.appendChild(el('td', null, r.status + (r.failure ? ' — ' + r.failure : '')));
+        tr.appendChild(el('td', 'mono', JSON.stringify(r.verification || {})));
+        tr.appendChild(el('td', null, String(Math.round(r.duration_ms || 0))));
+        tr.appendChild(el('td', null, `${r.llm_calls} / ${(r.prompt_tokens || 0) + (r.completion_tokens || 0)}`));
+        tr.appendChild(el('td', 'mono', r.account_ref || 'anonymous'));
+        t.appendChild(tr);
+      });
+      wrap.appendChild(t);
+      box.appendChild(wrap);
+
+      box.appendChild(el('h2', 'section', 'Events'));
+      const w2 = el('div', 'wrap');
+      const t2 = el('table');
+      const h2 = el('tr');
+      ['When', 'Event', 'Detail', 'Account', 'Request'].forEach((h) => h2.appendChild(el('th', null, h)));
+      t2.appendChild(h2);
+      (data.events || []).forEach((e) => {
+        const tr = el('tr');
+        tr.appendChild(el('td', null, new Date(e.created_at).toLocaleString()));
+        tr.appendChild(el('td', null, e.kind));
+        tr.appendChild(el('td', 'mono', JSON.stringify(e.detail || {})));
+        tr.appendChild(el('td', 'mono', e.account_ref || 'anonymous'));
+        tr.appendChild(el('td', 'mono', e.request_id || ''));
+        t2.appendChild(tr);
+      });
+      w2.appendChild(t2);
+      box.appendChild(w2);
+    })();
+  </script>
+</body>
+</html>

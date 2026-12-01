@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BodhSetu — Document</title>
+  <meta name="description" content="An official policy document: read it page by page, see its sections and key facts, and ask questions about it.">
+  <link rel="stylesheet" href="assets/bodhsetu.css">
+  <style>
+    /* The page is for a citizen reading a policy, not for debugging the
+       pipeline: plain words first, the technical detail folded away. */
+    .about { margin: 6px 0 18px; color: var(--muted); font-size: 0.98rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 22px; }
+    .actions .btn, .actions button { font-size: 0.92rem; }
+    .tabs { display: flex; gap: 8px; margin: 6px 0 14px; flex-wrap: wrap; }
+    .tab-help { color: var(--muted); font-size: 0.9rem; margin: -4px 0 16px; }
+
+    .page-card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 18px 22px; margin-bottom: 16px; }
+    .page-card h3 { font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 0 0 10px; }
+    .page-card p { line-height: 1.65; margin: 0 0 10px; font-size: 0.97rem; }
+    .page-card.empty { color: var(--muted); font-style: italic; }
+
+    .section-item { border-left: 3px solid var(--line); padding: 6px 0 6px 14px; margin-bottom: 18px; }
+    .section-item.target { border-left-color: var(--accent); background: #fff; padding: 12px 14px; border-radius: 0 10px 10px 0; }
+    .section-item h4 { font-size: 0.98rem; margin: 0 0 4px; }
+    .section-item .text { white-space: pre-wrap; word-break: break-word; font-size: 0.94rem; line-height: 1.6; }
+    .section-item .text.clamped { max-height: 9.6em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+    .section-item .row-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+    .section-item .where { font-size: 0.8rem; color: var(--muted); }
+    button.linkish { background: none; border: none; padding: 0; color: var(--accent); font: inherit; font-size: 0.84rem; cursor: pointer; text-decoration: underline; }
+
+    .fact-group { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; margin-bottom: 14px; }
+    .fact-group h3 { margin: 0 0 2px; font-size: 1rem; }
+    .fact-group .why { color: var(--muted); font-size: 0.84rem; margin-bottom: 10px; }
+    .fact { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 0.92rem; }
+    .fact:first-of-type { border-top: none; }
+    .fact a { color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
+
+    .about-list { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 0.9rem; margin: 0; }
+    .about-list dt { color: var(--muted); }
+    .about-list dd { margin: 0; }
+    details.tech { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 12px; font-size: 0.86rem; }
+    details.tech summary { cursor: pointer; color: var(--muted); }
+    details.tech label { display: block; margin-top: 10px; }
+    .version-row { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 0.88rem; }
+    .version-row:last-child { border-bottom: none; }
+    .doctext { white-space: pre-wrap; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 0.88rem; }
+  </style>
+</head>
+<body>
+  <main class="site wide" id="main">
+    <p class="meta"><a href="explore.html" style="color:var(--accent);font-weight:600;text-decoration:none">← My documents</a></p>
+    <h1 class="display" id="title">Loading…</h1>
+    <p class="about" id="about"></p>
+
+    <div id="topError"></div>
+
+    <div id="workArea">
+      <div class="actions">
+        <a class="btn" id="askLink" href="chat.html">Ask a question about it</a>
+        <a class="btn ghost" id="summaryLink" href="chat.html">Explain it in simple words</a>
+        <a class="btn ghost" id="pdfLink" href="#" target="_blank" rel="noopener noreferrer" hidden>Open the original PDF ↗</a>
+        <button type="button" class="ghost" id="saveDoc">Save</button>
+      </div>
+
+      <div class="split-wide">
+        <section>
+          <div class="tabs" role="group" aria-label="How to view this document">
+            <button type="button" class="pill" id="tabRead" aria-pressed="true">Read</button>
+            <button type="button" class="pill" id="tabSections" aria-pressed="false">Sections</button>
+            <button type="button" class="pill" id="tabFacts" aria-pressed="false">Key facts</button>
+          </div>
+          <p class="tab-help" id="tabHelp"></p>
+
+          <div id="pane"></div>
+
+          <div class="pager" id="pager" hidden>
+            <button type="button" class="ghost" id="prev">Previous</button>
+            <button type="button" class="ghost" id="next">Next</button>
+            <span class="meta" id="pagerMeta"></span>
+          </div>
+        </section>
+
+        <aside>
+          <div class="panel sticky" id="sidebar">
+            <h3>About this document</h3>
+            <dl class="about-list" id="docMeta"></dl>
+
+            <div id="versionsWrap" hidden style="margin-top:16px">
+              <h3>Other issues of this document</h3>
+              <div id="versionList"></div>
+              <label for="fVersion" style="margin-top:8px">Showing</label>
+              <select id="fVersion" class="compact"></select>
+              <p style="margin-top:8px"><a class="btn ghost" id="compareLink" href="updates.html">See what changed</a></p>
+            </div>
+
+            <div style="margin-top:16px" id="provenanceWrap" hidden>
+              <h3>Where this passage is in the original</h3>
+              <div id="provenance"></div>
+            </div>
+
+            <details class="tech">
+              <summary>Technical details</summary>
+              <dl class="about-list" id="techMeta" style="margin-top:10px"></dl>
+              <label for="fMethod">How sections are split</label>
+              <select id="fMethod" class="compact">
+                <option value="clause_aware">By numbered clauses</option>
+                <option value="paragraph">By paragraphs</option>
+              </select>
+              <label for="fText">Page text shown</label>
+              <select id="fText" class="compact">
+                <option value="normalized">Cleaned-up text</option>
+                <option value="cleaned">Without page headers</option>
+                <option value="raw">Exactly as extracted</option>
+              </select>
+            </details>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <script src="assets/api.js"></script>
+  <script>
+    mountHeader('explore');
+    mountFooter('Every passage links back to the page it came from in the original document.');
+
+    const seq = new Sequencer();
+    const state = {
+      documentId: param('document_id'),
+      versionId: param('version_id'),
+      targetClause: param('clause_id'),
+      jumped: false,
+      tab: param('clause_id') ? 'sections' : 'read',
+      limit: 10,
+      offset: 0,
+      detail: null,
+      pageCache: {},
+    };
+
+    const HELP = {
+      read: 'The document as it reads, page by page.',
+      sections: 'The document split into its numbered parts. Use “See it on the page” to check any part against the original page.',
+      facts: 'Dates, amounts and duties picked out of the text automatically. Always confirm a fact on its page before relying on it.',
+    };
+
+    if (!state.documentId) {
+      $('title').textContent = 'No document selected';
+      $('topError').appendChild(noteNode('bad', 'No document chosen', 'Open a document from My documents.'));
+      $('workArea').hidden = true;
+    } else {
+      loadDocument();
+    }
+
+    /* ------------------------------------------------------------- document */
+
+    async function loadDocument() {
+      let detail;
+      try {
+        detail = await apiGet('/documents/' + encodeURIComponent(state.documentId));
+      } catch (err) {
+        $('title').textContent = 'Document not found';
+        showError($('topError'), err, 'this document');
+        $('workArea').hidden = true;
+        const back = el('a', 'btn', 'Back to My documents');
+        back.href = 'explore.html';
+        $('topError').appendChild(back);
+        return;
+      }
+      state.detail = detail;
+      rememberDocument(state.documentId, detail.title);
+      document.title = 'BodhSetu — ' + detail.title;
+      $('title').textContent = detail.title;
+
+      const known = detail.versions.some((v) => v.version_id === state.versionId);
+      if (!known) state.versionId = detail.versions.length ? detail.versions[0].version_id : null;
+
+      renderAbout();
+      renderVersions();
+
+      const ask = new URLSearchParams({ document_id: detail.document_id, title: detail.title });
+      $('askLink').href = 'chat.html?' + ask.toString();
+      const sum = new URLSearchParams({ document_id: detail.document_id, title: detail.title,
+        q: 'Explain this document in simple words: what is it, who is it for, and what does it offer?' });
+      $('summaryLink').href = 'chat.html?' + sum.toString();
+
+      const saveItem = { kind: 'document', document_id: detail.document_id, title: detail.title };
+      const paint = () => { $('saveDoc').textContent = isSaved(saveItem) ? 'Saved ✓' : 'Save'; };
+      paint();
+      $('saveDoc').addEventListener('click', () => { toggleSaved(saveItem); paint(); });
+
+      setTab(state.tab);
+    }
+
+    function currentVersion() {
+      return state.detail.versions.find((v) => v.version_id === state.versionId) || state.detail.versions[0];
+    }
+
+    function renderAbout() {
+      const d = state.detail;
+      const v = currentVersion() || {};
+      const bits = [];
+      if (d.department) bits.push('Published by ' + d.department);
+      if (v.publication_date) bits.push('dated ' + fmtDate(v.publication_date));
+      else if (v.version_label) bits.push(v.version_label);
+      if (v.page_count) bits.push(plural(v.page_count, 'page'));
+      $('about').textContent = bits.join(' · ');
+
+      const meta = $('docMeta');
+      clear(meta);
+      [
+        ['Published by', orDash(d.department)],
+        ['Kind', orDash(d.document_type)],
+        ['Reference no.', orDash(d.reference_no)],
+        ['Date', v.publication_date ? fmtDate(v.publication_date) : orDash(v.version_label)],
+        ['Pages', String(v.page_count || '—')],
+      ].forEach(([k, val]) => { meta.appendChild(el('dt', null, k)); meta.appendChild(el('dd', null, val)); });
+      if (v.source_url) {
+        meta.appendChild(el('dt', null, 'Original'));
+        const dd = el('dd');
+        const a = el('a', null, 'Official source ↗');
+        a.href = v.source_url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        dd.appendChild(a);
+        meta.appendChild(dd);
+        $('pdfLink').href = v.source_url;
+        $('pdfLink').hidden = false;
+      }
+
+      const tech = $('techMeta');
+      clear(tech);
+      [
+        ['Document id', d.document_id],
+        ['Version id', v.version_id],
+        ['Extracted with', v.extraction_tool || '—'],
+        ['Status', v.extraction_status || '—'],
+        ['Stored sections', Object.keys(v.segment_counts || {}).map((m) => `${v.segment_counts[m]} ${m.replace('_', '-')}`).join(', ') || '—'],
+        ['Offsets index', v.offset_basis || '—'],
+        ['Warnings', String((v.processing_warnings || []).length)],
+      ].forEach(([k, val]) => { tech.appendChild(el('dt', null, k)); tech.appendChild(el('dd', null, val)); });
+    }
+
+    function renderVersions() {
+      const d = state.detail;
+      if (d.versions.length < 2) { $('versionsWrap').hidden = true; return; }
+      $('versionsWrap').hidden = false;
+      const list = $('versionList');
+      clear(list);
+      const picker = $('fVersion');
+      clear(picker);
+      d.versions.forEach((version) => {
+        const row = el('div', 'version-row');
+        row.appendChild(el('strong', null, version.version_label));
+        row.appendChild(el('span', 'meta', fmtDate(version.publication_date)));
+        list.appendChild(row);
+        const option = el('option', null, `${version.version_label} (${fmtDate(version.publication_date)})`);
+        option.value = version.version_id;
+        picker.appendChild(option);
+      });
+      picker.value = state.versionId;
+      $('compareLink').href = 'updates.html?document_id=' + encodeURIComponent(d.document_id);
+    }
+
+    /* ----------------------------------------------------------------- panes */
+
+    function setTab(tab) {
+      state.tab = tab;
+      state.offset = 0;
+      state.limit = tab === 'sections' ? 25 : 10;
+      $('tabRead').setAttribute('aria-pressed', String(tab === 'read'));
+      $('tabSections').setAttribute('aria-pressed', String(tab === 'sections'));
+      $('tabFacts').setAttribute('aria-pressed', String(tab === 'facts'));
+      $('tabHelp').textContent = HELP[tab];
+      run(0);
+    }
+
+    async function run(offset) {
+      state.offset = Math.max(0, offset || 0);
+      const id = seq.next();
+      showSkeleton($('pane'), 3);
+      $('pager').hidden = true;
+      try {
+        if (state.tab === 'read') await runRead(id);
+        else if (state.tab === 'sections') await runSections(id);
+        else await runFacts(id);
+      } catch (err) {
+        if (!seq.isCurrent(id)) return;
+        showError($('pane'), err, 'this document');
+      }
+    }
+
+    /**
+     * Turn extracted page text into paragraphs a person can read. PDF text
+     * arrives one printed line per line; a paragraph ends where a line ends a
+     * sentence and the next one starts a new thought (capital, bullet or
+     * number), or where there is a blank line.
+     */
+    function paragraphs(text) {
+      const out = [];
+      let current = '';
+      String(text || '').split('\n').forEach((raw) => {
+        const line = raw.trim();
+        if (!line) { if (current) { out.push(current); current = ''; } return; }
+        const startsNew = /^([•\-–*]|\(?[a-z0-9]{1,3}[.)]\s|[A-Z])/.test(line);
+        if (current && /[.:;!?]$/.test(current) && startsNew) { out.push(current); current = line; }
+        else current = current ? current + ' ' + line : line;
+      });
+      if (current) out.push(current);
+      return out;
+    }
+
+    async function runRead(id) {
+      const variant = $('fText').value;
+      const payload = await apiGet('/documents/' + encodeURIComponent(state.documentId) + '/pages', {
+        version_id: state.versionId, text: variant, limit: state.limit, offset: state.offset,
+      });
+      if (!seq.isCurrent(id)) return;
+      const field = { normalized: 'normalized_text', cleaned: 'cleaned_text', raw: 'raw_text' }[variant];
+      const pane = $('pane');
+      clear(pane);
+      payload.items.forEach((page) => {
+        const card = el('div', 'page-card' + (page.is_empty ? ' empty' : ''));
+        card.appendChild(el('h3', null, `Page ${page.page_number} of ${payload.total}`));
+        if (page.is_empty) {
+          card.appendChild(el('p', null, 'This page has no readable text. It is probably a scanned image; open the original PDF to see it.'));
+        } else {
+          paragraphs(page[field]).forEach((para) => card.appendChild(el('p', null, para)));
+        }
+        pane.appendChild(card);
+      });
+      paginate(payload.total, 'page');
+    }
+
+    async function runSections(id) {
+      const fetchPage = (offset) => apiGet('/documents/' + encodeURIComponent(state.documentId) + '/clauses', {
+        version_id: state.versionId, method: $('fMethod').value, limit: state.limit, offset: offset,
+      });
+      let payload = await fetchPage(state.offset);
+      if (!seq.isCurrent(id)) return;
+
+      // A deep link to one passage (from search, Ask or Compare) must land on
+      // the screen that passage is on.
+      if (state.targetClause && !state.jumped) {
+        state.jumped = true;
+        if (!payload.items.some((c) => c.clause_id === state.targetClause)) {
+          for (let offset = 0; offset < payload.total; offset += state.limit) {
+            if (offset === state.offset) continue;
+            const page = await fetchPage(offset);
+            if (!seq.isCurrent(id)) return;
+            if (page.items.some((c) => c.clause_id === state.targetClause)) {
+              state.offset = offset; payload = page; break;
+            }
+          }
+        }
+      }
+
+      const pane = $('pane');
+      clear(pane);
+      if (!payload.items.length) {
+        pane.appendChild(noteNode(null, 'Nothing to show', 'This document has no sections stored.'));
+      }
+      payload.items.forEach((clause) => {
+        const node = el('div', 'section-item');
+        const isTarget = state.targetClause && clause.clause_id === state.targetClause;
+        if (isTarget) node.classList.add('target');
+        node.appendChild(el('h4', null, sectionLabel(clause.clause_number, clause.text, clause.heading)));
+
+        const body = el('div', 'text', clause.text);
+        const long = clause.text.length > 600;
+        if (long && !isTarget) body.classList.add('clamped');
+        node.appendChild(body);
+
+        const actions = el('div', 'row-actions');
+        actions.appendChild(el('span', 'where', pageLabel(clause.page_start, clause.page_end)));
+        if (long) {
+          const more = el('button', 'linkish', isTarget ? 'Show less' : 'Show all');
+          more.type = 'button';
+          more.addEventListener('click', () => {
+            const clamped = body.classList.toggle('clamped');
+            more.textContent = clamped ? 'Show all' : 'Show less';
+          });
+          actions.appendChild(more);
+        }
+        const source = el('button', 'linkish', 'See it on the page');
+        source.type = 'button';
+        source.addEventListener('click', () => showProvenance(clause, payload.offset_basis));
+        actions.appendChild(source);
+
+        const item = {
+          kind: 'clause', clause_id: clause.clause_id, document_id: state.documentId,
+          version_id: payload.version_id, label: sectionLabel(clause.clause_number, clause.text, clause.heading),
+        };
+        const save = el('button', 'linkish');
+        save.type = 'button';
+        const paint = () => { save.textContent = isSaved(item) ? 'Saved ✓' : 'Save'; };
+        paint();
+        save.addEventListener('click', () => { toggleSaved(item); paint(); });
+        actions.appendChild(save);
+        node.appendChild(actions);
+        pane.appendChild(node);
+
+        if (isTarget) {
+          setTimeout(() => node.scrollIntoView({ block: 'center' }), 60);
+          showProvenance(clause, payload.offset_basis);
+        }
+      });
+      paginate(payload.total, 'section');
+    }
+
+    const FACT_GROUPS = [
+      ['DATE', 'Dates', 'Dates mentioned in the document — deadlines, start dates, issue dates.'],
+      ['PERIOD', 'Time periods', 'How long something lasts or must be done within.'],
+      ['MONEY', 'Amounts of money', 'Rupee, lakh and crore amounts.'],
+      ['PERCENT', 'Percentages', 'Rates, shares and limits given as a percentage.'],
+      ['OBLIGATION', 'Rules and duties', 'Sentences that say someone “shall” or “must” do something.'],
+      ['AUTHORITY', 'Organisations named', 'Bodies that issue, run or supervise the scheme.'],
+      ['REFERENCE_NO', 'Official reference numbers', 'Circular and notification numbers.'],
+      ['SECTION_REF', 'Cross-references', 'Places where the document points to another section or law.'],
+    ];
+
+    async function runFacts(id) {
+      const payload = await apiGet('/compare/entities', {
+        version_id: state.versionId, method: $('fMethod').value, limit: 500, offset: 0,
+      });
+      if (!seq.isCurrent(id)) return;
+      const pane = $('pane');
+      clear(pane);
+
+      // label -> value(lower) -> {text, page, clause}
+      const groups = {};
+      payload.items.forEach((item) => {
+        item.entities.forEach((entity) => {
+          const g = groups[entity.label] || (groups[entity.label] = new Map());
+          const key = entity.text.toLowerCase().replace(/\s+/g, ' ').trim();
+          if (!g.has(key)) g.set(key, { text: entity.text, page: item.page_start, clause: item.clause_id });
+        });
+      });
+
+      let shown = 0;
+      FACT_GROUPS.forEach(([label, title, why]) => {
+        const g = groups[label];
+        if (!g || !g.size) return;
+        shown += 1;
+        const box = el('div', 'fact-group');
+        box.appendChild(el('h3', null, `${title} (${g.size})`));
+        box.appendChild(el('div', 'why', why));
+        Array.from(g.values()).slice(0, 15).forEach((fact) => {
+          const row = el('div', 'fact');
+          row.appendChild(el('span', null, fact.text));
+          const where = el('a', null, 'page ' + fact.page);
+          where.href = 'document.html?' + new URLSearchParams({
+            document_id: state.documentId, version_id: state.versionId, clause_id: fact.clause,
+          }).toString();
+          row.appendChild(where);
+          box.appendChild(row);
+        });
+        if (g.size > 15) box.appendChild(el('p', 'meta', `…and ${g.size - 15} more.`));
+        pane.appendChild(box);
+      });
+      if (!shown) {
+        pane.appendChild(noteNode(null, 'No key facts found', 'Nothing in this document matched the patterns for dates, amounts or duties.'));
+      }
+    }
+
+    function paginate(total, unit) {
+      const pages = Math.ceil(total / state.limit) || 1;
+      const page = Math.floor(state.offset / state.limit) + 1;
+      $('pager').hidden = total <= state.limit;
+      $('prev').disabled = state.offset === 0;
+      $('next').disabled = state.offset + state.limit >= total;
+      const from = state.offset + 1;
+      const to = Math.min(total, state.offset + state.limit);
+      $('pagerMeta').textContent = `${plural(total, unit)} · showing ${from}–${to} (screen ${page} of ${pages})`;
+    }
+
+    /* ------------------------------------------------------------ provenance */
+
+    /**
+     * Show where a passage physically is: slice its stored character range
+     * out of the stored page text. If the slice does not resolve, say so
+     * rather than showing a quote the source does not support.
+     */
+    async function showProvenance(clause, basis) {
+      const wrap = $('provenanceWrap');
+      const box = $('provenance');
+      wrap.hidden = false;
+      clear(box);
+      box.appendChild(el('p', 'meta', 'Reading the page…'));
+
+      const variant = { normalized_text: 'normalized', cleaned_text: 'cleaned', raw_text: 'raw' }[basis] || 'normalized';
+      const cacheKey = state.versionId + '|' + variant;
+      let pages = state.pageCache[cacheKey];
+      if (!pages) {
+        try {
+          const payload = await apiGet('/documents/' + encodeURIComponent(state.documentId) + '/pages',
+            { version_id: state.versionId, text: variant, limit: 100 });
+          pages = {};
+          const field = { normalized: 'normalized_text', cleaned: 'cleaned_text', raw: 'raw_text' }[variant];
+          payload.items.forEach((page) => { pages[page.page_number] = page[field] || ''; });
+          state.pageCache[cacheKey] = pages;
+        } catch (err) {
+          clear(box);
+          showError(box, err, 'the page text');
+          return;
+        }
+      }
+
+      clear(box);
+      let allResolved = true;
+      (clause.pages || []).forEach((span) => {
+        const text = pages[span.page_number];
+        box.appendChild(el('p', 'meta', 'Page ' + span.page_number));
+        if (text === undefined) {
+          allResolved = false;
+          box.appendChild(el('p', 'meta', 'That page is not available.'));
+        } else {
+          const slice = text.slice(span.char_start, span.char_end);
+          if (!slice.trim()) allResolved = false;
+          box.appendChild(el('div', 'doctext', slice));
+        }
+      });
+      box.appendChild(noteNode(
+        allResolved ? 'good' : 'bad',
+        allResolved ? 'Checked against the original page' : 'Could not find this on the page',
+        allResolved
+          ? 'This text was cut straight out of the stored page at this passage’s recorded position.'
+          : 'The recorded position did not match the stored page text.'
+      ));
+    }
+
+    /* ---------------------------------------------------------------- wiring */
+
+    $('tabRead').addEventListener('click', () => setTab('read'));
+    $('tabSections').addEventListener('click', () => setTab('sections'));
+    $('tabFacts').addEventListener('click', () => setTab('facts'));
+
+    $('fVersion').addEventListener('change', (event) => {
+      state.versionId = event.target.value;
+      state.targetClause = null;
+      $('provenanceWrap').hidden = true;
+      renderAbout();
+      const query = new URLSearchParams(window.location.search);
+      query.set('version_id', state.versionId);
+      query.delete('clause_id');
+      window.history.replaceState({}, '', '?' + query.toString());
+      run(0);
+    });
+    $('fMethod').addEventListener('change', () => { if (state.tab !== 'read') run(0); });
+    $('fText').addEventListener('change', () => { if (state.tab === 'read') run(0); });
+    $('prev').addEventListener('click', () => run(state.offset - state.limit));
+    $('next').addEventListener('click', () => run(state.offset + state.limit));
+  </script>
+</body>
+</html>

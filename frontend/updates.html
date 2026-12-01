@@ -1,0 +1,1481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BodhSetu — What changed</title>
+  <meta name="description" content="What changed between two versions of a policy, why it matters, and the clause and page behind every change.">
+  <link rel="icon" href="favicon.png">
+  <link rel="stylesheet" href="assets/bodhsetu.css">
+  <style>
+    /* The page answers three questions in order: what changed, why it matters,
+       where the proof is. The full side-by-side text stays, at the bottom. */
+    main.cmp { width: 100%; max-width: 1080px; margin: 0 auto; padding: 36px 28px 72px; flex: 1; }
+    .page-title { font-family: Georgia, "Times New Roman", serif; font-size: clamp(1.9rem, 3.6vw, 2.6rem);
+                  letter-spacing: -0.02em; line-height: 1.1; margin-bottom: 8px; }
+    .page-title em { font-style: italic; color: var(--accent); }
+    .page-lead { color: var(--muted); max-width: 40em; margin-bottom: 22px; }
+
+    .card { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 20px 22px;
+            box-shadow: 0 16px 40px -34px rgba(20,33,28,0.4); }
+    .picker { display: grid; grid-template-columns: 1.4fr 1fr auto 1fr auto; gap: 12px; align-items: end; }
+    .picker .arrow { padding-bottom: 10px; color: var(--muted); }
+    .upload-card { margin-top: 14px; }
+    .upload-card summary { cursor: pointer; font-weight: 600; }
+    .upload-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+    .upload-grid .full { grid-column: 1 / -1; }
+    .upload-grid label { display: block; font-size: 0.8rem; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+    .upload-side { border: 1px solid var(--line, #e3e1da); border-radius: 12px; padding: 12px; display: grid; gap: 8px; }
+    .pipeline-steps { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 4px; font-size: 0.88rem; }
+    .pipeline-steps li::before { content: '○ '; color: var(--muted); }
+    .pipeline-steps li.done::before { content: '✓ '; color: var(--accent, #1f5c46); }
+    .pipeline-steps li.active { font-weight: 600; }
+    @media (max-width: 720px) { .upload-grid { grid-template-columns: 1fr; } }
+    .picker label { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+    .hint-line { color: var(--muted); font-size: 0.85rem; margin-top: 8px; }
+
+    section.block { margin-top: 30px; }
+    .block-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+    .block-head h2 { font-family: Georgia, serif; font-size: 1.35rem; letter-spacing: -0.01em; }
+    .block-head .sub { color: var(--muted); font-size: 0.88rem; width: 100%; margin-top: -6px; }
+
+    /* A. Header */
+    .policy { margin-top: 22px; }
+    .policy .kicker { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; }
+    .policy h2 { font-family: Georgia, serif; font-size: 1.45rem; margin: 4px 0 14px; letter-spacing: -0.01em; }
+    .versions { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: stretch; }
+    .ver { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; background: var(--paper); }
+    .ver .k { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); font-weight: 700; }
+    .ver .v { font-weight: 700; margin-top: 2px; }
+    .ver .m { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+    .ver a { color: var(--accent); font-size: 0.82rem; font-weight: 600; text-decoration: none; }
+    .versions .to { align-self: center; color: var(--muted); font-size: 1.2rem; }
+    .notice { margin-top: 10px; padding: 9px 12px; border-radius: 10px; font-size: 0.87rem; line-height: 1.45; }
+    .notice.ok { background: rgba(31,90,69,0.07); color: #1f4d3c; }
+    .notice.warn { background: #fdf6e3; color: #6b5413; border: 1px solid #f0e2b4; }
+    .notice button { margin-left: 8px; height: 30px; padding: 0 12px; font-size: 0.82rem; width: auto; }
+
+    /* B. Summary */
+    .summary-line { font-size: 1.08rem; font-weight: 600; margin: 16px 0 12px; }
+    .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .metric { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+    .metric .n { font-family: Georgia, serif; font-size: 1.45rem; font-weight: 700; line-height: 1.1; }
+    .metric .k { font-size: 0.78rem; color: var(--muted); }
+    .metric .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+    .dist { display: flex; height: 6px; border-radius: 999px; overflow: hidden; background: var(--line); margin-top: 12px; }
+    .dist span { height: 100%; }
+    .c-same { background: #b9c4bd; } .c-mod { background: #c9a227; } .c-add { background: #2f8a57; } .c-rem { background: #b5473a; }
+
+    /* C. Change cards */
+    .changes-grid { display: grid; gap: 14px; }
+    .chcard { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; }
+    .chcard.review { border-style: dashed; }
+    .chcard .eyebrow-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 0.72rem;
+                            font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+    .chcard .eyebrow-row .num { color: var(--accent); }
+    .chcard h3 { font-size: 1.08rem; line-height: 1.35; margin: 6px 0 4px; }
+    .chcard .topic { color: var(--muted); font-size: 0.85rem; }
+    .ba { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: start; margin: 12px 0; }
+    .ba .side { border-radius: 10px; padding: 8px 12px; font-size: 0.9rem; }
+    .ba .side small { display: block; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; margin-bottom: 2px; }
+    .ba .old { background: #fbf1ef; color: #6e2a21; }
+    .ba .new { background: #eef7f1; color: #17512f; }
+    .ba .arrow { align-self: center; color: var(--muted); }
+    .why { font-size: 0.92rem; margin: 6px 0; }
+    .why b { font-weight: 700; }
+    .rel { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; font-size: 0.88rem; margin-top: 6px; }
+    .chip { font-size: 0.74rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line);
+            color: var(--muted); white-space: nowrap; background: #fff; }
+    .chip.direct { color: #fff; background: var(--accent); border-color: var(--accent); }
+    .chip.possible { color: var(--accent); border-color: var(--accent); }
+    .chip.indirect { color: #5a5f8a; border-color: #c9cbe0; }
+    .chip.cannot_determine { color: #8a6a1f; border-color: #e6d6a8; }
+    .chip.state { color: #4b5560; background: #f1f3f2; border-color: transparent; }
+    .chip.review { color: #8a6a1f; border-color: #e6d6a8; background: #fffaf0; }
+    .rel .reason { color: var(--muted); }
+
+    details.ev { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+    details.ev > summary { cursor: pointer; font-size: 0.86rem; font-weight: 600; color: var(--accent); list-style: none; }
+    details.ev > summary::-webkit-details-marker { display: none; }
+    details.ev > summary::before { content: '▸ '; }
+    details.ev[open] > summary::before { content: '▾ '; }
+    .ev-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+    .ev-side { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 0.88rem; line-height: 1.55; }
+    .ev-side .k { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; }
+    .ev-side .doc { font-size: 0.8rem; color: var(--muted); margin: 2px 0 6px; }
+    .ev-side blockquote { margin: 0; color: var(--ink); }
+    .ev-side a, .ev-foot a, button.link { color: var(--accent); font-weight: 600; font-size: 0.82rem; text-decoration: none;
+                                          background: none; border: 0; padding: 0; cursor: pointer; font-family: inherit; height: auto; width: auto; }
+    .ev-foot { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; font-size: 0.82rem; color: var(--muted); }
+
+    /* Plain-words explanation */
+    .explain { margin-top: 14px; border-radius: 14px; padding: 16px 18px; background: linear-gradient(160deg, #f3f8f5, #fff); border: 1px solid #d5e5dc; }
+    .explain .k { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--accent); font-weight: 700; margin-bottom: 6px; }
+    .explain ol { margin: 8px 0 0 20px; }
+    .explain li { margin: 5px 0; }
+    .explain .fine { font-size: 0.78rem; color: var(--muted); margin-top: 8px; }
+
+    /* Personal impact */
+    .verdicts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+    .vcount { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; background: #fff; font-size: 0.85rem; }
+    .vcount b { font-family: Georgia, serif; font-size: 1.2rem; margin-right: 6px; }
+    .fine { color: var(--muted); font-size: 0.78rem; margin: 4px 0 12px; }
+    .vchip { font-size: 0.74rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; white-space: nowrap; border: 1px solid; }
+    .vchip.DIRECT_IMPACT { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .vchip.POSSIBLE_IMPACT { color: #8a6a1f; border-color: #e0c98a; background: #fffaf0; }
+    .vchip.NO_DEMONSTRATED_IMPACT { color: var(--muted); border-color: var(--line); background: #fff; }
+    .vchip.INSUFFICIENT_EVIDENCE { color: #5a5f8a; border-color: #c9cbe0; background: #f6f6fb; }
+    .missing-strip { border: 1px dashed #e0c98a; background: #fffcf3; border-radius: 12px; padding: 10px 14px; margin: 6px 0 14px; font-size: 0.88rem; }
+    .missing-strip a { display: inline-block; margin: 4px 6px 0 0; padding: 3px 10px; border-radius: 999px; border: 1px solid #e0c98a;
+                       color: #6b5413; text-decoration: none; font-weight: 600; font-size: 0.8rem; background: #fff; }
+    .impact-card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; }
+    .impact-card .top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+    .impact-card h3 { font-size: 1rem; line-height: 1.35; margin: 0; }
+    .impact-card .plain { font-size: 0.9rem; margin: 6px 0; }
+    .impact-card .why { font-size: 0.88rem; color: var(--ink); }
+    .impact-card .conds { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+    .impact-card .actions { display: flex; gap: 14px; margin-top: 8px; font-size: 0.82rem; }
+    .ev-item { border-top: 1px dashed var(--line); padding: 8px 0; font-size: 0.85rem; }
+    .ev-item .k { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; }
+
+    /* D. Explorer */
+    .toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .toolbar button { height: 34px; padding: 0 13px; border-radius: 999px; font-size: 0.84rem; width: auto;
+                      background: #fff; color: var(--ink); border: 1px solid var(--line); font-weight: 600; }
+    .toolbar button[aria-pressed="true"] { background: var(--ink); color: #f7f6f1; border-color: var(--ink); }
+    .toolbar .n { opacity: 0.65; margin-left: 5px; font-weight: 500; }
+    .tier-head { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); font-weight: 700; margin: 16px 0 6px; }
+    .xrow { border: 1px solid var(--line); border-radius: 12px; background: #fff; margin-bottom: 6px; }
+    .xrow > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 10px 14px; align-items: center; }
+    .xrow > summary::-webkit-details-marker { display: none; }
+    .xrow .t { font-weight: 600; font-size: 0.92rem; }
+    .xrow .s { font-size: 0.8rem; color: var(--muted); margin-top: 1px; }
+    .xrow .chips { display: flex; gap: 6px; align-items: center; }
+    .xrow .chev { color: var(--muted); }
+    .xrow[open] .chev { transform: rotate(180deg); }
+    .xrow .xbody { padding: 0 14px 12px; }
+    details.minor-fold > summary { cursor: pointer; font-size: 0.86rem; color: var(--accent); font-weight: 600; margin: 10px 0; }
+
+    /* E. Side by side (kept from the previous design, below the summary). */
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; align-items: center; }
+    .tabs .count { opacity: 0.7; margin-left: 4px; }
+    .options { display: flex; flex-wrap: wrap; gap: 18px; font-size: 0.86rem; color: var(--muted); margin-bottom: 12px; }
+    .options label { display: inline-flex; gap: 6px; align-items: center; font-weight: normal; margin: 0; cursor: pointer; }
+    .tab-note { font-size: 0.86rem; color: var(--muted); margin: 0 0 12px; }
+    .cmp-head { display: grid; grid-template-columns: 1fr 1fr; position: sticky; top: 62px; z-index: 2;
+                background: var(--paper); border-bottom: 2px solid var(--line); padding: 8px 0; margin-bottom: 4px; }
+    .cmp-head div { font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); padding: 0 16px; }
+    .chg { background: #fff; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 14px; overflow: hidden; transition: box-shadow 0.3s; }
+    .chg.flash { box-shadow: 0 0 0 3px rgba(31,90,69,0.35); }
+    .row-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+    .row-top .title { font-weight: 600; font-size: 0.93rem; }
+    .row-top .what { color: var(--muted); font-size: 0.83rem; }
+    .badge { font-size: 0.72rem; padding: 2px 9px; border-radius: 999px; border: 1px solid; white-space: nowrap; }
+    .badge.modified { color: #8a6d0e; border-color: #c9a227; background: #fff8dc; }
+    .badge.added { color: #1f6b41; border-color: #2f8a57; background: #eaf6ee; }
+    .badge.removed { color: #8e3328; border-color: #b5473a; background: #fbecea; }
+    .badge.unchanged { color: var(--muted); border-color: var(--line); }
+    .badge.unsure { color: #8a6d0e; border-color: #c9a227; background: #fff; }
+    .cols { display: grid; grid-template-columns: 1fr 1fr; }
+    .col { padding: 12px 16px; font-size: 0.92rem; line-height: 1.68; white-space: pre-wrap; word-break: break-word; }
+    .col + .col { border-left: 1px solid var(--line); }
+    .col.blank { color: var(--muted); font-style: italic; background: repeating-linear-gradient(135deg, #fafaf7, #fafaf7 8px, #f3f3ee 8px, #f3f3ee 16px); }
+    .col.removed-all { background: #fdf3f1; }
+    .col.added-all { background: #f0f9f3; }
+    .col del { background: #f9d7d2; color: #7a2a20; text-decoration: line-through; text-decoration-color: #b5473a; border-radius: 3px; padding: 0 2px; }
+    .col ins { background: #cfeedd; color: #17512f; text-decoration: none; border-radius: 3px; padding: 0 2px; }
+    .clamp { max-height: 9em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+    .col-foot { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); font-size: 0.8rem; color: var(--muted); }
+    .col-foot div { padding: 6px 16px; }
+    .col-foot div + div { border-left: 1px solid var(--line); }
+    .col-foot a { color: var(--accent); }
+    button.linkish { background: none; border: none; padding: 0; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; height: auto; width: auto; }
+
+    @media (max-width: 820px) {
+      main.cmp { padding: 24px 16px 56px; }
+      .picker { grid-template-columns: 1fr; } .picker .arrow { display: none; }
+      .versions { grid-template-columns: 1fr; } .versions .to { display: none; }
+      .metrics { grid-template-columns: 1fr 1fr; }
+      .ba, .ev-grid, .cols, .col-foot { grid-template-columns: 1fr; }
+      .ba .arrow { display: none; }
+      .col + .col, .col-foot div + div { border-left: none; border-top: 1px solid var(--line); }
+      .cmp-head { display: none; }
+      .col::before { display: block; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 4px; }
+      .col.old::before { content: 'Older version'; }
+      .col.new::before { content: 'Newer version'; }
+      .xrow > summary { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="cmp" id="main">
+    <h1 class="page-title">What <em>changed?</em></h1>
+    <p class="page-lead">Pick a policy and two of its versions. BodhSetu shows what changed, why it may matter, and the clause and page behind every change.</p>
+
+    <div class="card">
+      <div class="picker">
+        <div><label for="fDocument">Policy</label><select id="fDocument" class="compact"></select></div>
+        <div><label for="fBase">Older version</label><select id="fBase" class="compact"></select></div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div><label for="fCompare">Newer version</label><select id="fCompare" class="compact"></select></div>
+        <div><button type="button" id="run">Compare</button></div>
+      </div>
+      <p class="hint-line" id="pairHint"></p>
+      <div id="pairNote"></div>
+    </div>
+
+    <details class="card upload-card" id="uploadCard">
+      <summary>Have two versions as PDFs? Upload them and compare</summary>
+      <form id="uploadForm">
+        <div class="upload-grid">
+          <div class="full"><label for="uName">Policy name</label>
+            <input id="uName" required maxlength="200" placeholder="e.g. PM-KISAN Operational Guidelines"></div>
+          <div class="upload-side">
+            <strong>Older version</strong>
+            <div><label for="uOld">PDF</label><input id="uOld" type="file" accept="application/pdf,.pdf" required></div>
+            <div><label for="uOldDate">Publication date (optional)</label><input id="uOldDate" type="date"></div>
+          </div>
+          <div class="upload-side">
+            <strong>Newer version</strong>
+            <div><label for="uNew">PDF</label><input id="uNew" type="file" accept="application/pdf,.pdf" required></div>
+            <div><label for="uNewDate">Publication date (optional)</label><input id="uNewDate" type="date"></div>
+          </div>
+        </div>
+        <div style="margin-top:14px"><button type="submit" id="uSubmit">Upload and compare</button></div>
+        <ol class="pipeline-steps" id="uSteps" hidden>
+          <li data-k="old">Reading the older version</li>
+          <li data-k="new">Reading the newer version</li>
+          <li data-k="cmp">Finding what changed</li>
+          <li data-k="you">Working out what it means for you</li>
+        </ol>
+        <div id="uResult"></div>
+      </form>
+    </details>
+
+    <div id="emptyPanel" style="margin-top:22px">
+      <div class="note">
+        <h2>Choose two versions to compare</h2>
+        <p>Pick a policy above, or upload an older and a newer PDF of the same policy below.</p>
+      </div>
+    </div>
+
+    <div id="resultPanel" hidden>
+      <!-- A. Which policy, which two versions, and how sure we are of the order -->
+      <div class="card policy" id="policyCard"></div>
+
+      <!-- B. The short answer -->
+      <section class="block card" id="summaryCard" aria-label="Summary"></section>
+
+      <!-- Personal impact: what these changes mean for the signed-in reader -->
+      <section class="block" id="impactBlock" aria-label="What these changes mean for you">
+        <div class="block-head">
+          <h2>What these changes mean for you</h2>
+          <button type="button" class="ghost" id="impactExplainBtn" style="width:auto" hidden>Explain for me</button>
+          <p class="sub" id="impactSub"></p>
+        </div>
+        <div id="impactExplain"></div>
+        <div id="impactCounts"></div>
+        <div id="impactMissing"></div>
+        <div class="changes-grid" id="impactList"></div>
+      </section>
+
+      <!-- C. What changed, and why it may matter -->
+      <section class="block" id="importantBlock">
+        <div class="block-head">
+          <h2>Important changes</h2>
+          <button type="button" class="ghost" id="explainBtn" style="width:auto">Explain in plain words</button>
+          <p class="sub" id="importantSub"></p>
+        </div>
+        <div id="explainBox"></div>
+        <div class="changes-grid" id="importantList"></div>
+      </section>
+
+      <!-- D. Every detected change, filterable -->
+      <section class="block" id="explorerBlock">
+        <div class="block-head">
+          <h2>All detected changes</h2>
+          <p class="sub" id="explorerSub"></p>
+        </div>
+        <div class="toolbar" id="toolbar" role="group" aria-label="Filter changes"></div>
+        <div id="explorer"></div>
+      </section>
+
+      <!-- E. The full texts, side by side -->
+      <section class="block" id="sideBlock">
+        <div class="block-head">
+          <h2>Read both texts side by side</h2>
+          <p class="sub">The original passages, with removed words struck through and new words highlighted.</p>
+        </div>
+        <div class="tabs" role="group" aria-label="Which passages to show" id="tabs"></div>
+        <div class="options">
+          <label><input type="checkbox" id="hideHeadings" checked> Hide headings and contents lists</label>
+          <label><input type="checkbox" id="hideSpacing" checked> Hide differences that are only PDF spacing</label>
+          <label><input type="checkbox" id="onlyUnsure"> Only matches we are unsure about</label>
+          <span id="runState" style="margin-left:auto"></span>
+        </div>
+        <p class="tab-note" id="tabNote"></p>
+        <div class="cmp-head" id="cmpHead"><div id="headOld">Older version</div><div id="headNew">Newer version</div></div>
+        <div id="changes"></div>
+        <div class="pager" id="pager" hidden>
+          <button type="button" class="ghost" id="more">Show more</button>
+          <span class="meta" id="pagerMeta"></span>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="assets/api.js"></script>
+  <script>
+    mountHeader('updates');
+    mountFooter('Every change on this page links to the page it was read from.');
+
+    const seq = new Sequencer();
+    const state = {
+      options: null,
+      documentId: param('document_id'),
+      current: null,        // the /compare payload for the side-by-side list
+      table: null,          // the /compare/table payload (rows, tiers, chronology)
+      offset: 0,
+      limit: 100,
+      running: false,
+      rerunQueued: false,
+      tab: 'modified',
+      onlyUnsure: false,
+      hideHeadings: true,
+      hideSpacing: true,
+      filter: 'all',
+      pendingJump: null,
+    };
+
+    const TABS = [
+      ['modified', 'Reworded', ['modified']],
+      ['added', 'New', ['added']],
+      ['removed', 'Taken out', ['removed']],
+      ['unchanged', 'Unchanged', ['unchanged']],
+      ['all', 'Everything', ['modified', 'added', 'removed', 'unchanged']],
+    ];
+    const TAB_NOTES = {
+      modified: 'Passages found in both versions whose wording changed.',
+      added: 'Passages in the newer version with nothing similar in the older one.',
+      removed: 'Passages in the older version with nothing similar in the newer one. Usually dropped — but a passage rewritten beyond recognition or moved to an annexure lands here too.',
+      unchanged: 'Passages that read the same in both versions.',
+      all: 'Every passage of both versions, in reading order.',
+    };
+
+    /* ----------------------------------------------------------- vocabulary */
+
+    const REL = {
+      direct: 'Directly relevant', possible: 'May be relevant', indirect: 'Indirect relevance',
+      not_specific: 'Not specifically relevant', cannot_determine: 'Cannot determine',
+    };
+    const TIER = {
+      important: 'Important policy change', needs_review: 'Needs review',
+      administrative: 'Administrative update', minor: 'Minor wording update',
+    };
+    /** Explorer groups: each chip covers one or more change categories. */
+    const GROUPS = [
+      ['new', 'New', ['New provision']],
+      ['removed', 'Removed', ['Removed provision']],
+      ['dates', 'Dates', ['Dates', 'Time periods']],
+      ['numbers', 'Numbers & amounts', ['Money', 'Percentages and limits', 'Numbers']],
+      ['duties', 'Obligations', ['Obligations']],
+      ['authorities', 'Authorities', ['Who is responsible']],
+      ['wording', 'Wording', ['Wording', 'Reference numbers']],
+    ];
+
+    /**
+     * Why a change may matter -- fixed sentences per kind of change, never a
+     * claim about this reader. Personal relevance is shown separately, from
+     * the backend's evidence-based check.
+     */
+    function whyItMatters(row) {
+      if (row.tier === 'minor') return 'Spelling, capitalisation or a web address. This is not a change in policy.';
+      const uncertain = row.uncertain_match || row.found_elsewhere
+        ? ' The two passages may not be the same provision, so treat this as unconfirmed.' : '';
+      const byCategory = {
+        'New provision': 'A rule that was not in the older version now appears. Read it to see who it covers and what it requires.',
+        'Removed provision': 'A rule from the older version was not found in the newer one. It may have been dropped or moved, so check before relying on it.',
+        'Dates': row.tier === 'administrative'
+          ? 'This is the document’s own revision date, an administrative update.'
+          : 'A date in this passage changed. If it is a deadline or cut-off, anything planned around the old date may need to change.',
+        'Time periods': 'A time period changed. This can change how long something takes, lasts or how often it happens.',
+        'Money': 'An amount changed. If this amount applies to you, what you pay or receive changes with it.',
+        'Percentages and limits': 'A percentage or limit changed. It can change who qualifies or how much is covered.',
+        'Numbers': 'A figure changed in this passage. Check what the figure counts before drawing conclusions.',
+        'Obligations': 'The wording of what must be done changed. Check the passage for new or relaxed duties.',
+        'Who is responsible': 'A different office or body now handles this. It changes whom to approach, not usually what you get.',
+        'Reference numbers': 'A reference number changed. This is administrative.',
+        'Wording': 'The wording changed. It may or may not change the meaning, so compare the two passages.',
+      };
+      return (byCategory[row.category] || 'Compare the two passages to see what changed.') + uncertain;
+    }
+
+    function isInternal(label) { return /^VER-[0-9a-f]{6,}/i.test(String(label || '').trim()); }
+
+    /** The best honest name for a version: its label, a recorded date, or the date printed on page 1. */
+    function versionName(version, printed, fallback) {
+      const label = String(version.version_label || '').trim();
+      if (label && !isInternal(label)) return label;
+      if (version.publication_date) return fmtDate(version.publication_date);
+      if (printed && printed.date) return 'Dated ' + fmtDate(printed.date) + ' (printed on page 1)';
+      return fallback;
+    }
+
+    function issueName(version, index) {
+      const label = String(version.version_label || '').trim();
+      const name = !label || isInternal(label) ? 'Version ' + (index + 1) : label;
+      const bits = [name];
+      if (version.publication_date) bits.push(fmtDate(version.publication_date));
+      if (version.page_count) bits.push(plural(version.page_count, 'page'));
+      return bits.join(' · ');
+    }
+
+    function friendlyWarning(text) {
+      const code = (String(text).match(/^([A-Z_]{4,}):/) || [])[1];
+      if (code === 'DIRECTION_UNVERIFIED') return null;   // replaced by the chronology notice
+      if (code === 'CROSS_DOCUMENT') return 'These are two different documents, not two versions of one, so expect few matches.';
+      if (code === 'NO_SEGMENTS') return 'One of the versions has no readable text, so it cannot be compared.';
+      if (code === 'EVIDENCE') return 'A few passages could not be pinned exactly to their page; they are marked below.';
+      if (/swapped/i.test(text)) return 'We swapped the two so the comparison reads from older to newer, going by their publication dates.';
+      return String(text).replace(/^[A-Z_]{4,}:\s*/, '').replace(/\s*\(D-\d+\)/g, '');
+    }
+
+    function docLink(ref, text) {
+      const a = el('a', null, text);
+      a.href = 'document.html?' + new URLSearchParams({
+        document_id: ref.document_id || '', version_id: ref.version_id || '', clause_id: ref.clause_id || '',
+      }).toString();
+      a.target = '_blank';
+      a.rel = 'noopener';
+      return a;
+    }
+
+    /* -------------------------------------------------------------- options */
+
+    async function loadOptions() {
+      let payload;
+      try {
+        payload = await apiGet('/compare/options', { include_single_version: true });
+      } catch (err) {
+        showError($('emptyPanel'), err, 'the comparable versions');
+        return;
+      }
+      state.options = payload;
+      const picker = $('fDocument');
+      clear(picker);
+      if (!payload.documents.length) {
+        clear($('emptyPanel'));
+        $('emptyPanel').appendChild(noteNode(null, 'Nothing to compare yet',
+          'Comparing needs two versions of the same policy. Add the older one, then the newer one as a new version.'));
+        const link = el('a', 'btn', 'Add a policy');
+        link.href = 'add-document.html';
+        $('emptyPanel').appendChild(link);
+        $('run').disabled = true;
+        return;
+      }
+      payload.documents.forEach((doc) => {
+        const option = el('option', null,
+          doc.pairs.length ? `${doc.title} (${plural(doc.version_count, 'version')})` : `${doc.title} (only one version)`);
+        option.value = doc.document_id;
+        option.disabled = doc.pairs.length === 0;
+        picker.appendChild(option);
+      });
+      const comparable = payload.documents.filter((doc) => doc.pairs.length);
+      if (!comparable.length) {
+        $('pairHint').textContent = 'Each of your policies has only one version, so there is nothing to compare yet.';
+        $('run').disabled = true;
+      }
+      // A link with ?base=…&compare=… opens the policy that owns those versions.
+      const linked = param('base') && payload.documents.find((d) => (d.versions || []).some((v) => v.version_id === param('base')));
+      if (linked && !state.documentId) state.documentId = linked.document_id;
+      const wanted = state.documentId && payload.documents.some((d) => d.document_id === state.documentId)
+        ? state.documentId : (comparable.length ? comparable[0].document_id : payload.documents[0].document_id);
+      picker.value = wanted;
+      state.documentId = wanted;
+      fillVersions();
+      const base = param('base');
+      const compare = param('compare');
+      const has = (id) => Array.from($('fBase').options).some((o) => o.value === id);
+      if (base && compare && has(base) && has(compare)) {
+        $('fBase').value = base;
+        $('fCompare').value = compare;
+        describePair();
+        if (!$('run').disabled) $('run').click();
+      }
+    }
+
+    function currentDocument() {
+      return ((state.options && state.options.documents) || []).find((d) => d.document_id === state.documentId);
+    }
+
+    function fillVersions() {
+      const doc = currentDocument();
+      const base = $('fBase');
+      const compare = $('fCompare');
+      clear(base);
+      clear(compare);
+      if (!doc) return;
+      doc.versions.forEach((version, index) => {
+        [base, compare].forEach((select) => {
+          const option = el('option', null, issueName(version, index));
+          option.value = version.version_id;
+          select.appendChild(option);
+        });
+      });
+      if (doc.pairs.length) {
+        const declared = doc.pairs.find((p) => p.supersedes_declared) || doc.pairs[0];
+        base.value = declared.base_version_id;
+        compare.value = declared.compare_version_id;
+        $('run').disabled = false;
+      } else {
+        $('run').disabled = true;
+      }
+      describePair();
+    }
+
+    function describePair() {
+      const doc = currentDocument();
+      const node = $('pairNote');
+      clear(node);
+      $('pairHint').textContent = '';
+      if (!doc) return;
+      if (!doc.pairs.length) {
+        node.appendChild(noteNode(null, 'This policy has only one version', 'Add its newer version to compare them.'));
+        return;
+      }
+      if ($('fBase').value === $('fCompare').value) {
+        $('pairHint').textContent = 'Both sides are the same version. Pick two different ones.';
+        $('run').disabled = true;
+        return;
+      }
+      $('run').disabled = false;
+      const pair = doc.pairs.find((p) => p.base_version_id === $('fBase').value && p.compare_version_id === $('fCompare').value);
+      $('pairHint').textContent = pair && pair.supersedes_declared
+        ? 'The newer version itself says it replaces the older one.'
+        : 'Which version is older is checked when you compare.';
+    }
+
+    /* -------------------------------------------------- A + B: header, summary */
+
+    function renderPolicy() {
+      const box = $('policyCard');
+      clear(box);
+      const payload = state.current;
+      if (!payload) return;
+      const chrono = state.table && state.table.chronology;
+      const b = payload.base_version, c = payload.compare_version;
+      box.appendChild(el('div', 'kicker', 'Policy'));
+      box.appendChild(el('h2', null, c.document_title || b.document_title || 'Policy'));
+      const versions = el('div', 'versions');
+      [['Older version', b, chrono && chrono.base], ['→', null, null], ['Newer version', c, chrono && chrono.compare]]
+        .forEach(([k, v, side]) => {
+          if (!v) { versions.appendChild(el('div', 'to', '→')); return; }
+          const card = el('div', 'ver');
+          card.appendChild(el('div', 'k', k));
+          card.appendChild(el('div', 'v', versionName(v, side && side.printed, k)));
+          const meta = [];
+          if (v.publication_date) meta.push('Recorded date ' + fmtDate(v.publication_date));
+          if (side && side.printed) meta.push('Page 1 says “' + side.printed.quote + '”');
+          if (v.page_count) meta.push(plural(v.page_count, 'page'));
+          if (meta.length) card.appendChild(el('div', 'm', meta.join(' · ')));
+          card.appendChild(docLink({ document_id: v.document_id, version_id: v.version_id }, 'Open this version ↗'));
+          versions.appendChild(card);
+        });
+      box.appendChild(versions);
+
+      // Chronology: what the evidence says about the order, never upload order.
+      if (chrono) {
+        const good = chrono.status === 'confirmed_by_text' || chrono.status === 'confirmed_by_metadata';
+        const notice = el('div', 'notice ' + (good ? 'ok' : 'warn'), chrono.message);
+        if (chrono.status === 'reversed') {
+          const swap = el('button', 'ghost', 'Swap the order');
+          swap.type = 'button';
+          swap.addEventListener('click', () => {
+            const old = $('fBase').value;
+            $('fBase').value = $('fCompare').value;
+            $('fCompare').value = old;
+            $('run').click();
+          });
+          notice.appendChild(swap);
+        }
+        box.appendChild(notice);
+      }
+      const warnings = (payload.warnings || []).map(friendlyWarning).filter(Boolean);
+      if (payload.summary.ambiguous_matches) {
+        warnings.push(`${plural(payload.summary.ambiguous_matches, 'passage has', 'passages have')} more than one possible match. `
+          + 'Review them before treating those as confirmed changes; they are marked “needs review”.');
+      }
+      warnings.forEach((w) => box.appendChild(el('div', 'notice warn', w)));
+
+      $('headOld').textContent = 'Older · ' + versionName(b, chrono && chrono.base && chrono.base.printed, 'older version');
+      $('headNew').textContent = 'Newer · ' + versionName(c, chrono && chrono.compare && chrono.compare.printed, 'newer version');
+    }
+
+    function renderSummary() {
+      const box = $('summaryCard');
+      clear(box);
+      const payload = state.current;
+      if (!payload) return;
+      const c = payload.summary.counts || {};
+      const same = c.unchanged || 0, mod = c.modified || 0, add = c.added || 0, rem = c.removed || 0;
+      const oldTotal = (payload.clause_counts && payload.clause_counts.base) || (same + mod + rem);
+      const share = oldTotal ? (same + mod) / oldTotal : 0;
+      const tiers = (state.table && state.table.tiers) || null;
+      const important = tiers ? tiers.important : null;
+
+      let line;
+      if (!add && !rem && !mod) line = 'No changes were found: every passage reads the same in both versions.';
+      else if (share < 0.15) line = 'These are largely different documents. The newer one looks like a rewrite, so reading it in full will tell you more than this list.';
+      else if (important === null) line = share < 0.6 ? 'This policy was substantially revised.' : 'Most of this policy stayed the same.';
+      else if (important === 0) line = (share < 0.6 ? 'This policy was substantially revised, ' : 'Most of this policy stayed the same, ')
+        + 'and no important policy change was detected: the differences are administrative or wording updates.';
+      else line = (share < 0.6 ? 'This policy was substantially revised; ' : 'Most of this policy stayed the same, but ')
+        + `${plural(important, 'important provision was', 'important provisions were')} updated.`
+        + (tiers.needs_review ? ` ${plural(tiers.needs_review, 'more change needs', 'more changes need')} a closer look.` : '');
+      box.appendChild(el('div', 'summary-line', line));
+
+      const metrics = el('div', 'metrics');
+      [[same, 'c-same', 'unchanged passages'], [mod, 'c-mod', 'updated passages'],
+       [add, 'c-add', 'new provisions'], [rem, 'c-rem', 'removed provisions']].forEach(([n, cls, k]) => {
+        const m = el('div', 'metric');
+        m.appendChild(el('div', 'n', String(n)));
+        const label = el('div', 'k');
+        label.appendChild(el('span', 'dot ' + cls));
+        label.appendChild(document.createTextNode(k));
+        m.appendChild(label);
+        metrics.appendChild(m);
+      });
+      box.appendChild(metrics);
+      const total = same + mod + add + rem || 1;
+      const dist = el('div', 'dist');
+      dist.setAttribute('aria-hidden', 'true');
+      [[same, 'c-same'], [mod, 'c-mod'], [add, 'c-add'], [rem, 'c-rem']].forEach(([n, cls]) => {
+        if (!n) return;
+        const seg = el('span', cls);
+        seg.style.width = (100 * n / total) + '%';
+        dist.appendChild(seg);
+      });
+      box.appendChild(dist);
+
+      const ask = el('p');
+      ask.style.marginTop = '14px';
+      const link = el('a', 'btn ghost', 'Ask BodhSetu about these changes');
+      link.href = 'chat.html?' + new URLSearchParams({
+        document_id: payload.compare_version.document_id,
+        title: payload.compare_version.document_title,
+        q: 'What changed in the latest version, and does any of it affect me?',
+      }).toString();
+      ask.appendChild(link);
+      box.appendChild(ask);
+    }
+
+    /* --------------------------------------------- C + D: cards and explorer */
+
+    let tableFor = '';
+    let tableSeq = 0;
+
+    async function loadTable(base, compare, explain) {
+      const key = base + '|' + compare;
+      if (!explain && key === tableFor) return;
+      tableFor = key;
+      const id = ++tableSeq;
+      const button = $('explainBtn');
+      button.disabled = true;
+      button.textContent = explain ? 'Writing and checking…' : 'Explain in plain words';
+      if (!explain) {
+        clear($('explainBox'));
+        showSkeleton($('importantList'), 2);
+        clear($('explorer'));
+        $('importantSub').textContent = '';
+      }
+      try {
+        const table = await apiPost('/compare/table', { base_version_id: base, compare_version_id: compare, explain: !!explain });
+        if (id !== tableSeq) return;
+        state.table = table;
+        renderPolicy();
+        renderSummary();
+        renderImportant();
+        renderToolbar();
+        renderExplorer();
+        renderExplanation(table.summary, explain);
+        button.hidden = !table.rows.length;
+      } catch (err) {
+        if (id !== tableSeq) return;
+        tableFor = '';
+        showError($('importantList'), err, 'the list of changes');
+      } finally {
+        if (id === tableSeq) {
+          button.disabled = false;
+          button.textContent = 'Explain in plain words';
+        }
+      }
+    }
+
+    $('explainBtn').addEventListener('click', () => {
+      const [base, compare] = tableFor.split('|');
+      if (base && compare) loadTable(base, compare, true);
+    });
+
+    function relevanceLine(row) {
+      const rel = row.relevance || {};
+      const line = el('div', 'rel');
+      line.appendChild(el('span', 'chip ' + (rel.level || ''), REL[rel.level] || 'Not checked'));
+      if (rel.reason) line.appendChild(el('span', 'reason', rel.reason.replace(/^[^:]+:\s*/, '')));
+      return line;
+    }
+
+    function evidence(row, parent) {
+      const box = el('details', 'ev');
+      box.appendChild(el('summary', null, 'View original clauses and evidence'));
+      const grid = el('div', 'ev-grid');
+      const payload = state.current || {};
+      [['Older version', row.old_source, row.before_context, payload.base_version],
+       ['Newer version', row.new_source, row.after_context, payload.compare_version]].forEach(([k, ref, text, version]) => {
+        const side = el('div', 'ev-side');
+        side.appendChild(el('div', 'k', k));
+        if (!ref) {
+          side.appendChild(el('div', 'doc', 'No matching passage in this version.'));
+          grid.appendChild(side);
+          return;
+        }
+        side.appendChild(el('div', 'doc', ((version && version.document_title) || '') + ' · ' + pageLabel(ref.page_start, ref.page_end)
+          + (ref.verified ? ' · ✓ checked against the page' : ' · could not be pinned to the page')));
+        side.appendChild(el('blockquote', null, text || '—'));
+        side.appendChild(docLink(ref, 'Open at this page ↗'));
+        grid.appendChild(side);
+      });
+      box.appendChild(grid);
+      const foot = el('div', 'ev-foot');
+      if (row.uncertain_match) foot.appendChild(el('span', null, 'Uncertain match: another passage fitted almost as well.'));
+      if (row.found_elsewhere) foot.appendChild(el('span', null, 'The changed words were found elsewhere in the other version, so this may have only moved.'));
+      const jump = el('button', 'link', 'Show in the side-by-side text ↓');
+      jump.type = 'button';
+      jump.addEventListener('click', () => jumpTo(row.change_id, row.change_type));
+      foot.appendChild(jump);
+      box.appendChild(foot);
+      parent.appendChild(box);
+    }
+
+    function beforeAfter(row) {
+      const ba = el('div', 'ba');
+      const old = el('div', 'side old');
+      old.appendChild(el('small', null, 'Before'));
+      old.appendChild(document.createTextNode(row.before));
+      const neu = el('div', 'side new');
+      neu.appendChild(el('small', null, 'After'));
+      neu.appendChild(document.createTextNode(row.after));
+      ba.appendChild(old);
+      ba.appendChild(el('div', 'arrow', '→'));
+      ba.appendChild(neu);
+      return ba;
+    }
+
+    function changeCard(row, index) {
+      const card = el('article', 'chcard' + (row.tier === 'needs_review' ? ' review' : ''));
+      const top = el('div', 'eyebrow-row');
+      top.appendChild(el('span', 'num', 'Change ' + String(index + 1).padStart(2, '0')));
+      top.appendChild(el('span', null, '· ' + row.category));
+      if (row.tier === 'needs_review') top.appendChild(el('span', 'chip review', 'Needs review'));
+      (row.states || []).slice(0, 4).forEach((s) => top.appendChild(el('span', 'chip state', 'State: ' + s)));
+      card.appendChild(top);
+      card.appendChild(el('h3', null, row.headline || row.category));
+      if (row.topic) card.appendChild(el('div', 'topic', 'In: ' + row.topic));
+      card.appendChild(beforeAfter(row));
+      const why = el('p', 'why');
+      why.appendChild(el('b', null, 'Why it matters: '));
+      why.appendChild(document.createTextNode(whyItMatters(row)));
+      card.appendChild(why);
+      card.appendChild(relevanceLine(row));
+      evidence(row, card);
+      return card;
+    }
+
+    function renderImportant() {
+      const list = $('importantList');
+      clear(list);
+      const rows = (state.table && state.table.rows) || [];
+      const key = rows.filter((r) => r.tier === 'important');
+      const review = rows.filter((r) => r.tier === 'needs_review');
+      const t = state.table.tiers || {};
+      $('importantSub').textContent = key.length
+        ? `${plural(key.length, 'change')} that can affect what people receive, must do, or by when, most relevant to you first.`
+        : 'No important policy change was detected. The changes below are administrative, wording, or need review.';
+      key.forEach((row, i) => list.appendChild(changeCard(row, i)));
+      if (review.length) {
+        list.appendChild(el('div', 'tier-head', `Needs review (${review.length}): the meaning may or may not have changed`));
+        review.slice(0, 3).forEach((row, i) => list.appendChild(changeCard(row, key.length + i)));
+        if (review.length > 3) list.appendChild(el('p', 'hint-line', `${review.length - 3} more are in “All detected changes” below.`));
+      }
+      if (!key.length && !review.length && !(t.administrative || t.minor)) {
+        list.appendChild(noteNode(null, 'No substantive changes', 'Only spacing or headings differ between these versions.'));
+      }
+      if (state.table.rejected && state.table.rejected.length) {
+        list.appendChild(el('p', 'hint-line', `${plural(state.table.rejected.length, 'change')} failed the page check and ${state.table.rejected.length === 1 ? 'is' : 'are'} not shown as verified.`));
+      }
+    }
+
+    function groupOf(row) {
+      const g = GROUPS.find(([, , cats]) => cats.indexOf(row.category) !== -1);
+      return g ? g[0] : 'wording';
+    }
+
+    function renderToolbar() {
+      const bar = $('toolbar');
+      clear(bar);
+      const rows = (state.table && state.table.rows) || [];
+      const counts = {};
+      rows.forEach((r) => { counts[groupOf(r)] = (counts[groupOf(r)] || 0) + 1; });
+      [['all', 'All changes', rows.length]].concat(GROUPS.map(([k, label]) => [k, label, counts[k] || 0]))
+        .forEach(([k, label, n]) => {
+          if (k !== 'all' && !n) return;
+          const b = el('button');
+          b.type = 'button';
+          b.setAttribute('aria-pressed', String(state.filter === k));
+          b.appendChild(document.createTextNode(label));
+          b.appendChild(el('span', 'n', String(n)));
+          b.addEventListener('click', () => { state.filter = k; renderToolbar(); renderExplorer(); });
+          bar.appendChild(b);
+        });
+      const hidden = (state.table && state.table.hidden) || {};
+      const left = [[hidden.spacing_only, 'PDF-spacing only'], [hidden.headings, 'headings'],
+        [hidden.moved, 'moved elsewhere'], [hidden.unreadable, 'unreadable text']]
+        .filter(([n]) => n).map(([n, why]) => `${n} ${why}`);
+      $('explorerSub').textContent = 'Every change the comparison found, grouped by importance.'
+        + (left.length ? ` Not listed: ${left.join(', ')}.` : '');
+    }
+
+    function explorerRow(row) {
+      const item = el('details', 'xrow');
+      item.id = 'row-' + row.row_id;
+      const sum = el('summary');
+      const text = el('div');
+      text.appendChild(el('div', 't', row.headline || row.category));
+      text.appendChild(el('div', 's', row.category + (row.topic ? ' · in: ' + row.topic : '')));
+      sum.appendChild(text);
+      const chips = el('div', 'chips');
+      (row.states || []).slice(0, 2).forEach((s) => chips.appendChild(el('span', 'chip state', 'State: ' + s)));
+      const rel = row.relevance || {};
+      if (rel.level && rel.level !== 'not_specific') chips.appendChild(el('span', 'chip ' + rel.level, REL[rel.level]));
+      chips.appendChild(el('span', 'chev', '▾'));
+      sum.appendChild(chips);
+      item.appendChild(sum);
+      const body = el('div', 'xbody');
+      body.appendChild(beforeAfter(row));
+      const why = el('p', 'why');
+      why.appendChild(el('b', null, 'Why it matters: '));
+      why.appendChild(document.createTextNode(whyItMatters(row)));
+      body.appendChild(why);
+      body.appendChild(relevanceLine(row));
+      evidence(row, body);
+      item.appendChild(body);
+      return item;
+    }
+
+    function renderExplorer() {
+      const box = $('explorer');
+      clear(box);
+      const rows = ((state.table && state.table.rows) || []).filter((r) => state.filter === 'all' || groupOf(r) === state.filter);
+      if (!rows.length) {
+        box.appendChild(el('p', 'hint-line', 'Nothing in this group.'));
+        return;
+      }
+      ['important', 'needs_review', 'administrative', 'minor'].forEach((tier) => {
+        const mine = rows.filter((r) => r.tier === tier);
+        if (!mine.length) return;
+        if (tier === 'minor') {
+          const fold = el('details', 'minor-fold');
+          fold.appendChild(el('summary', null, `${TIER.minor}s (${mine.length}): spelling, capitalisation, web addresses`));
+          mine.forEach((r) => fold.appendChild(explorerRow(r)));
+          box.appendChild(fold);
+          return;
+        }
+        box.appendChild(el('div', 'tier-head', `${TIER[tier]}${tier === 'needs_review' ? '' : 's'} (${mine.length})`));
+        mine.forEach((r) => box.appendChild(explorerRow(r)));
+      });
+    }
+
+    /** The model's summary, shown as an ordinary list, with what it can and cannot be trusted for. */
+    function renderExplanation(summary, asked) {
+      const box = $('explainBox');
+      clear(box);
+      if (!summary || !summary.text) {
+        if (asked) box.appendChild(el('p', 'hint-line', 'The AI model is not available right now. The changes below do not depend on it.'));
+        return;
+      }
+      const panel = el('div', 'explain');
+      panel.appendChild(el('div', 'k', 'In plain words'));
+      let list = null;
+      String(summary.text).split('\n').map((l) => l.replace(/\*\*/g, '').trim()).filter(Boolean).forEach((line) => {
+        const item = line.match(/^(?:\d+[.)]|[-*•])\s+(.*)$/);
+        if (item) {
+          if (!list) { list = el('ol'); panel.appendChild(list); }
+          list.appendChild(el('li', null, item[1]));
+        } else {
+          list = null;
+          panel.appendChild(el('p', null, line));
+        }
+      });
+      if (summary.minor_count) {
+        panel.appendChild(el('p', null, `${plural(summary.minor_count, 'other change is a', 'other changes are')} spelling, capitalisation or web-address update${summary.minor_count === 1 ? '' : 's'}.`));
+      }
+      panel.appendChild(el('p', 'fine', 'Written by the AI model from the verified changes only. '
+        + (summary.status === 'verified' ? 'Every figure in it was found in those changes; ' : 'Sentences with unsupported figures were removed; ')
+        + 'the wording itself is not checked, so rely on the change cards and their pages.'));
+      box.appendChild(panel);
+    }
+
+    /* ------------------------------------------------------ E: side by side */
+
+    function buildRequest(offset) {
+      const types = (TABS.find((t) => t[0] === state.tab) || TABS[0])[2];
+      return {
+        base_version_id: $('fBase').value, compare_version_id: $('fCompare').value, method: 'clause_aware',
+        change_types: types, only_ambiguous: state.onlyUnsure, include_text: true, include_diff: true,
+        include_explanation: true, limit: state.limit, offset: offset,
+      };
+    }
+
+    async function runComparison(offset, opts) {
+      if (!$('fBase').value || !$('fCompare').value) return;
+      if (state.running) { if (offset === 0) state.rerunQueued = true; return; }
+      state.running = true;
+      const id = seq.next();
+      const append = offset > 0;
+      $('runState').textContent = append ? 'loading more…' : 'comparing…';
+      $('run').disabled = true;
+      if (!append) showSkeleton($('changes'), 3);
+      let payload;
+      try {
+        payload = await apiPost('/compare', buildRequest(offset));
+      } catch (err) {
+        if (seq.isCurrent(id)) {
+          $('runState').textContent = '';
+          state.current = null;
+          $('pager').hidden = true;
+          showError($('changes'), err, 'the comparison');
+          $('resultPanel').hidden = false;
+          $('emptyPanel').hidden = true;
+        }
+        return;
+      } finally {
+        state.running = false;
+        $('run').disabled = false;
+        if (state.rerunQueued) { state.rerunQueued = false; setTimeout(() => runComparison(0), 0); }
+      }
+      if (!seq.isCurrent(id)) return;
+      if (opts && opts.fresh) {
+        const counts = payload.summary.counts || {};
+        const best = counts.modified ? 'modified' : (counts.added || counts.removed ? 'all' : 'unchanged');
+        if (best !== state.tab) {
+          state.tab = best;
+          state.current = payload;
+          afterFirstLoad(payload);
+          return runComparison(0);
+        }
+      }
+      state.offset = offset;
+      if (append && state.current) {
+        state.current.items = state.current.items.concat(payload.items);
+        state.current.total = payload.total;
+      } else {
+        const fresh = !state.current || state.current.base_version.version_id !== payload.base_version.version_id
+          || state.current.compare_version.version_id !== payload.compare_version.version_id;
+        state.current = payload;
+        if (fresh || (opts && opts.fresh)) afterFirstLoad(payload);
+      }
+      renderTabs(state.current);
+      renderChanges(state.current);
+      $('runState').textContent = '';
+      $('emptyPanel').hidden = true;
+      $('resultPanel').hidden = false;
+      finishJump();
+    }
+
+    function afterFirstLoad(payload) {
+      renderPolicy();
+      renderSummary();
+      loadTable(payload.base_version.version_id, payload.compare_version.version_id, false);
+      loadImpact(payload.base_version.version_id, payload.compare_version.version_id);
+    }
+
+    /* ------------------------------------------- personal impact (impact/) */
+
+    const VERDICT = {
+      DIRECT_IMPACT: 'Applies to you', POSSIBLE_IMPACT: 'Check applicability',
+      NO_DEMONSTRATED_IMPACT: 'Not shown to apply to you', INSUFFICIENT_EVIDENCE: 'Not enough evidence',
+    };
+    let impactFor = '';
+    let impactSeq = 0;
+
+    async function loadImpact(base, compare) {
+      impactFor = base + '|' + compare;
+      const id = ++impactSeq;
+      const list = $('impactList');
+      clear($('impactExplain')); clear($('impactCounts')); clear($('impactMissing'));
+      showSkeleton(list, 2);
+      $('impactSub').textContent = 'Each change is checked against your profile by fixed rules. The AI model never decides whether a change applies to you.';
+      let data;
+      try {
+        data = await apiGet('/impact', { base_version_id: base, compare_version_id: compare });
+      } catch (err) {
+        if (id !== impactSeq) return;
+        showError(list, err, 'what these changes mean for you');
+        return;
+      }
+      if (id !== impactSeq) return;
+      renderImpact(data);
+    }
+
+    function renderImpact(data) {
+      const list = $('impactList');
+      clear(list);
+      const signedIn = data.profile && data.profile.signed_in;
+      $('impactExplainBtn').hidden = !signedIn;
+      if (!signedIn) {
+        list.appendChild(noteNode(null, 'Sign in to see what these changes mean for you',
+          'Impact is worked out from your own profile (occupation, state and the details you confirm).'));
+        return;
+      }
+      const c = data.counts || {};
+      const counts = el('div', 'verdicts');
+      [['DIRECT_IMPACT', 'apply to you'], ['POSSIBLE_IMPACT', 'may apply: check'],
+       ['NO_DEMONSTRATED_IMPACT', 'not shown to apply'], ['INSUFFICIENT_EVIDENCE', 'not enough evidence']].forEach(([k, label]) => {
+        const box = el('div', 'vcount');
+        box.appendChild(el('b', null, String(c[k] || 0)));
+        box.appendChild(document.createTextNode(label));
+        counts.appendChild(box);
+      });
+      $('impactCounts').appendChild(counts);
+      $('impactCounts').appendChild(el('p', 'fine', 'These are counts of changes by how they relate to your profile, not a measure of how much the policy affects you.'));
+
+      const missing = (data.profile && data.profile.missing) || [];
+      if (missing.length) {
+        const strip = el('div', 'missing-strip');
+        strip.appendChild(el('div', null, 'To be more certain, BodhSetu needs to know:'));
+        missing.slice(0, 5).forEach((m) => {
+          const a = el('a', null, m.label + (m.changes > 1 ? ' (' + m.changes + ' changes)' : ''));
+          a.href = 'persona.html?ask=' + encodeURIComponent(m.key);
+          a.title = m.question;
+          strip.appendChild(a);
+        });
+        $('impactMissing').appendChild(strip);
+      }
+
+      const items = (data.items || []).filter((i) => i.tier !== 'minor');
+      const shown = items.filter((i) => ['DIRECT_IMPACT', 'POSSIBLE_IMPACT'].indexOf(i.verdict) !== -1
+        || (i.tier === 'important' && !i.dismissed));
+      const order = { DIRECT_IMPACT: 0, POSSIBLE_IMPACT: 1, INSUFFICIENT_EVIDENCE: 2, NO_DEMONSTRATED_IMPACT: 3 };
+      shown.sort((a, b) => (order[a.verdict] - order[b.verdict]) || ((a.tier === 'important' ? 0 : 1) - (b.tier === 'important' ? 0 : 1)));
+      if (!shown.length) {
+        list.appendChild(noteNode(null, 'Nothing here is shown to concern your profile',
+          'The reviewed text does not show any of these changes applying to your current profile. All changes are listed below.'));
+      }
+      shown.forEach((item) => list.appendChild(impactCard(item)));
+      const rest = items.filter((i) => shown.indexOf(i) === -1);
+      if (rest.length) list.appendChild(el('p', 'hint-line', `${plural(rest.length, 'other change')} (wording, administrative, or not shown to apply to you) are in “All detected changes”.`));
+    }
+
+    function impactCard(item) {
+      const card = el('article', 'impact-card');
+      const top = el('div', 'top');
+      top.appendChild(el('h3', null, item.headline));
+      top.appendChild(el('span', 'vchip ' + item.verdict, VERDICT[item.verdict] || item.verdict));
+      card.appendChild(top);
+      card.appendChild(el('p', 'plain', item.summary));
+      const why = el('p', 'why');
+      why.appendChild(el('b', null, 'Why: '));
+      why.appendChild(document.createTextNode(item.reason));
+      card.appendChild(why);
+      const conds = (item.conditions || []).map((cn) => cn.label);
+      if (conds.length) card.appendChild(el('div', 'conds', 'Conditions in the text: ' + conds.join('; ')));
+      if ((item.missing_facts || []).length) {
+        card.appendChild(el('div', 'conds', 'Not yet known about you: ' + item.missing_facts.map((m) => m.label.toLowerCase()).join('; ')));
+      }
+      const ev = el('details', 'ev');
+      ev.appendChild(el('summary', null, 'View evidence (' + (item.evidence || []).length + ')'));
+      (item.evidence || []).forEach((e) => {
+        const row = el('div', 'ev-item');
+        row.appendChild(el('div', 'k', (e.side === 'old' ? 'Older version' : 'Newer version') + ' · '
+          + pageLabel(e.page_start, e.page_end) + (e.verified ? ' · ✓ checked against the page' : ' · not verified')));
+        row.appendChild(el('blockquote', null, e.quote));
+        row.appendChild(docLink(e, 'Open at this page ↗'));
+        ev.appendChild(row);
+      });
+      card.appendChild(ev);
+      const actions = el('div', 'actions');
+      const hide = el('button', 'link', item.dismissed ? 'Show this again' : 'Dismiss');
+      hide.type = 'button';
+      hide.addEventListener('click', async () => {
+        try {
+          await apiPost('/impact/dismiss', { base_version_id: item.base_version_id, compare_version_id: item.compare_version_id,
+            row_id: item.row_id, dismissed: !item.dismissed });
+          item.dismissed = !item.dismissed;
+          card.style.opacity = item.dismissed ? '0.55' : '1';
+          hide.textContent = item.dismissed ? 'Show this again' : 'Dismiss';
+        } catch (err) { hide.textContent = 'Could not save'; }
+      });
+      if (item.dismissed) card.style.opacity = '0.55';
+      actions.appendChild(hide);
+      card.appendChild(actions);
+      return card;
+    }
+
+    $('impactExplainBtn').addEventListener('click', async () => {
+      const [base, compare] = impactFor.split('|');
+      const button = $('impactExplainBtn');
+      button.disabled = true;
+      button.textContent = 'Writing and checking…';
+      const box = $('impactExplain');
+      clear(box);
+      try {
+        const data = await apiPost('/impact/explain', { base_version_id: base, compare_version_id: compare });
+        const ex = data.explanation || {};
+        const panel = el('div', 'explain');
+        panel.appendChild(el('div', 'k', 'For you, in plain words'));
+        String(ex.text || '').split(/\n{2,}/).forEach((para) => {
+          const p = el('p');
+          // [E1] markers become links to the quoted clause and page.
+          para.split(/(\[E\d+\])/).forEach((part) => {
+            const m = part.match(/^\[(E\d+)\]$/);
+            const ref = m && ex.markers && ex.markers[m[1]];
+            if (ref && ref.clause_id) {
+              const a = docLink(ref, ' p. ' + ref.page);
+              a.title = ref.quote;
+              p.appendChild(a);
+            } else if (!m) {
+              p.appendChild(document.createTextNode(part));
+            }
+          });
+          panel.appendChild(p);
+        });
+        panel.appendChild(el('p', 'fine', ex.status === 'verified'
+          ? 'Written by the AI model from the verdicts above, then checked: no unknown references, no unsupported figures, no claim stronger than its verdict.'
+          : 'Written by fixed rules from the verdicts above' + (ex.status === 'rules_fallback' ? ' (the AI draft failed a check).' : '.')));
+        const pipe = data.pipeline;
+        if (pipe && pipe.stages) {
+          const names = { 'comparison+change_intelligence+affected_groups': 'Compare, read each change, find who it names',
+            personal_impact: 'Match against your profile (fixed rules)', evidence_check: 'Check every source passage',
+            explanation: 'Write the explanation' };
+          const how = el('details', 'fine');
+          how.appendChild(el('summary', null, `How this was worked out · ${(pipe.total_ms / 1000).toFixed(1)} s · ${plural(pipe.model_calls, 'AI call')}`));
+          const list = el('ol', 'pipeline-steps');
+          pipe.stages.forEach((st) => {
+            const li = el('li', st.status === 'failed' || st.status === 'skipped' ? '' : 'done',
+              `${names[st.name] || st.name} — ${st.status}, ${Math.round(st.ms)} ms` + (st.model_calls ? `, ${plural(st.model_calls, 'AI call')}` : ''));
+            list.appendChild(li);
+          });
+          how.appendChild(list);
+          panel.appendChild(how);
+        }
+        box.appendChild(panel);
+      } catch (err) {
+        showError(box, err, 'the explanation');
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Explain for me';
+      }
+    });
+
+    function invalidate() {
+      seq.invalidate();
+      state.current = null;
+      state.table = null;
+      tableFor = '';
+      state.offset = 0;
+      state.rerunQueued = false;
+      clear($('changes'));
+      $('resultPanel').hidden = true;
+      $('emptyPanel').hidden = false;
+      $('runState').textContent = '';
+    }
+
+    function renderTabs(payload) {
+      const box = $('tabs');
+      clear(box);
+      const c = payload.summary.counts || {};
+      TABS.forEach(([key, label]) => {
+        const n = key === 'all' ? (c.modified || 0) + (c.added || 0) + (c.removed || 0) + (c.unchanged || 0) : (c[key] || 0);
+        const button = el('button', 'pill');
+        button.type = 'button';
+        button.setAttribute('aria-pressed', String(state.tab === key));
+        button.appendChild(document.createTextNode(label));
+        button.appendChild(el('span', 'count', `(${n})`));
+        button.addEventListener('click', () => {
+          if (state.tab === key) return;
+          state.tab = key;
+          runComparison(0);
+        });
+        box.appendChild(button);
+      });
+      $('tabNote').textContent = TAB_NOTES[state.tab];
+    }
+
+    /** From a change card to its passage below: switch tab if needed, scroll, flash. */
+    function jumpTo(changeId, changeType) {
+      state.pendingJump = changeId;
+      const node = document.getElementById('chg-' + changeId);
+      if (node) { finishJump(); return; }
+      const tab = TABS.find((t) => t[0] === changeType) ? changeType : 'all';
+      state.hideHeadings = false; $('hideHeadings').checked = false;
+      state.hideSpacing = false; $('hideSpacing').checked = false;
+      if (state.tab !== tab) { state.tab = tab; runComparison(0); }
+      else if (state.current) { renderChanges(state.current); finishJump(); }
+    }
+
+    function finishJump() {
+      if (!state.pendingJump) return;
+      const node = document.getElementById('chg-' + state.pendingJump);
+      if (!node) {
+        if (state.current && state.current.items.length < state.current.total) {
+          runComparison(state.offset + state.limit);
+        } else {
+          state.pendingJump = null;
+        }
+        return;
+      }
+      state.pendingJump = null;
+      node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      node.classList.add('flash');
+      setTimeout(() => node.classList.remove('flash'), 1800);
+    }
+
+    const squash = (t) => String(t || '').replace(/\s+/g, '');
+    function isSpacingRun(run) { return run.op !== 'equal' && squash(run.old) === squash(run.new); }
+    function isSpacingOnly(change) {
+      if (change.change_type !== 'modified' || !change.word_diff) return false;
+      const diffs = change.word_diff.filter((r) => r.op !== 'equal');
+      if (!diffs.length) return false;
+      const removed = diffs.map((r) => r.old || '').join('');
+      const added = diffs.map((r) => r.new || '').join('');
+      return diffs.every(isSpacingRun) || squash(removed) === squash(added);
+    }
+    function numberChanged(change) {
+      return (change.word_diff || []).some((r) => r.op !== 'equal' && !isSpacingRun(r) && /\d/.test((r.old || '') + (r.new || '')));
+    }
+    function isHeadingish(change) {
+      if (numberChanged(change)) return false;
+      const texts = [change.old, change.new].filter(Boolean).map((s) => (s.text || '').trim());
+      const longest = Math.max(0, ...texts.map((t) => t.length));
+      if (longest < 70) return true;
+      return texts.every((t) => {
+        const numbers = (t.match(/\b([0-9]{1,3}|[IVXL]{1,5})\b/g) || []).length;
+        const words = (t.match(/[A-Za-z]{3,}/g) || []).length || 1;
+        return /^contents\b/i.test(t) || numbers / words > 0.35;
+      });
+    }
+    function nameOf(change) {
+      const side = change.new || change.old;
+      const label = sectionLabel(side.clause_number, side.text, side.heading);
+      if (label !== 'Passage') return label;
+      if (/�/.test(String(side.text || '').slice(0, 80))) return 'Passage';
+      const words = String(side.text || '').trim().split(/\s+/).slice(0, 8).join(' ');
+      return words.length > 60 ? words.slice(0, 60) + '…' : words + (side.text && side.text.split(/\s+/).length > 8 ? '…' : '');
+    }
+
+    function renderChanges(payload) {
+      const list = $('changes');
+      clear(list);
+      const items = payload.items || [];
+      let visible = state.hideHeadings ? items.filter((c) => !isHeadingish(c)) : items;
+      const hidden = items.length - visible.length;
+      const beforeSpacing = visible.length;
+      if (state.hideSpacing) visible = visible.filter((c) => !isSpacingOnly(c));
+      const spacing = beforeSpacing - visible.length;
+      if (!visible.length) {
+        list.appendChild(noteNode(null, items.length ? 'No real wording changes here' : 'Nothing in this group',
+          items.length ? 'Everything here is a heading, a contents entry or a PDF spacing difference. Untick the options above to see them.' : 'Try another tab.'));
+      }
+      visible.forEach((change) => list.appendChild(changeRow(change)));
+      const bits = [];
+      if (hidden) bits.push(plural(hidden, 'heading or contents entry', 'headings and contents entries'));
+      if (spacing) bits.push(`${plural(spacing, 'passage')} whose only difference is PDF spacing`);
+      if (bits.length) list.insertBefore(el('p', 'tab-note', 'Hidden: ' + bits.join('; ') + '.'), list.firstChild);
+      $('pager').hidden = !(items.length < payload.total);
+      $('pagerMeta').textContent = `${items.length} of ${payload.total} loaded`;
+    }
+
+    function diffInto(oldCol, newCol, runs) {
+      runs.forEach((run) => {
+        if (run.op === 'equal' || (state.hideSpacing && isSpacingRun(run))) {
+          oldCol.appendChild(document.createTextNode(run.old + ' '));
+          newCol.appendChild(document.createTextNode(run.new + ' '));
+        } else if (run.op === 'delete') {
+          oldCol.appendChild(el('del', null, run.old)); oldCol.appendChild(document.createTextNode(' '));
+        } else if (run.op === 'insert') {
+          newCol.appendChild(el('ins', null, run.new)); newCol.appendChild(document.createTextNode(' '));
+        } else {
+          oldCol.appendChild(el('del', null, run.old)); oldCol.appendChild(document.createTextNode(' '));
+          newCol.appendChild(el('ins', null, run.new)); newCol.appendChild(document.createTextNode(' '));
+        }
+      });
+    }
+
+    const BADGE = { modified: 'Reworded', added: 'New', removed: 'Taken out', unchanged: 'Unchanged' };
+
+    function changeRow(change) {
+      const row = el('div', 'chg');
+      row.id = 'chg-' + change.change_id;
+      const top = el('div', 'row-top');
+      top.appendChild(el('span', 'badge ' + change.change_type, BADGE[change.change_type] || change.change_type));
+      top.appendChild(el('span', 'title', nameOf(change)));
+      const what = [];
+      if (change.change_type === 'modified' && isSpacingOnly(change)) what.push('only PDF spacing differs, not a real change');
+      else if (change.change_type === 'modified' && change.diff_stats) {
+        what.push(`${plural(change.diff_stats.words_added, 'word')} added, ${change.diff_stats.words_removed} removed`);
+      }
+      if (change.renumbered && change.old && change.new && change.old.clause_number && change.new.clause_number
+          && change.old.clause_number !== change.new.clause_number) {
+        what.push(`renumbered ${change.old.clause_number} → ${change.new.clause_number}`);
+      }
+      if (change.reordered) what.push('moved to a different place');
+      if (what.length) top.appendChild(el('span', 'what', '· ' + what.join(' · ')));
+      if (change.ambiguous || change.confidence === 'low') {
+        const unsure = el('span', 'badge unsure', 'uncertain match');
+        unsure.title = 'Another passage matched almost as well, so this pairing may be wrong.';
+        top.appendChild(unsure);
+      }
+      top.title = [change.confidence && 'confidence: ' + change.confidence,
+        change.similarity != null && 'similarity: ' + change.similarity.toFixed(2),
+        change.match_basis && 'matched on: ' + change.match_basis].filter(Boolean).join(' · ');
+      row.appendChild(top);
+      const cols = el('div', 'cols');
+      const oldCol = el('div', 'col old');
+      const newCol = el('div', 'col new');
+      if (change.change_type === 'modified' && change.word_diff && change.word_diff.length) diffInto(oldCol, newCol, change.word_diff);
+      else {
+        if (change.old) oldCol.appendChild(document.createTextNode(change.old.text || ''));
+        if (change.new) newCol.appendChild(document.createTextNode(change.new.text || ''));
+      }
+      if (!change.old) { oldCol.classList.add('blank'); oldCol.textContent = 'Not in the older version'; }
+      if (!change.new) { newCol.classList.add('blank'); newCol.textContent = 'Not in the newer version'; }
+      if (change.change_type === 'removed') oldCol.classList.add('removed-all');
+      if (change.change_type === 'added') newCol.classList.add('added-all');
+      const longest = Math.max((change.old && change.old.text || '').length, (change.new && change.new.text || '').length);
+      const long = longest > 450;
+      if (long) { oldCol.classList.add('clamp'); newCol.classList.add('clamp'); }
+      cols.appendChild(oldCol);
+      cols.appendChild(newCol);
+      row.appendChild(cols);
+      const foot = el('div', 'col-foot');
+      const toggleOnOld = long && !!change.old;
+      foot.appendChild(sideFoot(change.old, toggleOnOld ? [oldCol, newCol] : null));
+      foot.appendChild(sideFoot(change.new, long && !toggleOnOld ? [newCol, oldCol] : null));
+      row.appendChild(foot);
+      return row;
+    }
+
+    function sideFoot(side, clampTargets) {
+      const box = el('div');
+      if (side) {
+        box.appendChild(docLink({
+          document_id: side.evidence ? side.evidence.document_id : state.documentId,
+          version_id: side.evidence ? side.evidence.version_id : '', clause_id: side.clause_id,
+        }, pageLabel(side.page_start, side.page_end) + ' ↗'));
+        if (side.evidence) {
+          box.appendChild(document.createTextNode(side.evidence.status === 'resolved'
+            ? ' · ✓ checked against the page' : ' · could not be pinned to the page'));
+        }
+      }
+      if (clampTargets) {
+        box.appendChild(document.createTextNode('  '));
+        const more = el('button', 'linkish', 'Show all');
+        more.type = 'button';
+        more.addEventListener('click', () => {
+          const clamped = clampTargets[0].classList.toggle('clamp');
+          clampTargets[1].classList.toggle('clamp', clamped);
+          more.textContent = clamped ? 'Show all' : 'Show less';
+        });
+        box.appendChild(more);
+      }
+      return box;
+    }
+
+    /* --------------------------------------------------------------- wiring */
+
+    $('fDocument').addEventListener('change', (event) => {
+      state.documentId = event.target.value;
+      invalidate();
+      fillVersions();
+    });
+    ['fBase', 'fCompare'].forEach((id) => $(id).addEventListener('change', () => { invalidate(); describePair(); }));
+    $('run').addEventListener('click', () => {
+      invalidate();
+      state.tab = 'modified';
+      state.filter = 'all';
+      runComparison(0, { fresh: true });
+    });
+    $('more').addEventListener('click', () => runComparison(state.offset + state.limit));
+    $('hideHeadings').addEventListener('change', (e) => { state.hideHeadings = e.target.checked; if (state.current) renderChanges(state.current); });
+    $('hideSpacing').addEventListener('change', (e) => { state.hideSpacing = e.target.checked; if (state.current) renderChanges(state.current); });
+    $('onlyUnsure').addEventListener('change', (e) => { state.onlyUnsure = e.target.checked; if (state.current) runComparison(0); });
+
+    // ---- Upload two versions, then compare them -----------------------------
+    function uStep(key, status) {
+      document.querySelectorAll('#uSteps li').forEach((li) => {
+        if (li.dataset.k === key) { li.className = status; }
+      });
+    }
+    async function ingestOne(file, name, group, label, date) {
+      const body = new FormData();
+      body.append('file', file);
+      body.append('title', name);
+      body.append('document_group', group);
+      body.append('version_label', label);
+      if (date) body.append('publication_date', date);
+      return api('/documents/ingest', { method: 'POST', body: body });
+    }
+    $('uploadForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const name = $('uName').value.trim();
+      const older = $('uOld').files[0];
+      const newer = $('uNew').files[0];
+      const out = $('uResult');
+      clear(out);
+      if (!name || !older || !newer) return;
+      if (older.name === newer.name && older.size === newer.size) {
+        out.appendChild(noteNode(null, 'These look like the same file', 'Choose the older and the newer version of the policy.'));
+        return;
+      }
+      const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'policy';
+      const group = 'cmp-' + slug + '-' + Date.now().toString(36);
+      const oldDate = $('uOldDate').value, newDate = $('uNewDate').value;
+      if (oldDate && newDate && oldDate > newDate) {
+        out.appendChild(noteNode(null, 'Dates are the wrong way round', 'The older version has a later date than the newer one.'));
+        return;
+      }
+      $('uSubmit').disabled = true;
+      $('uSteps').hidden = false;
+      document.querySelectorAll('#uSteps li').forEach((li) => { li.className = ''; });
+      try {
+        uStep('old', 'active');
+        const a = await ingestOne(older, name, group, oldDate || 'Older version', oldDate);
+        uStep('old', 'done'); uStep('new', 'active');
+        const b = await ingestOne(newer, name, group, newDate || 'Newer version', newDate);
+        uStep('new', 'done');
+        if (!a.version_id || !b.version_id) throw new Error('missing version');
+        if (a.status === 'skipped_duplicate' || b.status === 'skipped_duplicate' || a.document_id !== b.document_id) {
+          out.appendChild(noteNode(null, 'One of these files is already in your library',
+            'It belongs to another policy, so the two cannot be paired automatically. Pick that policy in the list above instead.'));
+          await loadOptions();
+          return;
+        }
+        uStep('cmp', 'active');
+        state.documentId = b.document_id;
+        await loadOptions();
+        $('fBase').value = a.version_id;
+        $('fCompare').value = b.version_id;
+        describePair();
+        $('uploadCard').open = false;
+        uStep('cmp', 'done'); uStep('you', 'done');
+        $('run').click();
+      } catch (err) {
+        showError(out, err, 'this upload');
+      } finally {
+        $('uSubmit').disabled = false;
+      }
+    });
+
+    loadOptions();
+  </script>
+</body>
+</html>

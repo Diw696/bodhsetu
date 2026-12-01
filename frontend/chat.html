@@ -1,0 +1,1531 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BodhSetu — Ask about a policy</title>
+  <meta name="description"
+    content="Direct, source-grounded guidance on government policies, rules, notifications and welfare entitlements.">
+
+  <style>
+    :root {
+      --ink: #14211c;
+      --muted: #5b6862;
+      --line: #dcdfd9;
+      --paper: #f7f6f1;
+      --accent: #1f5a45;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      height: 100%;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      line-height: 1.55;
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+    }
+
+    header {
+      flex-shrink: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 24px;
+      border-bottom: 1px solid var(--line);
+      background: var(--paper);
+    }
+
+    header a {
+      color: var(--ink);
+      font-weight: 600;
+      text-decoration: none;
+      font-size: 0.95rem;
+    }
+
+    header a:hover {
+      text-decoration: underline;
+    }
+
+    .title {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .account-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink);
+      text-decoration: none;
+    }
+
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .account-label {
+      font-size: 0.96rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+    }
+
+    main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 28px 24px;
+    }
+
+    .thread {
+      max-width: 760px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .empty {
+      color: var(--muted);
+      text-align: center;
+      padding: 40px 0;
+    }
+
+    .msg-user {
+      align-self: flex-end;
+      max-width: 85%;
+    }
+
+    .msg-user .meta {
+      text-align: right;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .msg-user .bubble {
+      background: var(--accent);
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: 14px 14px 4px 14px;
+      word-break: break-word;
+    }
+
+    .note {
+      border: 1px dashed var(--line);
+      border-radius: 10px;
+      padding: 16px 18px;
+      background: #fff;
+    }
+
+    .note h2 {
+      font-size: 0.95rem;
+      margin-bottom: 4px;
+    }
+
+    .note p {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    footer {
+      flex-shrink: 0;
+      padding: 14px 24px 18px;
+      border-top: 1px solid var(--line);
+      background: var(--paper);
+    }
+
+    form {
+      max-width: 760px;
+      margin: 0 auto;
+      display: flex;
+      gap: 10px;
+    }
+
+    input {
+      flex: 1;
+      min-width: 0;
+      height: 50px;
+      padding: 0 14px;
+      font: inherit;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    input:focus {
+      outline: 2px solid var(--accent);
+      border-color: var(--accent);
+    }
+
+    button {
+      height: 50px;
+      padding: 0 22px;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #17473a;
+    }
+
+    .evidence {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 16px 18px;
+      background: #fff;
+    }
+
+    .evidence h2 { font-size: 0.95rem; margin-bottom: 2px; }
+
+    .evidence .sub { color: var(--muted); font-size: 0.82rem; margin-bottom: 12px; }
+
+    .hit { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
+
+    .hit:first-of-type { border-top: none; padding-top: 0; margin-top: 0; }
+
+    .hit a { color: var(--ink); font-weight: 600; text-decoration: none; font-size: 0.92rem; }
+
+    .hit a:hover { color: var(--accent); text-decoration: underline; }
+
+    .hit .where { color: var(--muted); font-size: 0.8rem; margin-top: 2px; }
+
+    .hit .snip { font-size: 0.9rem; margin-top: 6px; }
+
+    .hit mark { background: #e4ecdf; color: var(--ink); padding: 0 1px; border-radius: 2px; }
+
+    /* The assistant's turn. Mirrors .msg-user, flipped: same bubble radius
+       idiom, white ground instead of accent, so the two read as one thread. */
+    .msg-bot {
+      align-self: flex-start;
+      max-width: 92%;
+    }
+
+    .msg-bot .meta {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .msg-bot .bubble {
+      background: #fff;
+      border: 1px solid var(--line);
+      color: var(--ink);
+      padding: 14px 18px;
+      border-radius: 14px 14px 14px 4px;
+      word-break: break-word;
+    }
+
+    .msg-bot .bubble p { margin-bottom: 10px; }
+
+    .msg-bot .bubble p:last-child { margin-bottom: 0; }
+
+    .msg-bot .bubble ul { margin: 0 0 10px 20px; }
+
+    .msg-bot .bubble li { margin-bottom: 6px; }
+
+    /* An inline [S1] reference, rendered as a link to the cited clause. */
+    .cite {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      line-height: 1.6;
+      padding: 0 6px;
+      margin: 0 1px;
+      border: 1px solid var(--accent);
+      border-radius: 999px;
+      color: var(--accent);
+      text-decoration: none;
+      vertical-align: 1px;
+    }
+
+    .cite:hover { background: var(--accent); color: #fff; }
+
+    /* Comfortable reading: a line length people can follow, calm spacing. */
+    .msg-bot .bubble { max-width: 720px; line-height: 1.62; font-size: 0.97rem; }
+    .ans-label {
+      font-size: 0.74rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+      color: var(--accent); margin: 14px 0 4px;
+    }
+    .ans-label:first-child { margin-top: 0; }
+
+    /* Evidence and detail fold away: the answer comes first, the proof is one click away. */
+    details.fold { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
+    details.fold > summary {
+      list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+      font-size: 0.84rem; font-weight: 600; color: var(--accent);
+      padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: #fafaf6;
+    }
+    details.fold > summary::-webkit-details-marker { display: none; }
+    details.fold > summary::after { content: '▾'; font-size: 0.75rem; transition: transform 0.15s; }
+    details.fold[open] > summary::after { transform: rotate(180deg); }
+    details.fold > summary:hover, details.fold > summary:focus-visible { border-color: var(--accent); outline: none; }
+    details.fold .fold-body { margin-top: 10px; }
+    details.fold .srcrow + .srcrow { border-top: 1px dashed var(--line); padding-top: 8px; }
+    .note-small { color: var(--muted); font-size: 0.78rem; margin-top: 6px; }
+    /* Phones: keep only the pills that say how far to trust the answer. */
+    @media (max-width: 600px) {
+      .pill-row .pill:not(.good):not(.warn) { display: none; }
+      .pill-row .pill { font-size: 0.7rem; }
+    }
+
+    .sources { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+
+    .sources h3 { font-size: 0.8rem; color: var(--muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.04em; }
+
+    .srcrow { display: flex; gap: 8px; align-items: baseline; margin-bottom: 8px; }
+
+    .srcrow .tagnum {
+      flex-shrink: 0;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      border-radius: 999px;
+      padding: 0 6px;
+    }
+
+    .srcrow .body { font-size: 0.86rem; }
+
+    .srcrow a { color: var(--ink); font-weight: 600; text-decoration: none; }
+
+    .srcrow a:hover { color: var(--accent); text-decoration: underline; }
+
+    .srcrow .where { color: var(--muted); font-size: 0.78rem; }
+
+    .srcrow blockquote {
+      margin: 4px 0 0;
+      padding-left: 10px;
+      border-left: 2px solid var(--line);
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+
+    .pill {
+      font-size: 0.72rem;
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      background: var(--paper);
+    }
+
+    .pill.good { border-color: var(--accent); color: var(--accent); }
+
+    .pill.warn { border-color: #8a6a1f; color: #8a6a1f; }
+
+    /* Scheme suggestion cards: registry text only, never model-written. */
+    .schemes { display: grid; gap: 10px; margin-top: 12px; }
+    .scheme {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px 14px;
+      background: var(--paper);
+    }
+    .scheme h4 { font-size: 0.95rem; margin: 0 0 2px; color: var(--ink); }
+    .scheme .who { font-size: 0.76rem; color: var(--muted); margin-bottom: 6px; }
+    .scheme p { font-size: 0.86rem; margin: 0 0 10px; }
+    .scheme .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn-small {
+      font: inherit;
+      font-size: 0.8rem;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #fff;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .btn-small.ghost { background: transparent; color: var(--accent); }
+    .btn-small[disabled] { opacity: 0.6; cursor: default; }
+    .scheme .state { font-size: 0.78rem; color: var(--muted); }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .chip {
+      font: inherit;
+      font-size: 0.8rem;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .chip:hover { border-color: var(--accent); color: var(--accent); }
+
+    .scope {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      border: 1px solid var(--accent); border-radius: 10px; background: #fff;
+      padding: 8px 14px; margin-bottom: 14px; font-size: 0.88rem;
+    }
+    .scope a { color: var(--accent); }
+
+    .memory { border: 1px solid var(--accent); border-radius: 10px; padding: 10px 12px; margin-top: 12px; }
+    .memory .q { font-size: 0.9rem; font-weight: 600; margin: 0 0 8px; }
+    .memory .actions, .elig-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .elig-box { border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-top: 12px; background: #fff; }
+    .elig-head { justify-content: space-between; font-weight: 700; font-size: 0.95rem; }
+    .elig-badge { font-size: 0.74rem; font-weight: 600; border: 1px solid currentColor; border-radius: 999px; padding: 2px 9px; }
+    .elig-badge.meets_checked, .elig-row.met b { color: #1f5a45; }
+    .elig-badge.needs_info, .elig-row.unknown b { color: #8a6a1f; }
+    .elig-badge.not_eligible, .elig-row.not_met b { color: #8a3b2f; }
+    .elig-row { display: flex; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 0.86rem; }
+    .elig-row b { width: 14px; flex: none; }
+    .elig-row small, .elig-foot { color: var(--muted); font-size: 0.78rem; display: block; }
+    .elig-row summary { cursor: pointer; color: #1f5a45; font-size: 0.78rem; }
+    .elig-row blockquote { border-left: 3px solid var(--line); padding-left: 8px; margin: 4px 0 0; color: var(--muted); }
+    .elig-row.verify b { color: #5a4f8a; }
+    /* Agent progress: one line per real backend step, updated as it runs. */
+    .agent-steps { list-style: none; margin: 0; padding: 0; font-size: 0.86rem; }
+    .agent-steps li { display: flex; gap: 8px; padding: 3px 0; align-items: baseline; }
+    .agent-steps li .ic { width: 16px; flex: none; text-align: center; }
+    .agent-steps li.running .ic { color: #8a6a1f; }
+    .agent-steps li.done .ic { color: #1f5a45; }
+    .agent-steps li.failed .ic { color: #8a3b2f; }
+    .agent-steps li.skipped { color: var(--muted); }
+    .agent-steps small { color: var(--muted); display: block; font-size: 0.76rem; }
+    .agent-trace { margin-top: 10px; font-size: 0.8rem; }
+    .agent-trace summary { cursor: pointer; color: var(--muted); }
+    .section-title { font-weight: 700; font-size: 0.92rem; margin: 14px 0 6px; }
+    .guide-list { margin: 0; padding-left: 18px; font-size: 0.86rem; }
+    .guide-list li { margin: 4px 0; }
+    .guide-list a, .ct-mini a { color: #1f5a45; font-size: 0.76rem; margin-left: 4px; }
+    .ct-wrap { overflow-x: auto; margin-top: 6px; }
+    .ct-mini { border-collapse: collapse; width: 100%; font-size: 0.8rem; min-width: 420px; }
+    .ct-mini th, .ct-mini td { border-top: 1px solid var(--line); padding: 6px; text-align: left; vertical-align: top; }
+    .ct-mini th { color: var(--muted); font-weight: 600; }
+    .ct-mini td.cat { font-weight: 600; white-space: nowrap; }
+    .ct-mini td a { display: block; white-space: nowrap; margin-left: 0; }
+    .choice-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .warnbox {
+      margin-top: 10px;
+      border: 1px solid #8a6a1f;
+      border-radius: 8px;
+      padding: 8px 12px;
+      background: #fff;
+      color: #8a6a1f;
+      font-size: 0.82rem;
+    }
+
+    /* Three dots while the pipeline runs. */
+    .thinking { display: inline-flex; gap: 4px; align-items: center; }
+
+    .thinking i {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+      display: inline-block;
+      animation: blink 1.2s infinite both;
+    }
+
+    .thinking i:nth-child(2) { animation-delay: 0.2s; }
+
+    .thinking i:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes blink { 0%, 80%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
+
+    @media (prefers-reduced-motion: reduce) { .thinking i { animation: none; } }
+
+    .foot {
+      max-width: 760px;
+      margin: 8px auto 0;
+      color: var(--muted);
+      font-size: 0.8rem;
+      text-align: center;
+    }
+
+    @media (max-width: 480px) {
+
+      header,
+      main,
+      footer {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      .title {
+        display: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <a href="user_home.html">← Briefing</a>
+    <a href="updates.html" style="font-weight:500;color:var(--muted)">What changed</a>
+    <span class="title">Ask about a policy</span>
+    <a class="account-pill" href="login.html" aria-label="Citizen account" title="Citizen account">
+      <span class="avatar" id="avatar">C</span>
+      <span class="account-label">Citizen account</span>
+    </a>
+  </header>
+
+  <main id="stream">
+    <div class="thread" id="thread">
+      <div class="empty" id="empty">Ask what a policy says, what changed in its latest version, or how a change affects you.</div>
+
+      <div class="note" id="note" hidden>
+        <h2 id="noteTitle">Checking what this assistant can answer from</h2>
+        <p id="noteBody">Reading the collection&hellip;</p>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <form id="form" novalidate>
+      <input type="text" id="input" autocomplete="off" placeholder="Ask what changed, or how a policy affects you…"
+        aria-label="Ask a follow-up question">
+      <button type="submit">Send</button>
+    </form>
+    <p class="foot">Understand policy · Discover changes · Know your impact. Every answer cites its clause and page.</p>
+  </footer>
+
+  <script>
+    /* ------------------------------------------------------------------
+     * BodhSetu Ask — the real RAG client.
+     *
+     * Talks to POST /api/ask, which retrieves clauses from the stored
+     * documents (BM25 + dense, fused by RRF), generates an answer grounded
+     * in them, and verifies every citation against the stored clause text
+     * before returning it.
+     *
+     * Four rules this page keeps, because they are what makes the answer
+     * trustworthy rather than merely fluent:
+     *
+     *  1. **Nothing is rendered as HTML.** The answer and every quote came
+     *     out of a PDF by way of a language model. Markdown-ish structure is
+     *     turned into DOM nodes here; the text itself only ever reaches the
+     *     page through textContent.
+     *  2. **generation_mode is shown, never hidden.** `llm` means a model
+     *     wrote it; `extractive` means no model is configured and the answer
+     *     is assembled verbatim from the sources. The page says which.
+     *  3. **A citation links to the clause it cites.** [S1] becomes a link
+     *     into document.html with the real document, version and clause ids,
+     *     so a reader can check it in two clicks.
+     *  4. **Failure is stated, not mimicked.** A refusal, a missing model and
+     *     an unreachable backend each render as themselves. There is no
+     *     fallback that invents an answer.
+     * ------------------------------------------------------------------ */
+
+    const thread = document.getElementById('thread');
+    const note = document.getElementById('note');
+    const empty = document.getElementById('empty');
+    const stream = document.getElementById('stream');
+    const form = document.getElementById('form');
+    const input = document.getElementById('input');
+    const sendBtn = form.querySelector('button[type="submit"]');
+
+    // Show the signed-in user's initial
+    try {
+      const user = JSON.parse(localStorage.getItem('bodhsetu_user') || sessionStorage.getItem('bodhsetu_user') || '{}');
+      const name = user.full_name || localStorage.getItem('bodhsetu_registered_name') || '';
+      if (name.trim()) document.getElementById('avatar').textContent = name.trim().charAt(0).toUpperCase();
+    } catch (err) {
+      console.warn('Could not read user profile', err);
+    }
+
+    const el = (tag, cls, text) => {
+      const n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text !== undefined && text !== null) n.textContent = String(text);
+      return n;
+    };
+
+    let busy = false;
+    let askSeq = 0;
+    let status = null;
+
+    // "Ask a question about it" on a document page opens this page with
+    // ?document_id=…&title=…: every question then searches that document only.
+    const pageParams = new URLSearchParams(window.location.search);
+    const scope = {
+      documentId: (pageParams.get('document_id') || '').trim() || null,
+      title: (pageParams.get('title') || '').trim(),
+    };
+    if (scope.documentId) {
+      const bar = el('div', 'scope');
+      bar.appendChild(el('span', null, 'Asking about: '));
+      bar.appendChild(el('strong', null, scope.title || scope.documentId));
+      const back = el('a', null, 'Open the document');
+      back.href = 'document.html?document_id=' + encodeURIComponent(scope.documentId);
+      bar.appendChild(back);
+      const all = el('a', null, 'Ask about everything instead');
+      all.href = 'chat.html';
+      bar.appendChild(all);
+      thread.parentNode.insertBefore(bar, thread);
+      empty.textContent = 'Ask anything about this document — what it requires, what changed, who it affects.';
+    }
+
+    /* --------------------------------------------------------- the thread */
+
+    function addUserMessage(text) {
+      empty.style.display = 'none';
+      const row = el('div', 'msg-user');
+      const meta = el('div', 'meta',
+        'You · ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+      const bubble = el('div', 'bubble', text);
+      row.appendChild(meta);
+      row.appendChild(bubble);
+      thread.appendChild(row);
+      scroll();
+      return row;
+    }
+
+    function addBotBubble(label) {
+      const row = el('div', 'msg-bot');
+      const meta = el('div', 'meta', label || 'BodhSetu');
+      const bubble = el('div', 'bubble');
+      row.appendChild(meta);
+      row.appendChild(bubble);
+      thread.appendChild(row);
+      scroll();
+      return { row: row, meta: meta, bubble: bubble };
+    }
+
+    function thinkingDots(bubble) {
+      const wrap = el('span', 'thinking');
+      wrap.appendChild(el('i'));
+      wrap.appendChild(el('i'));
+      wrap.appendChild(el('i'));
+      bubble.appendChild(el('span', null, 'Searching the documents '));
+      bubble.appendChild(wrap);
+    }
+
+    function scroll() { stream.scrollTop = stream.scrollHeight; }
+
+    function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+
+    /* ------------------------------------------------------ answer render */
+
+    function docHref(c) {
+      let href = 'document.html?document_id=' + encodeURIComponent(c.document_id);
+      if (c.version_id) href += '&version_id=' + encodeURIComponent(c.version_id);
+      if (c.clause_id) href += '&clause_id=' + encodeURIComponent(c.clause_id);
+      return href;
+    }
+
+    /**
+     * Render one paragraph, turning [S1] markers into links to the clause.
+     *
+     * Split on the marker pattern so the surrounding prose goes in as text
+     * nodes. A marker with no matching citation is rendered as plain text
+     * rather than a dead link — the backend strips invented markers, so this
+     * is belt and braces.
+     */
+    function renderWithCitations(parent, text, byMarker) {
+      // Brackets: ASCII [ ], CJK lenticular 【 】 and fullwidth ［ ］. Models do not
+      // reliably use the ASCII form the prompt asks for -- gpt-oss emits the
+      // lenticular one -- and an ASCII-only split silently renders a citation
+      // as plain text instead of a link. Same set as MARKER_PATTERN in
+      // rag_module/citation/verifier.py; the two must stay in step.
+      const parts = String(text).split(/([\[【［]\s*S\s*\d+(?:\s*[,;]\s*S?\s*\d+)*\s*[\]】］])/i);
+      parts.forEach((part) => {
+        const match = /^[\[【［]\s*(S\s*\d+(?:\s*[,;]\s*S?\s*\d+)*)\s*[\]】］]$/i.exec(part);
+        if (!match) {
+          if (part) appendInline(parent, part);
+          return;
+        }
+        const markers = match[1].match(/S?\s*\d+/gi) || [];
+        markers.forEach((raw) => {
+          const marker = 'S' + parseInt(String(raw).replace(/\D/g, ''), 10);
+          const citation = byMarker[marker];
+          if (!citation) {
+            parent.appendChild(document.createTextNode('[' + marker + ']'));
+            return;
+          }
+          const link = el('a', 'cite', marker);
+          link.href = docHref(citation);
+          link.title = (citation.document_title || citation.document_id)
+            + ' · page ' + citation.page_start
+            + (citation.page_end !== citation.page_start ? '–' + citation.page_end : '');
+          parent.appendChild(link);
+        });
+      });
+    }
+
+    /**
+     * Append text, turning **bold** into <strong>. Nothing else.
+     *
+     * Models emit light markdown whether or not the prompt asks for it, and
+     * literal asterisks around the key phrase of an answer look like a bug.
+     * This handles exactly one construct, and it still never parses HTML:
+     * every fragment goes in through createTextNode or an element's
+     * textContent, so a '<' inside a clause stays a '<'.
+     */
+    function appendInline(parent, text) {
+      String(text).split(/(\*\*[^*]+\*\*)/).forEach((chunk) => {
+        if (!chunk) return;
+        if (chunk.length > 4 && chunk.startsWith('**') && chunk.endsWith('**')) {
+          parent.appendChild(el('strong', null, chunk.slice(2, -2)));
+        } else {
+          parent.appendChild(document.createTextNode(chunk));
+        }
+      });
+    }
+
+    /** Turn the answer's blank-line / bullet structure into DOM nodes. */
+    /**
+     * The answer, with "**What this means for you:**"-style lines shown as
+     * small section labels. Runs of bullet lines become a list; everything
+     * else is a short paragraph. Text only ever enters through textContent.
+     */
+    const LABEL_LINE = /^\s*(?:#{1,4}\s*)?\*\*([^*]{2,40}?):?\*\*:?\s*(.*)$/;
+    function renderAnswer(bubble, answer, byMarker) {
+      const lines = String(answer || '').split('\n');
+      let para = [];
+      let list = null;
+      const flushPara = () => {
+        if (!para.length) return;
+        const p = el('p');
+        renderWithCitations(p, para.join(' '), byMarker);
+        bubble.appendChild(p);
+        para = [];
+      };
+      const flushList = () => { if (list) { bubble.appendChild(list); list = null; } };
+      lines.forEach((raw) => {
+        const line = raw.trim();
+        if (!line) { flushPara(); flushList(); return; }
+        const label = line.match(LABEL_LINE);
+        if (label && label[1].split(' ').length <= 6) {
+          flushPara(); flushList();
+          bubble.appendChild(el('div', 'ans-label', label[1].replace(/:$/, '')));
+          if (label[2]) para.push(label[2]);
+          return;
+        }
+        if (/^[-*•]\s+|^\d+[.)]\s+/.test(line)) {
+          flushPara();
+          if (!list) list = el('ul');
+          const li = el('li');
+          renderWithCitations(li, line.replace(/^[-*•]\s+|^\d+[.)]\s+/, ''), byMarker);
+          list.appendChild(li);
+          return;
+        }
+        flushList();
+        para.push(line);
+      });
+      flushPara(); flushList();
+    }
+
+    /** A folded panel: a pill-shaped summary, the content only when opened. */
+    function fold(parent, label, build) {
+      const box = el('details', 'fold');
+      box.appendChild(el('summary', null, label));
+      const body = el('div', 'fold-body');
+      build(body);
+      box.appendChild(body);
+      parent.appendChild(box);
+      return box;
+    }
+
+    /**
+     * Verified sources, folded behind "View sources (N)". The count is the
+     * number of citations the server returned: a citation that failed
+     * verification was already removed there, so it is neither counted nor
+     * shown here. No citations, no panel.
+     */
+    function renderSources(bubble, citations) {
+      if (!citations.length) return;
+      fold(bubble, '📄 View sources (' + citations.length + ')', (box) => {
+        box.setAttribute('aria-label', 'Verified sources');
+        sourceRows(box, citations);
+      });
+    }
+
+    function sourceRows(box, citations) {
+      citations.forEach((c) => {
+        const row = el('div', 'srcrow');
+        row.appendChild(el('span', 'tagnum', c.marker || '—'));
+
+        const body = el('div', 'body');
+        const external = c.source_kind === 'external';
+        const link = el('a', null,
+          external ? (c.document_title || c.document_id)
+            : (partLabel(c.clause_number, c.quote) ? partLabel(c.clause_number, c.quote) + ' — ' : '')
+              + (c.document_title || c.document_id));
+        link.href = external ? c.source_url : docHref(c);
+        if (external) { link.target = '_blank'; link.rel = 'noopener noreferrer'; }
+        body.appendChild(link);
+        if (external) {
+          body.appendChild(el('span',
+            'pill ' + (c.authority === 'official' ? 'good' : 'warn'),
+            c.authority === 'official' ? 'official source' : 'background only — not official'));
+        }
+
+        const verified = c.verification_status === 'STRICT_VERBATIM'
+          ? ' · quote verified against the text we read'
+          : ' · quote matched after whitespace normalisation';
+        body.appendChild(el('div', 'where', external
+          ? (c.publisher || '') + ' · ' + (c.as_of || '')
+            + (c.authority === 'official' ? ' · page ' + c.page_start : '')
+            + ' · read on ' + (c.accessed_at || '').slice(0, 10) + verified
+          : 'page ' + c.page_start
+            + (c.page_end !== c.page_start ? '–' + c.page_end : '')
+            + verified));
+
+        if (!external && (c.publisher || c.publication_date)) {
+          body.appendChild(el('div', 'where', [c.publisher, c.publication_date ? 'dated ' + fmtDate(c.publication_date) : '']
+            .filter(Boolean).join(' · ')));
+        }
+        const quote = el('blockquote', null, c.quote + (c.quote_truncated ? '…' : ''));
+        body.appendChild(quote);
+        const checks = c.checks || {};
+        if (Object.keys(checks).length) {
+          const line = el('div', 'where');
+          const said = {
+            source_exists: { yes: 'source on record' },
+            location_verified: { yes: 'page confirmed', no: 'page not confirmed' },
+            quote_verified: { verbatim: 'exact quote', normalised: 'quote matched (spacing normalised)' },
+            claim_supported: { supported: 'claim matches the passage', partial: 'claim partly matches the passage',
+                               weak: 'claim only loosely matches — read the passage' },
+          };
+          line.textContent = Object.entries(said).map(([k, m]) => m[checks[k]]).filter(Boolean).join(' · ');
+          if (line.textContent) body.appendChild(line);
+        }
+        if (!external && c.source_url) {
+          const orig = el('a', 'where', 'Open the original document ↗');
+          orig.href = c.source_url; orig.target = '_blank'; orig.rel = 'noopener noreferrer';
+          body.appendChild(orig);
+        }
+        row.appendChild(body);
+        box.appendChild(row);
+      });
+    }
+
+    function renderDiscovery(bubble, discovery) {
+      if (!discovery || !(discovery.results || []).length) return;
+      const box = el('div', 'disc');
+      discovery.results.slice(0, 5).forEach((r) => {
+        const row = el('div', 'srcrow');
+        const body = el('div', 'body');
+        const a = el('a', null, r.title || r.url);
+        a.href = r.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        body.appendChild(a);
+        body.appendChild(el('span', 'pill ' + (r.in_library ? 'good' : 'warn'),
+          r.in_library ? 'in your Library' : (r.status === 'VERIFIED' ? 'verified' : 'found — not checked yet')));
+        body.appendChild(el('div', 'where', [r.host, r.authority].filter(Boolean).join(' · ')));
+        row.appendChild(body);
+        box.appendChild(row);
+      });
+      const more = el('a', 'btn ghost', 'Check and add on the Find a policy page →');
+      more.href = 'discover.html?' + new URLSearchParams({ q: discovery.query || '' });
+      more.style.marginTop = '8px';
+      box.appendChild(more);
+      bubble.appendChild(box);
+    }
+
+    /**
+     * The clauses retrieval found, when no answer was generated.
+     *
+     * Deliberately headed differently from "Sources": these were not used to
+     * answer anything, because nothing was answered. Calling them sources
+     * would imply an answer rests on them.
+     */
+    function renderFoundPassages(bubble, passages) {
+      const shown = passages.slice(0, 4);
+      fold(bubble, 'Clauses that matched your question (' + shown.length + ') — not used as an answer', (box) => {
+      shown.forEach((p) => {
+        const row = el('div', 'srcrow');
+        row.appendChild(el('span', 'tagnum', String(p.rank)));
+        const body = el('div', 'body');
+        const link = el('a', null,
+          (partLabel(p.clause_number, p.text) ? partLabel(p.clause_number, p.text) + ' — ' : '')
+          + (p.document_title || p.document_id));
+        link.href = docHref(p);
+        body.appendChild(link);
+        body.appendChild(el('div', 'where',
+          'page ' + p.page_start
+          + (p.page_end !== p.page_start ? '–' + p.page_end : '')
+));
+        body.appendChild(el('blockquote', null,
+          p.text.length > 320 ? p.text.slice(0, 320) + '…' : p.text));
+        row.appendChild(body);
+        box.appendChild(row);
+      });
+      });
+    }
+
+    /**
+     * Same rule as sectionLabel() in assets/api.js (this page does not load
+     * that file: it declares its own `el`). A detected number is shown as a
+     * section only when it looks like one -- not "4.82 lakh applications".
+     */
+    function partLabel(clauseNumber, text) {
+      const n = String(clauseNumber || '').trim().replace(/\.$/, '');
+      if (!n) return '';
+      if (/^\(?[a-z]{1,3}\)?$/i.test(n)) return 'Section ' + n;
+      if (!/^\d+(\.\d+){0,3}$/.test(n)) return '';
+      const parts = n.split('.');
+      if (parts.some((x) => x.length > 2 || (x.length > 1 && x[0] === '0') || Number(x) > 60)) return '';
+      const after = String(text || '').trim().slice(n.length).trim().toLowerCase();
+      if (/^(\.|\s)*(per\s*cent|percent|%|lakh|crore|million|billion|thousand|years?|days?|months?)\b/.test(after)) return '';
+      return 'Section ' + n;
+    }
+
+    function authHeaders(extra) {
+      const headers = Object.assign({}, extra || {});
+      const token = localStorage.getItem('bodhsetu_token') || sessionStorage.getItem('bodhsetu_token');
+      if (token) headers['Authorization'] = 'Bearer ' + token;
+      return headers;
+    }
+
+    /**
+     * Suggested schemes. Two actions per card: open the official PDF on the
+     * publisher's own site (read or download it there), or add it to this
+     * account's documents so Ask can answer from it with page citations.
+     */
+    function renderSchemes(bubble, schemes) {
+      if (!schemes || !schemes.length) return;
+      const box = el('div', 'schemes');
+      schemes.forEach((s) => {
+        const card = el('div', 'scheme');
+        card.appendChild(el('h4', null, s.title));
+        card.appendChild(el('div', 'who', s.publisher + ' · ' + s.as_of));
+        if (s.summary) card.appendChild(el('p', null, s.summary));
+        const actions = el('div', 'actions');
+
+        const open = el('a', 'btn-small ghost', 'Open official PDF ↗');
+        open.href = s.url;
+        open.target = '_blank';
+        open.rel = 'noopener noreferrer';
+        actions.appendChild(open);
+
+        const add = el('button', 'btn-small', 'Add to my documents');
+        add.type = 'button';
+        const state = el('span', 'state');
+        add.addEventListener('click', () => importScheme(s, add, state));
+        actions.appendChild(add);
+        actions.appendChild(state);
+
+        card.appendChild(actions);
+        box.appendChild(card);
+      });
+      bubble.appendChild(box);
+    }
+
+    async function importScheme(s, button, state) {
+      button.disabled = true;
+      state.textContent = 'Downloading from the official site and reading it… (large guidelines take up to a minute)';
+      try {
+        const response = await fetch('/api/ask/sources/' + encodeURIComponent(s.id) + '/import', {
+          method: 'POST',
+          headers: authHeaders()
+        });
+        const body = await response.json().catch(() => null);
+        if (!response.ok) {
+          state.textContent = (body && body.error && body.error.message)
+            || ('Could not add it (HTTP ' + response.status + ').');
+          button.disabled = false;
+          return;
+        }
+        button.textContent = 'Added ✓';
+        clear(state);
+        state.appendChild(document.createTextNode(body.message + ' '));
+        const view = el('a', null, 'View it');
+        view.href = 'document.html?document_id=' + encodeURIComponent(body.document_id);
+        state.appendChild(view);
+      } catch (err) {
+        state.textContent = 'Could not reach the BodhSetu backend.';
+        button.disabled = false;
+      }
+    }
+
+    /* ------------------------------------------------------ persona memory */
+
+    async function memoryCall(path, options) {
+      const response = await fetch('/api/me/' + path, Object.assign({}, options, {
+        headers: authHeaders({ 'Content-Type': 'application/json' })
+      }));
+      if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        throw new Error((body && body.error && body.error.message) || ('HTTP ' + response.status));
+      }
+      return response.json();
+    }
+
+    /** Facts read from the message. Nothing is remembered unless "Yes" is pressed. */
+    function renderMemory(bubble, memory) {
+      ((memory && memory.proposed) || []).forEach((fact) => {
+        const box = el('div', 'memory');
+        box.appendChild(el('p', 'q', 'Remember this? ' + fact.label + ': ' + fact.display));
+        const actions = el('div', 'actions');
+        const yes = el('button', 'btn-small', 'Yes, remember');
+        yes.type = 'button';
+        const no = el('button', 'btn-small ghost', 'No');
+        no.type = 'button';
+        const done = (text) => {
+          clear(actions);
+          actions.appendChild(el('span', null, text + ' '));
+          const link = el('a', null, 'My Profile');
+          link.href = 'persona.html';
+          actions.appendChild(link);
+        };
+        const run = async (call, text) => {
+          yes.disabled = true;
+          no.disabled = true;
+          try { await call(); done(text); }
+          catch (err) { done('Could not save: ' + err.message + '.'); }
+        };
+        yes.addEventListener('click', () => run(() => memoryCall('facts', {
+          method: 'POST', body: JSON.stringify({ key: fact.key, value: fact.value })
+        }), 'Saved ✓'));
+        no.addEventListener('click', () => run(() => memoryCall(
+          'facts/' + encodeURIComponent(fact.key) + '?proposed_only=true', { method: 'DELETE' }
+        ), 'Not saved.'));
+        actions.appendChild(yes);
+        actions.appendChild(no);
+        box.appendChild(actions);
+        bubble.appendChild(box);
+      });
+    }
+
+    /** Rule-based verdicts, every condition with its quoted source. */
+    function renderEligibility(bubble, results) {
+      const words = {
+        meets_checked: 'All checked conditions met',
+        needs_info: 'Need more details',
+        not_eligible: 'Not eligible'
+      };
+      (results || []).forEach((r) => {
+        const box = el('div', 'elig-box');
+        const head = el('div', 'elig-head');
+        head.appendChild(el('span', null, r.short));
+        head.appendChild(el('span', 'elig-badge ' + r.status, words[r.status] || r.status));
+        box.appendChild(head);
+        const statusWords = { SATISFIED: 'satisfied', NOT_SATISFIED: 'not satisfied',
+          UNKNOWN: 'unknown — needs a detail from you', NEEDS_VERIFICATION: 'check this yourself' };
+        const decided = r.checks.filter((c) => c.outcome !== 'verify');
+        const toCheck = r.checks.filter((c) => c.outcome === 'verify');
+        const drawCheck = (c, target) => {
+          const row = el('div', 'elig-row ' + c.outcome);
+          row.appendChild(el('b', null, c.outcome === 'met' ? '✓' : c.outcome === 'not_met' ? '✕'
+            : c.outcome === 'verify' ? '!' : '?'));
+          const text = el('div');
+          text.appendChild(el('div', null, c.label));
+          if (c.condition_status) text.appendChild(el('small', null, statusWords[c.condition_status] || c.condition_status));
+          if (c.your_value) text.appendChild(el('small', null, 'Yours: ' + c.your_value + ' (' + c.value_from + ')'));
+          if (c.quote) {
+            const why = el('details');
+            why.appendChild(el('summary', null, c.page ? 'Source, page ' + c.page : 'Source'));
+            why.appendChild(el('blockquote', null, c.quote));
+            if (c.clause_id && c.document_id) {
+              const open = el('a', null, 'Open in the document');
+              open.href = docHref(c);
+              why.appendChild(open);
+            }
+            if (c.caveat) why.appendChild(el('small', null, c.caveat));
+            text.appendChild(why);
+          }
+          row.appendChild(text);
+          target.appendChild(row);
+        };
+        if (r.summary && r.source === 'document_conditions') box.appendChild(el('p', 'note-small', r.summary));
+        decided.forEach((c) => drawCheck(c, box));
+        if (toCheck.length) {
+          // Quoted conditions BodhSetu cannot decide: still shown, but folded.
+          fold(box, toCheck.length + ' more condition' + (toCheck.length === 1 ? '' : 's')
+            + ' to check yourself', (inner) => toCheck.forEach((c) => drawCheck(c, inner)));
+        }
+        const foot = el('p', 'elig-foot', (r.as_of || '') + ' ');
+        if (r.url) {
+          const link = el('a', null, r.source === 'document_conditions' ? 'Open the document' : 'Official document ↗');
+          link.href = r.url;
+          if (r.source !== 'document_conditions') { link.target = '_blank'; link.rel = 'noopener noreferrer'; }
+          foot.appendChild(link);
+        }
+        if (r.source === 'document_conditions') {
+          foot.appendChild(el('small', null, 'Conditions were read from this document by fixed rules; '
+            + 'nothing here was decided by the AI model.'));
+        }
+        box.appendChild(foot);
+        bubble.appendChild(box);
+      });
+    }
+
+    /* ------------------------------------------------- agent-layer renders */
+
+    const STEP_ICON = { running: '…', done: '✓', failed: '✕', skipped: '–' };
+
+    /** A live list of the backend's real steps, updated by streamed events. */
+    function progressPanel(bubble) {
+      const list = el('ul', 'agent-steps');
+      bubble.appendChild(list);
+      const rows = {};
+      return {
+        list: list,
+        update(ev) {
+          let li = rows[ev.step];
+          if (!li) {
+            li = el('li');
+            rows[ev.step] = li;
+            list.appendChild(li);
+          }
+          clear(li);
+          li.className = ev.status;
+          li.appendChild(el('span', 'ic', STEP_ICON[ev.status] || '•'));
+          const body = el('div', null, ev.label);
+          if (ev.detail) body.appendChild(el('small', null,
+            ev.agent + ' · ' + ev.detail + (ev.ms != null ? ' · ' + Math.round(ev.ms) + ' ms' : '')));
+          li.appendChild(body);
+          scroll();
+        }
+      };
+    }
+
+    function renderTrace(bubble, agent) {
+      if (!agent || !(agent.trace || []).length) return;
+      const box = el('details', 'agent-trace');
+      const m = agent.metrics || {};
+      box.appendChild(el('summary', null, 'How this was answered: ' + agent.trace.length + ' steps · '
+        + (m.llm_calls || 0) + ' model call' + (m.llm_calls === 1 ? '' : 's') + ' · '
+        + (m.tool_calls || 0) + ' tool calls · ' + Math.round(m.total_ms || 0) + ' ms'));
+      const panel = progressPanel(box);
+      agent.trace.forEach((ev) => panel.update(ev));
+      bubble.appendChild(box);
+    }
+
+    function renderGuidance(bubble, items) {
+      if (!items || !items.length) return;
+      const groups = { document: 'Documents to keep ready', step: 'How to apply', deadline: 'Dates and deadlines' };
+      fold(bubble, 'Documents, steps and dates quoted from the document (' + items.length + ')', (box) => {
+        Object.keys(groups).forEach((kind) => {
+          const mine = items.filter((i) => i.kind === kind);
+          if (!mine.length) return;
+          box.appendChild(el('div', 'section-title', groups[kind]));
+          const ul = el('ul', 'guide-list');
+          mine.slice(0, 6).forEach((i) => {
+            const li = el('li', null, i.text);
+            const a = el('a', null, 'p. ' + i.page);
+            a.href = docHref(i);
+            li.appendChild(a);
+            ul.appendChild(li);
+          });
+          box.appendChild(ul);
+        });
+        box.appendChild(el('p', 'note-small', 'Quoted from the document; each line links to its page.'));
+      });
+    }
+
+    /** "VER-5a1d66c7…" is an internal id: show the label, the date, or older/newer. */
+    function versionName(v, fallback) {
+      const label = String((v && v.version_label) || '').trim();
+      if (label && !/^VER-[0-9a-f]{6,}/i.test(label)) return label;
+      if (v && v.publication_date) return v.publication_date;
+      return fallback;
+    }
+
+    const TIER_WORDS = { important: '', needs_review: 'needs review', administrative: 'administrative', minor: 'minor wording' };
+
+    function changeLine(r) {
+      const li = el('li');
+      li.appendChild(el('span', null, r.headline || (r.category + ': ' + r.before + ' → ' + r.after)));
+      if (r.states && r.states.length) li.appendChild(el('small', null, ' · applies to ' + r.states.slice(0, 3).join(', ')));
+      if (TIER_WORDS[r.tier]) li.appendChild(el('small', null, ' · ' + TIER_WORDS[r.tier]));
+      [['old', r.old_source], ['new', r.new_source]].forEach(([name, s]) => {
+        if (!s || !s.clause_id) return;
+        const a = el('a', null, name + ' p. ' + s.page_start);
+        a.href = docHref(s);
+        li.appendChild(a);
+      });
+      return li;
+    }
+
+    function renderComparison(bubble, comp) {
+      if (!comp || comp.status !== 'compared') return;
+      const b = comp.base_version || {}, c = comp.compare_version || {};
+      bubble.appendChild(el('div', 'ans-label', 'What changed: ' + versionName(b, 'older version')
+        + ' → ' + versionName(c, 'newer version')));
+      const rows = comp.rows || [];
+      if (!rows.length) {
+        bubble.appendChild(el('p', null, 'No substantive changes: only spacing or headings differ.'));
+        return;
+      }
+      const key = rows.filter((r) => r.tier === 'important' || r.tier === 'needs_review').slice(0, 4);
+      const ul = el('ul', 'guide-list');
+      (key.length ? key : rows.slice(0, 3)).forEach((r) => ul.appendChild(changeLine(r)));
+      bubble.appendChild(ul);
+      const rest = rows.filter((r) => key.indexOf(r) === -1);
+      if (rest.length) {
+        fold(bubble, 'More changes in this comparison (' + rest.length + ')', (box) => {
+          const list = el('ul', 'guide-list');
+          rest.forEach((r) => list.appendChild(changeLine(r)));
+          box.appendChild(list);
+        });
+      }
+      const link = el('a', null, 'Open the full comparison');
+      link.href = 'updates.html?base=' + encodeURIComponent(b.version_id) + '&compare=' + encodeURIComponent(c.version_id);
+      const foot = el('p', 'note-small', 'Every change was checked against both versions. ');
+      foot.appendChild(link);
+      bubble.appendChild(foot);
+    }
+
+    /** The impact verdicts behind an impact answer: counts, missing details, a way into the full view. */
+    function renderImpact(bubble, impact) {
+      if (!impact || impact.error || !impact.counts) return;
+      const c = impact.counts;
+      const row = el('div', 'pill-row');
+      [['DIRECT_IMPACT', 'apply to you', 'good'], ['POSSIBLE_IMPACT', 'may apply — check', 'warn'],
+       ['NO_DEMONSTRATED_IMPACT', 'not shown to apply', ''], ['INSUFFICIENT_EVIDENCE', 'not enough evidence', '']]
+        .forEach(([k, label, cls]) => {
+          if (c[k]) row.appendChild(el('span', 'pill ' + cls, c[k] + ' ' + label));
+        });
+      row.appendChild(el('span', 'pill good', 'decided by fixed rules, not the AI'));
+      bubble.appendChild(row);
+      if (impact.hypothetical) {
+        const who = (impact.profile_used || []).map((u) => u.display).filter(Boolean).join(', ');
+        bubble.appendChild(el('p', 'note-small', 'Checked for a hypothetical reader (' + who + '), not your saved details.'));
+      }
+      const missing = (impact.missing || []).slice(0, 4);
+      if (missing.length && !impact.hypothetical) {
+        const p = el('p', 'note-small', 'To be more certain, add: ');
+        missing.forEach((m, i) => {
+          const a = el('a', null, m.label);
+          a.href = 'persona.html?ask=' + encodeURIComponent(m.key);
+          a.title = m.question;
+          p.appendChild(a);
+          if (i < missing.length - 1) p.appendChild(document.createTextNode(' · '));
+        });
+        bubble.appendChild(p);
+      }
+      const first = (impact.results || []).find((r) => r.base_version_id && r.compare_version_id);
+      if (first) {
+        const link = el('a', null, 'See every change and its evidence');
+        link.href = 'updates.html?base=' + encodeURIComponent(first.base_version_id) + '&compare=' + encodeURIComponent(first.compare_version_id);
+        const foot = el('p', 'note-small');
+        foot.appendChild(link);
+        bubble.appendChild(foot);
+      }
+    }
+
+    function renderClarification(bubble, clar, question) {
+      if (!clar || !(clar.choices || []).length) return;
+      const row = el('div', 'choice-row');
+      clar.choices.forEach((d) => {
+        const chip = el('button', 'chip', d.title);
+        chip.type = 'button';
+        chip.addEventListener('click', () => ask(question, { contextDocumentId: d.document_id }));
+        row.appendChild(chip);
+      });
+      bubble.appendChild(row);
+    }
+
+    function renderVerification(row, agent) {
+      const v = agent && agent.verification;
+      if (!v || v.status === 'nothing_to_verify') return;
+      const good = v.status === 'verified';
+      row.appendChild(el('span', 'pill ' + (good ? 'good' : 'warn'),
+        good ? 'independently verified: ' + v.valid + '/' + v.checked + ' references'
+             : 'verification: ' + v.valid + '/' + v.checked + ' references passed'));
+    }
+
+    function renderChips(bubble, questions) {
+      if (!questions || !questions.length) return;
+      const row = el('div', 'chips');
+      questions.forEach((q) => {
+        const chip = el('button', 'chip', q);
+        chip.type = 'button';
+        chip.addEventListener('click', () => ask(q));
+        row.appendChild(chip);
+      });
+      bubble.appendChild(row);
+    }
+
+    function renderMeta(bubble, data) {
+      const row = el('div', 'pill-row');
+
+      if (data.generation_mode === 'llm') {
+        const model = data.generation_model ? ' · ' + data.generation_model : '';
+        row.appendChild(el('span', 'pill good', 'written by a language model' + model));
+      } else if (data.generation_mode === 'extractive') {
+        row.appendChild(el('span', 'pill warn', 'assembled from the source text — no language model configured'));
+      }
+
+      const ex = data.external || {};
+      if (ex.used) {
+        row.appendChild(el('span', 'pill warn',
+          'not in your stored documents — read from ' + (ex.official ? 'official government sources' : 'outside sources')));
+      }
+      const pz = data.personalization || {};
+      if (pz.applied && pz.summary) {
+        row.appendChild(el('span', 'pill good', 'personalised for you · ' + pz.summary));
+      }
+
+      if ((data.retrieval_components || []).length) {
+        row.appendChild(el('span', 'pill',
+          data.retrieval_strategy === 'hybrid'
+            ? 'hybrid retrieval (keyword + meaning)'
+            : 'keyword retrieval'));
+      }
+      if (data.citations && data.citations.length) {
+        row.appendChild(el('span', 'pill good',
+          data.citations.length + ' verified citation' + (data.citations.length === 1 ? '' : 's')));
+      }
+      if ((data.eligibility || []).length) {
+        row.appendChild(el('span', 'pill good', 'eligibility decided by fixed rules, not the AI'));
+      }
+      renderVerification(row, data.agent);
+      if (typeof data.took_ms === 'number') {
+        row.appendChild(el('span', 'pill', Math.round(data.took_ms) + ' ms'));
+      }
+      bubble.appendChild(row);
+
+      // Warnings that change how far to trust the answer stay visible; notes
+      // about the machinery (context size, ranking) are folded away.
+      const warnings = data.warnings || [];
+      const serious = warnings.filter((w) => /verif|could not be checked|no citation|not in your stored|outside|unavailable|failed/i.test(w));
+      const technical = warnings.filter((w) => serious.indexOf(w) === -1);
+      serious.forEach((w) => bubble.appendChild(el('div', 'warnbox', w)));
+      if (technical.length) {
+        fold(bubble, 'Technical notes (' + technical.length + ')', (box) => {
+          technical.forEach((w) => box.appendChild(el('p', 'note-small', w)));
+        });
+      }
+    }
+
+    /* ----------------------------------------------------------- the call */
+
+    // The user's own earlier questions in this tab, so a follow-up such as
+    // "what about its age limit?" has a subject. Answers are never sent back,
+    // and nothing is stored: reloading the page starts a new conversation.
+    const asked = [];
+    // The document the conversation is about, so "this scheme" resolves.
+    let lastDocumentId = null;
+
+    async function ask(question, opts) {
+      if (busy) return;
+      busy = true;
+      sendBtn.disabled = true;
+      input.disabled = true;
+      const id = ++askSeq;
+      const silent = opts && opts.silent;   // the greeting on page load
+
+      if (!silent) addUserMessage(question);
+      else empty.style.display = 'none';
+      const slot = addBotBubble('BodhSetu · working');
+      const progress = progressPanel(slot.bubble);
+
+      let data = null;
+      let failure = null;
+      try {
+        // The server reads the signed-in user's profile from this token; the
+        // page never sends (or is trusted with) the profile itself.
+        const headers = authHeaders({ 'Content-Type': 'application/json' });
+        const payload = Object.assign(
+          { question: question, top_k: 6, external: true, history: asked.slice(-4) },
+          scope.documentId ? { document_id: scope.documentId } : {}
+        );
+        const contextId = (opts && opts.contextDocumentId) || lastDocumentId;
+        if (!scope.documentId && contextId) payload.context_document_id = contextId;
+
+        // The agent layer streams one event per real step, then the result.
+        let response = await fetch('/api/agent/ask', {
+          method: 'POST', headers: headers, body: JSON.stringify(payload)
+        });
+        if (response.status === 404) {
+          // An older server without the agent layer: the plain Ask route.
+          delete payload.context_document_id;
+          response = await fetch('/api/ask', { method: 'POST', headers: headers, body: JSON.stringify(payload) });
+          if (response.ok) data = await response.json();
+        } else if (response.ok && response.body) {
+          const reader = response.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = '';
+          for (;;) {
+            const { value, done } = await reader.read();
+            if (value) buffer += decoder.decode(value, { stream: true });
+            let cut;
+            while ((cut = buffer.indexOf('\n')) >= 0) {
+              const line = buffer.slice(0, cut).trim();
+              buffer = buffer.slice(cut + 1);
+              if (!line) continue;
+              const ev = JSON.parse(line);
+              if (ev.type === 'step') progress.update(ev);
+              else if (ev.type === 'result') data = ev.response;
+              else if (ev.type === 'error') failure = ev.message;
+            }
+            if (done) break;
+          }
+          if (!data && !failure) failure = 'The assistant stopped before answering.';
+        }
+        if (!response.ok) {
+          const body = await response.json().catch(() => null);
+          failure = (body && body.error && body.error.message)
+            || ('The assistant returned HTTP ' + response.status + '.');
+        } else if (data) {
+          // Eligibility checks name a scheme too, so a later "it" can mean it.
+          if (!silent && (data.status !== 'conversation' || data.kind === 'eligibility')) asked.push(question);
+          // So that "this scheme" in the next question means this document.
+          const agentDoc = data.agent && data.agent.document;
+          const cited = (data.citations || []).find((c) => c.document_id && c.source_kind !== 'external');
+          lastDocumentId = (agentDoc && agentDoc.document_id) || (cited && cited.document_id) || lastDocumentId;
+        }
+      } catch (err) {
+        failure = 'Could not reach the BodhSetu backend. Is the application running?';
+      } finally {
+        busy = false;
+        sendBtn.disabled = false;
+        input.disabled = false;
+        input.focus();
+      }
+
+      if (id !== askSeq) return;   // a newer question is already on screen
+
+      clear(slot.bubble);
+      if (failure) {
+        slot.meta.textContent = 'BodhSetu · could not answer';
+        slot.bubble.appendChild(el('p', null, failure));
+        scroll();
+        return;
+      }
+
+      const byMarker = {};
+      (data.citations || []).forEach((c) => { if (c.marker) byMarker[c.marker] = c; });
+
+      const conversational = data.kind && data.kind !== 'answer' && data.kind !== 'agent';
+      slot.meta.textContent = (conversational || data.sufficient_evidence)
+        ? 'BodhSetu'
+        : 'BodhSetu · not answered from the documents';
+
+      if (data.kind === 'clarification') {
+        data.answer.split(/\n\n+/).forEach((para) => slot.bubble.appendChild(el('p', null, para)));
+        renderClarification(slot.bubble, data.agent && data.agent.clarification, question);
+        renderTrace(slot.bubble, data.agent);
+        scroll();
+        return;
+      }
+
+      if (conversational) {
+        // A greeting or a set of suggestions: plain text, cards, chips.
+        // No retrieval ran, so there is nothing to cite and no meta to show.
+        data.answer.split(/\n\n+/).forEach((para) => slot.bubble.appendChild(el('p', null, para)));
+        renderEligibility(slot.bubble, data.eligibility);
+        renderMemory(slot.bubble, data.memory);
+        renderSchemes(slot.bubble, data.schemes);
+        renderChips(slot.bubble, data.suggested_questions);
+        scroll();
+        return;
+      }
+
+      renderAnswer(slot.bubble, data.answer, byMarker);
+      const agent = data.agent || {};
+      renderEligibility(slot.bubble, data.kind === 'agent' ? data.eligibility : []);
+      renderGuidance(slot.bubble, agent.guidance_items);
+      renderComparison(slot.bubble, agent.comparison);
+      renderImpact(slot.bubble, agent.impact);
+      renderDiscovery(slot.bubble, data.discovery);
+      renderSources(slot.bubble, data.citations || []);
+      // The model could not be reached but retrieval found relevant clauses:
+      // show them, labelled as found-not-answered. When the documents simply
+      // do not cover the question, do NOT list whatever ranked least badly --
+      // that is how unrelated clauses ended up under a farmer's question.
+      const unrelated = ['insufficient_evidence', 'no_evidence', 'empty_corpus'];
+      if (!(data.citations || []).length && (data.passages || []).length
+          && unrelated.indexOf(data.status) === -1) {
+        renderFoundPassages(slot.bubble, data.passages);
+      }
+      renderMemory(slot.bubble, data.memory);
+      renderMeta(slot.bubble, data);
+      renderTrace(slot.bubble, data.agent);
+      scroll();
+    }
+
+    /* --------------------------------------------------------- the status */
+
+    async function loadStatus() {
+      try {
+        const response = await fetch('/api/ask/status');
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        status = await response.json();
+      } catch (err) {
+        note.hidden = false;
+        document.getElementById('noteTitle').textContent = 'The assistant is not reachable';
+        document.getElementById('noteBody').textContent =
+          'The BodhSetu backend did not respond, so questions cannot be answered right now.';
+        return;
+      }
+
+      const corpus = status.corpus || {};
+      const gen = status.generation || {};
+      const ret = status.retrieval || {};
+
+      // status.ready / corpus describe the whole server, not this account, so
+      // they are no longer shown: the greeting below speaks to the user's own
+      // situation instead.
+
+      if (gen.mode === 'extractive') {
+        // Stated up front rather than discovered after waiting for an answer.
+        note.hidden = false;
+        document.getElementById('noteTitle').textContent = 'No language model is configured';
+        document.getElementById('noteBody').textContent =
+          'Answers are assembled verbatim from the clauses that match your question, '
+          + 'with their sources, rather than written. Set BODHSETU_RAG_LLM_PROVIDER '
+          + 'and BODHSETU_RAG_LLM_API_KEY in .env to turn on generated answers.';
+      }
+
+      void corpus;
+
+      // The dense arm loads in the background; refresh the line once.
+      if (ret.dense_state === 'loading') {
+        setTimeout(loadStatus, 8000);
+      }
+    }
+
+    /* --------------------------------------------------------- the wiring */
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const q = input.value.trim();
+      if (!q) return;
+      input.value = '';
+      ask(q);
+    });
+
+    loadStatus();
+
+    // A question passed from user_home.html (URL or session storage).
+    const params = new URLSearchParams(window.location.search);
+    const first = (params.get('q') || params.get('question')
+      || sessionStorage.getItem('bodhsetu_pending_question') || '').trim();
+    if (first) {
+      sessionStorage.removeItem('bodhsetu_pending_question');
+      ask(first);
+    } else if (!scope.documentId) {
+      // Open the conversation the way a person would: greet them, using what
+      // their profile says. Costs nothing: answered without a model.
+      ask('hi', { silent: true });
+    }
+  </script>
+</body>
+
+</html>

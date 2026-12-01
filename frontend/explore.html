@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BodhSetu — Explore Policies</title>
+  <meta name="description" content="Browse and search official government policy documents and the clauses inside them.">
+  <link rel="stylesheet" href="assets/bodhsetu.css">
+  <style>
+    /* Page-local only. Everything shared lives in bodhsetu.css. */
+    .searchbar { position: relative; max-width: 640px; }
+    .suggest-list {
+      position: absolute;
+      z-index: 20;
+      left: 0; right: 0; top: 54px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 6px 18px rgba(20, 33, 28, 0.08);
+    }
+    .suggest-list button {
+      display: block;
+      width: 100%;
+      height: auto;
+      text-align: left;
+      padding: 10px 14px;
+      background: #fff;
+      color: var(--ink);
+      font-weight: 400;
+      font-size: 0.92rem;
+      border-radius: 0;
+    }
+    .suggest-list button:hover, .suggest-list button.cursor { background: var(--paper); color: var(--accent); }
+    .suggest-list .kind { color: var(--muted); font-size: 0.78rem; }
+    .facet-group { margin-bottom: 16px; }
+    .facet-group:last-child { margin-bottom: 0; }
+    .counts { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 20px; }
+    .count-box { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; min-width: 104px; }
+    .count-box .n { font-family: Georgia, "Times New Roman", serif; font-size: 1.5rem; line-height: 1.1; }
+    .count-box .k { color: var(--muted); font-size: 0.8rem; }
+    .mode { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+    .snippet { margin-top: 8px; font-size: 0.92rem; }
+    .selection-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 8px 0 14px; flex-wrap: wrap;
+    }
+    .selection-actions {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .selection-check {
+      display: inline-flex; align-items: center; gap: 8px; color: var(--muted);
+      font-size: 0.9rem; user-select: none;
+    }
+    .selection-check input { width: 16px; height: 16px; margin: 0; }
+    .save-row { margin-top: 10px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .save-row button.danger { color: var(--removed); }
+    .save-row button.danger:hover { color: var(--removed); }
+    .save-row .removing { color: var(--muted); font-size: 0.9rem; font-weight: 400; }
+    .card.is-removed { opacity: 0.55; }
+    .document-card {
+      position: relative;
+    }
+    .document-card .select-box {
+      position: absolute; top: 16px; right: 16px;
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 0.8rem; color: var(--muted);
+      z-index: 1;
+    }
+    .document-card .select-box input {
+      width: 16px; height: 16px; margin: 0;
+    }
+  </style>
+</head>
+<body>
+  <main class="site wide" id="main">
+    <p class="eyebrow">Bridging policies. Connecting people.</p>
+    <h1 class="display">Explore <em>policies.</em></h1>
+    <p class="lead">The policy documents you have added. Open one to read it, or search inside all of them at once — every result shows the document and the page it came from.</p>
+
+    <div class="counts" id="counts" aria-live="polite"></div>
+
+    <form id="searchForm" novalidate>
+      <div class="searchbar">
+        <div class="row keep">
+          <input type="search" id="q" class="grow" autocomplete="off" aria-label="Search policies and clauses"
+                 placeholder="Search policies, clauses, reference numbers...">
+          <button type="submit" id="searchBtn">Search</button>
+        </div>
+        <div id="suggest" class="suggest-list" hidden role="listbox" aria-label="Suggestions"></div>
+      </div>
+      <p class="hint" id="searchHint">Leave the box empty to browse the whole collection.</p>
+    </form>
+
+    <div class="mode" role="group" aria-label="What to search">
+      <button type="button" class="pill" id="modeDocuments" aria-pressed="true">Documents</button>
+      <button type="button" class="pill" id="modeClauses" aria-pressed="false">Passages inside documents</button>
+      <button type="button" class="pill" id="clearAll">Clear filters</button>
+    </div>
+
+    <div class="split">
+      <aside>
+        <div class="panel sticky">
+          <h3>Filters</h3>
+
+          <div class="facet-group">
+            <label for="fDepartment">Authority / department</label>
+            <select id="fDepartment" class="compact"><option value="">All</option></select>
+          </div>
+
+          <div class="facet-group">
+            <label for="fType">Document type</label>
+            <select id="fType" class="compact"><option value="">All</option></select>
+          </div>
+
+          <div class="facet-group">
+            <label for="fFrom">Published from</label>
+            <input type="date" id="fFrom" class="compact">
+          </div>
+
+          <div class="facet-group">
+            <label for="fTo">Published to</label>
+            <input type="date" id="fTo" class="compact">
+          </div>
+
+          <div class="facet-group">
+            <label for="fSort">Order by</label>
+            <select id="fSort" class="compact"></select>
+          </div>
+
+          <div class="facet-group" id="methodGroup" hidden style="display:none">
+            <label for="fMethod">Segmentation</label>
+            <select id="fMethod" class="compact">
+              <option value="clause_aware">Clause-aware</option>
+              <option value="paragraph">Paragraph</option>
+            </select>
+            <p class="hint">Both are stored for every document.</p>
+          </div>
+        </div>
+      </aside>
+
+      <section>
+        <div class="selection-row" id="selectionRow" hidden>
+          <label class="selection-check">
+            <input type="checkbox" id="selectVisible">
+            <span>Select visible</span>
+          </label>
+          <div class="selection-actions">
+            <span class="meta" id="selectionSummary">0 selected</span>
+            <button type="button" class="ghost" id="removeSelected" disabled>Remove (0)</button>
+          </div>
+        </div>
+        <div class="row keep" style="align-items:baseline;justify-content:space-between;margin-bottom:10px">
+          <h2 class="section" id="resultsHeading">Documents</h2>
+          <span class="meta" id="resultsMeta"></span>
+        </div>
+        <div id="results"></div>
+        <div class="pager" id="pager" hidden>
+          <button type="button" class="ghost" id="prev">Previous</button>
+          <button type="button" class="ghost" id="next">Next</button>
+          <span class="meta" id="pagerMeta"></span>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="assets/api.js"></script>
+  <script>
+    mountHeader('explore');
+    mountFooter('Every result links back to the document and page it came from.');
+
+    const seq = new Sequencer();
+    const state = {
+      mode: 'documents',
+      q: '',
+      limit: 10,
+      offset: 0,
+      total: 0,
+    };
+
+    const SORTS = {
+      documents: [
+        ['relevance', 'Relevance'],
+        ['date_desc', 'Newest first'],
+        ['date_asc', 'Oldest first'],
+        ['title', 'Title A–Z'],
+      ],
+      browse: [
+        ['date_desc', 'Newest first'],
+        ['date_asc', 'Oldest first'],
+        ['title', 'Title A–Z'],
+        ['title_desc', 'Title Z–A'],
+        ['public_id', 'Document id'],
+      ],
+    };
+
+    /* --------------------------------------------------------------- facets */
+
+    async function loadFacets() {
+      let facets;
+      try {
+        facets = await apiGet('/library/facets');
+      } catch (err) {
+        showError($('counts'), err, 'the collection');
+        return;
+      }
+
+      const counts = $('counts');
+      clear(counts);
+      const method = $('fMethod').value || 'clause_aware';
+      void method;
+      [
+        [facets.documents, facets.documents === 1 ? 'document' : 'documents'],
+        [facets.pages, facets.pages === 1 ? 'page' : 'pages'],
+      ].forEach(([n, k]) => {
+        const box = el('div', 'count-box');
+        box.appendChild(el('div', 'n', n));
+        box.appendChild(el('div', 'k', k));
+        counts.appendChild(box);
+      });
+
+      fillSelect($('fDepartment'), facets.departments, 'All authorities');
+      fillSelect($('fType'), facets.document_types, 'All types');
+
+      if (!facets.documents) {
+        const results = $('results');
+        clear(results);
+        results.appendChild(noteNode(
+          null,
+          'You haven’t added any documents yet',
+          'Add an official policy PDF. When a newer issue of it arrives, add that too and BodhSetu '
+          + 'will show exactly what changed and which changes concern you.'
+        ));
+        const row = el('div', 'row keep');
+        row.style.gap = '10px';
+        const find = el('a', 'btn', 'Find an official policy');
+        find.href = 'discover.html';
+        const link = el('a', 'btn ghost', 'Compare two versions');
+        link.href = 'updates.html';
+        row.appendChild(find);
+        row.appendChild(link);
+        results.appendChild(row);
+        $('resultsMeta').textContent = '';
+        return;
+      }
+      run(0);
+    }
+
+    function fillSelect(select, values, allLabel) {
+      const keep = select.value;
+      clear(select);
+      select.appendChild(el('option', null, allLabel));
+      select.firstChild.value = '';
+      (values || []).forEach((entry) => {
+        const option = el('option', null, `${entry.label} (${entry.count})`);
+        // `null` is a real bucket: a document that does not print its
+        // department is recorded honestly, and filtering on it must work.
+        option.value = entry.value === null ? 'null' : entry.value;
+        select.appendChild(option);
+      });
+      if (keep) select.value = keep;
+    }
+
+    function fillSort() {
+      const which = (state.mode === 'documents' && !state.q) ? 'browse' : 'documents';
+      const keep = $('fSort').value;
+      clear($('fSort'));
+      SORTS[which].forEach(([value, label]) => {
+        const option = el('option', null, label);
+        option.value = value;
+        $('fSort').appendChild(option);
+      });
+      const available = SORTS[which].map((entry) => entry[0]);
+      $('fSort').value = available.includes(keep) ? keep : available[0];
+    }
+
+    /* -------------------------------------------------------------- running */
+
+    function filters() {
+      return {
+        department: $('fDepartment').value || null,
+        document_type: $('fType').value || null,
+        date_from: $('fFrom').value || null,
+        date_to: $('fTo').value || null,
+      };
+    }
+
+    async function run(offset) {
+      state.offset = Math.max(0, offset || 0);
+      const id = seq.next();
+      const results = $('results');
+      showSkeleton(results, 3);
+      $('resultsMeta').textContent = 'loading…';
+      $('pager').hidden = true;
+
+      const shared = Object.assign({ limit: state.limit, offset: state.offset }, filters());
+
+      let payload;
+      try {
+        if (state.mode === 'clauses') {
+          payload = await apiGet('/search/clauses', Object.assign({
+            q: state.q,
+            method: $('fMethod').value,
+            sort: $('fSort').value,
+            include_text: true,
+          }, shared));
+        } else if (state.q) {
+          payload = await apiGet('/search', Object.assign({
+            q: state.q,
+            method: $('fMethod').value,
+            sort: $('fSort').value,
+          }, shared));
+        } else {
+          payload = await apiGet('/documents', Object.assign({
+            sort: $('fSort').value,
+          }, shared));
+        }
+      } catch (err) {
+        if (!seq.isCurrent(id)) return;
+        $('resultsMeta').textContent = '';
+        showError(results, err, state.mode === 'clauses' ? 'clauses' : 'documents');
+        return;
+      }
+
+      if (!seq.isCurrent(id)) return;   // a newer request already rendered
+
+      state.total = payload.total;
+      const took = payload.took_ms !== undefined ? ` · ${payload.took_ms.toFixed(0)} ms` : '';
+      $('resultsMeta').textContent = `${payload.total} ${state.mode === 'clauses' ? 'clause' : 'document'}${payload.total === 1 ? '' : 's'}${took}`;
+      $('resultsHeading').textContent = state.mode === 'clauses'
+        ? (state.q ? 'Matching clauses' : 'Clauses')
+        : (state.q ? 'Matching documents' : 'All documents');
+
+      clear(results);
+      if (!payload.items.length) {
+        results.appendChild(noteNode(
+          null,
+          'Nothing matched',
+          state.q
+            ? `No ${state.mode} matched “${state.q}” with the current filters. Try fewer words, or clear the filters.`
+            : 'No documents match the current filters.'
+        ));
+      } else if (state.mode === 'clauses') {
+        payload.items.forEach((hit) => results.appendChild(clauseCard(hit)));
+      } else {
+        payload.items.forEach((hit) => results.appendChild(documentCard(hit)));
+      }
+
+      (payload.warnings || []).forEach((warning) => {
+        results.insertBefore(noteNode(null, 'Note', warning), results.firstChild);
+      });
+
+      const pages = Math.ceil(payload.total / state.limit) || 1;
+      const page = Math.floor(state.offset / state.limit) + 1;
+      $('pager').hidden = payload.total <= state.limit;
+      $('prev').disabled = state.offset === 0;
+      $('next').disabled = state.offset + state.limit >= payload.total;
+      $('pagerMeta').textContent = `Page ${page} of ${pages}`;
+    }
+
+    /* ---------------------------------------------------------------- cards */
+
+    function documentCard(hit) {
+      const card = el('div', 'card');
+      const h3 = el('h3');
+      const link = el('a', null, hit.title);
+      link.href = 'document.html?document_id=' + encodeURIComponent(hit.document_id)
+        + (hit.version_id ? '&version_id=' + encodeURIComponent(hit.version_id) : '');
+      h3.appendChild(link);
+      card.appendChild(h3);
+
+      card.appendChild(el('p', 'meta', orDash(hit.department)));
+      card.appendChild(el('p', 'meta',
+        [hit.reference_no, fmtDate(hit.publication_date || hit.latest_publication_date)]
+          .filter(Boolean).join(' · ')));
+
+      const tags = el('div', 'tags');
+      if (hit.document_type) tags.appendChild(el('span', 'tag', hit.document_type));
+      if ((hit.version_count || 1) > 1) tags.appendChild(el('span', 'tag', plural(hit.version_count, 'issue')));
+      tags.appendChild(el('span', 'tag', plural(hit.page_count || 0, 'page')));
+      if (hit.matched_clauses) {
+        tags.appendChild(el('span', 'tag strong', plural(hit.matched_clauses, 'matching passage')));
+      }
+      if (hit.metadata_match) tags.appendChild(el('span', 'tag strong', 'matches the title'));
+      if (hit.extraction_status && hit.extraction_status !== 'ok') {
+        tags.appendChild(el('span', 'tag removed', 'extraction: ' + hit.extraction_status));
+      }
+      card.appendChild(tags);
+
+      if (hit.best_clause) {
+        const snippet = el('div', 'snippet');
+        snippet.appendChild(highlight(hit.best_clause.snippet || ''));
+        card.appendChild(snippet);
+        const where = el('p', 'meta');
+        where.textContent = 'Best match: '
+          + sectionLabel(hit.best_clause.clause_number, hit.best_clause.snippet, hit.best_clause.heading)
+          + ' · ' + pageLabel(hit.best_clause.page_start, hit.best_clause.page_end);
+        card.appendChild(where);
+      }
+
+      const row = saveRow({ kind: 'document', document_id: hit.document_id, title: hit.title });
+      row.appendChild(removeButton(hit, card));
+      card.appendChild(row);
+      return card;
+    }
+
+    function clauseCard(hit) {
+      const card = el('div', 'card');
+      const h3 = el('h3');
+      const label = sectionLabel(hit.clause_number, hit.text || hit.snippet, hit.heading)
+        + ' · ' + pageLabel(hit.page_start, hit.page_end);
+      const link = el('a', null, label);
+      link.href = 'document.html?document_id=' + encodeURIComponent(hit.document_id)
+        + '&version_id=' + encodeURIComponent(hit.version_id)
+        + '&clause_id=' + encodeURIComponent(hit.clause_id);
+      h3.appendChild(link);
+      card.appendChild(h3);
+
+      card.appendChild(el('p', 'meta', hit.document_title));
+      card.appendChild(el('p', 'meta',
+        [orDash(hit.department), hit.reference_no].filter(Boolean).join(' · ')));
+
+      const snippet = el('div', 'snippet');
+      snippet.appendChild(highlight(hit.snippet || hit.text || ''));
+      card.appendChild(snippet);
+
+      const tags = el('div', 'tags');
+      tags.appendChild(el('span', 'tag strong', pageLabel(hit.page_start, hit.page_end)));
+      card.appendChild(tags);
+
+      card.appendChild(saveRow({
+        kind: 'clause',
+        clause_id: hit.clause_id,
+        document_id: hit.document_id,
+        version_id: hit.version_id,
+        label: label,
+      }));
+      return card;
+    }
+
+    function saveRow(item) {
+      const row = el('div', 'save-row');
+      const button = el('button', 'link');
+      button.type = 'button';
+      const paint = () => { button.textContent = isSaved(item) ? 'Saved ✓ — remove' : 'Save'; };
+      paint();
+      button.addEventListener('click', () => { toggleSaved(item); paint(); });
+      row.appendChild(button);
+      return row;
+    }
+
+    /**
+     * "Remove policy" — deletes the document, its versions, pages and segments
+     * from the database through DELETE /api/documents/{id}.
+     *
+     * Confirmation is a two-step inline toggle rather than window.confirm(): a
+     * modal dialog blocks the page, and this action is irreversible, so the
+     * second click has to be a deliberate one on a visibly armed button.
+     */
+    function removeButton(hit, card) {
+      const button = el('button', 'link danger', 'Remove policy');
+      button.type = 'button';
+      button.title = 'Delete this document and all of its clauses from BodhSetu';
+      let armed = false;
+      let busy = false;
+
+      const disarm = () => {
+        armed = false;
+        button.textContent = 'Remove policy';
+        button.classList.add('danger');
+      };
+
+      button.addEventListener('click', async () => {
+        if (busy) return;
+        if (!armed) {
+          armed = true;
+          button.textContent = 'Click again to delete permanently';
+          setTimeout(() => { if (armed && !busy) disarm(); }, 6000);
+          return;
+        }
+        busy = true;
+        button.textContent = 'Deleting…';
+        button.classList.remove('danger');
+        try {
+          await apiDelete('/documents/' + encodeURIComponent(hit.document_id));
+        } catch (err) {
+          busy = false;
+          disarm();
+          const note = noteNode('bad', 'Could not remove this document', err.message);
+          card.appendChild(note);
+          setTimeout(() => { if (note.parentNode) note.parentNode.removeChild(note); }, 6000);
+          return;
+        }
+        // Gone from the database: drop the saved entry too, so Saved cannot link
+        // to a document that no longer exists.
+        removeSaved({ kind: 'document', document_id: hit.document_id, title: hit.title });
+        card.classList.add('is-removed');
+        clear(card);
+        card.appendChild(noteNode(
+          null,
+          'Removed',
+          `"${hit.title}" (${hit.document_id}) was deleted from BodhSetu.`
+        ));
+        // Re-run the current query so counts, facets and paging reflect the
+        // deletion. Delayed, so the confirmation above is actually readable
+        // before the list repaints over it.
+        loadFacets();
+        setTimeout(() => run(state.offset), 1200);
+      });
+
+      return button;
+    }
+
+    /* ----------------------------------------------------------- suggestions */
+
+    let suggestTimer = null;
+    const suggestSeq = new Sequencer();
+
+    async function loadSuggestions(text) {
+      if (!text || text.trim().length < 2) { hideSuggestions(); return; }
+      const id = suggestSeq.next();
+      let payload;
+      try {
+        payload = await apiGet('/search/suggest', { q: text.trim(), limit: 8 });
+      } catch (err) {
+        hideSuggestions();
+        return;
+      }
+      if (!suggestSeq.isCurrent(id)) return;
+      const box = $('suggest');
+      clear(box);
+      if (!payload.items.length) { hideSuggestions(); return; }
+      payload.items.forEach((item) => {
+        const button = el('button');
+        button.type = 'button';
+        button.setAttribute('role', 'option');
+        button.appendChild(el('span', null, item.value));
+        button.appendChild(document.createTextNode(' '));
+        button.appendChild(el('span', 'kind', item.kind));
+        button.addEventListener('mousedown', (event) => {
+          // mousedown, not click: the input's blur would hide the list first.
+          event.preventDefault();
+          $('q').value = item.value;
+          hideSuggestions();
+          submitSearch();
+        });
+        box.appendChild(button);
+      });
+      box.hidden = false;
+    }
+
+    function hideSuggestions() { $('suggest').hidden = true; clear($('suggest')); }
+
+    /* ---------------------------------------------------------------- wiring */
+
+    function submitSearch() {
+      state.q = $('q').value.trim();
+      fillSort();
+      syncUrl();
+      run(0);
+    }
+
+    function syncUrl() {
+      const query = new URLSearchParams();
+      if (state.q) query.set('q', state.q);
+      if (state.mode !== 'documents') query.set('mode', state.mode);
+      const filter = filters();
+      Object.keys(filter).forEach((key) => { if (filter[key]) query.set(key, filter[key]); });
+      const qs = query.toString();
+      // replaceState, not pushState: typing in a search box should not fill
+      // the back button with every keystroke-triggered state.
+      window.history.replaceState({}, '', qs ? '?' + qs : window.location.pathname);
+    }
+
+    function setMode(mode) {
+      state.mode = mode;
+      // Take whatever is in the box, not only what was last submitted:
+      // typing a query and then switching to Clauses should search it,
+      // not drop it on the floor.
+      state.q = $('q').value.trim();
+      $('modeDocuments').setAttribute('aria-pressed', String(mode === 'documents'));
+      $('modeClauses').setAttribute('aria-pressed', String(mode === 'clauses'));
+      $('methodGroup').hidden = mode !== 'clauses';
+      $('searchHint').textContent = mode === 'clauses'
+        ? 'Clause search needs a query — it matches the text inside documents.'
+        : 'Leave the box empty to browse the whole collection.';
+      fillSort();
+      syncUrl();
+      if (mode === 'clauses' && !state.q) {
+        // The heading has to move too: leaving it reading "All documents"
+        // above a clause-search prompt describes the wrong thing entirely.
+        $('resultsHeading').textContent = 'Clauses';
+        clear($('results'));
+        $('results').appendChild(noteNode(
+          null,
+          'Type something to search clauses',
+          'Clause search ranks the individual clauses inside every document. Each result shows the page it is on.'
+        ));
+        $('resultsMeta').textContent = '';
+        $('pager').hidden = true;
+        return;
+      }
+      run(0);
+    }
+
+    $('searchForm').addEventListener('submit', (event) => { event.preventDefault(); hideSuggestions(); submitSearch(); });
+    $('q').addEventListener('input', (event) => {
+      clearTimeout(suggestTimer);
+      const value = event.target.value;
+      suggestTimer = setTimeout(() => loadSuggestions(value), 180);
+    });
+    $('q').addEventListener('blur', () => setTimeout(hideSuggestions, 120));
+    $('q').addEventListener('keydown', (event) => { if (event.key === 'Escape') hideSuggestions(); });
+
+    $('modeDocuments').addEventListener('click', () => setMode('documents'));
+    $('modeClauses').addEventListener('click', () => setMode('clauses'));
+    $('clearAll').addEventListener('click', () => {
+      $('fDepartment').value = '';
+      $('fType').value = '';
+      $('fFrom').value = '';
+      $('fTo').value = '';
+      $('q').value = '';
+      state.q = '';
+      fillSort();
+      syncUrl();
+      run(0);
+    });
+
+    // A filter change mid-flight is never dropped and never loses to the
+    // older response: run() takes a new sequence id and the stale one is
+    // discarded on arrival.
+    ['fDepartment', 'fType', 'fFrom', 'fTo', 'fSort', 'fMethod'].forEach((id) => {
+      $(id).addEventListener('change', () => { syncUrl(); run(0); });
+    });
+
+    $('prev').addEventListener('click', () => run(state.offset - state.limit));
+    $('next').addEventListener('click', () => run(state.offset + state.limit));
+
+    // Restore state from the URL so a result page can be linked and refreshed.
+    (function restore() {
+      const q = param('q');
+      if (q) { $('q').value = q; state.q = q; }
+      ['department:fDepartment', 'document_type:fType', 'date_from:fFrom', 'date_to:fTo']
+        .forEach((pair) => {
+          const [key, id] = pair.split(':');
+          const value = param(key);
+          if (value) $(id).value = value;
+        });
+      const mode = param('mode');
+      if (mode === 'clauses') {
+        state.mode = 'clauses';
+        $('modeDocuments').setAttribute('aria-pressed', 'false');
+        $('modeClauses').setAttribute('aria-pressed', 'true');
+        $('methodGroup').hidden = false;
+        $('searchHint').textContent =
+          'Clause search needs a query — it matches the text inside documents.';
+      }
+      fillSort();
+    })();
+
+    loadFacets();
+  </script>
+</body>
+</html>
