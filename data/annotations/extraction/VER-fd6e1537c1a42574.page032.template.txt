@@ -1,4 +1,4 @@
-NiyamSetu - extraction fidelity transcription (E5)
+BodhSetu - extraction fidelity transcription (E5)
 ====================================================================
 version_id  : VER-fd6e1537c1a42574
 page_number : 32  (physical PDF page)

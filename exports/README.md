@@ -6,15 +6,15 @@ every passage you retrieve can still be turned into a citation.
 
 | | |
 |---|---|
-| Source database | **`niyamsetu`** — the verified 4-document corpus |
+| Source database | **`bodhsetu`** — the verified 4-document corpus |
 | Records | **501** segments — 138 `paragraph`, 363 `clause_aware` |
 | Documents / versions / pages | 4 / 4 / 57 |
 | PageProvenance objects | 552 |
-| Format | `jsonl/niyamsetu-segments/1.0.0`, UTF-8, LF line endings |
+| Format | `jsonl/bodhsetu-segments/1.0.0`, UTF-8, LF line endings |
 | Produced by | `backend/scripts/export_segments.py` |
 
 Full field-by-field provenance, the document list and the validation results
-are in **`niyamsetu_segments_export_manifest.json`**. Read that before using
+are in **`bodhsetu_segments_export_manifest.json`**. Read that before using
 the file; this page is the summary.
 
 ---
@@ -83,7 +83,7 @@ Nulls are preserved, not replaced with empty strings.
 ## Reproduce it
 
 ```
-.venv\Scripts\python -m backend.scripts.export_segments --database niyamsetu --expect 501
+.venv\Scripts\python -m backend.scripts.export_segments --database bodhsetu --expect 501
 ```
 
 The export is **deterministic** — rows are ordered by
@@ -92,7 +92,7 @@ database reproduces the file byte for byte, and therefore the same SHA-256.
 That was verified: two consecutive runs produced identical files.
 
 `--expect 501` makes exporting the wrong database fail loudly rather than
-quietly: `niyamsetu_sample` holds 1,503 segments and `niyamsetu_compare` holds
+quietly: `bodhsetu_sample` holds 1,503 segments and `bodhsetu_compare` holds
 5,088.
 
 The script opens its connection with `default_transaction_read_only=on`, so

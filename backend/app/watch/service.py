@@ -23,7 +23,7 @@ from backend.app.watch.repository import WatchStore
 from rag_module.external.fetch import fetch_pdf_bytes
 from rag_module.external.registry import is_allowed_url
 
-logger = logging.getLogger("niyamsetu.watch")
+logger = logging.getLogger("bodhsetu.watch")
 
 __all__ = ["describe_document", "build_tools", "start_run", "is_busy", "start_scheduler"]
 

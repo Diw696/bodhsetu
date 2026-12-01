@@ -20,7 +20,7 @@ from backend.app.watch.agents import AGENTS, WatchJob
 from backend.app.watch.repository import WatchStore
 from backend.app.watch.service import describe_document, start_run
 
-logger = logging.getLogger("niyamsetu.watch")
+logger = logging.getLogger("bodhsetu.watch")
 
 __all__ = ["watch_router"]
 
@@ -62,7 +62,7 @@ def _summary(document_id: str, contact: str, url: Optional[str]) -> Optional[Dic
 
 def _interval_hours() -> float:
     try:
-        return float(os.environ.get("NIYAMSETU_WATCH_INTERVAL_HOURS", "0") or 0)
+        return float(os.environ.get("BODHSETU_WATCH_INTERVAL_HOURS", "0") or 0)
     except ValueError:
         return 0.0
 

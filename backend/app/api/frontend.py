@@ -40,7 +40,7 @@ __all__ = ["FRONTEND_DIR", "frontend_available", "mount_frontend"]
 
 LOGGER = logging.getLogger(__name__)
 
-#: The integrated frontend. ``NiyamSetu-frontend-pages/`` next to it is the
+#: The integrated frontend. ``BodhSetu-frontend-pages/`` next to it is the
 #: teammate's original delivery, kept untouched as the design reference; this
 #: directory is the copy the application actually serves and the only one that
 #: carries the pages added during integration.

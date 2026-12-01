@@ -1,4 +1,4 @@
-# NiyamSetu API — Phase 4
+# BodhSetu API — Phase 4
 
 **Status:** `[IMPLEMENTED]` and verified against a real PostgreSQL database and
 the real corpus, 2026-11-12. Six endpoints; no authentication (none is required
@@ -35,17 +35,17 @@ credential is ever hardcoded** (`CLAUDE.md` §20).
 
 | Variable | Required | Default | Purpose |
 |---|---|---|---|
-| `NIYAMSETU_DB_HOST` | — | `localhost` | |
-| `NIYAMSETU_DB_PORT` | — | `5432` | |
-| `NIYAMSETU_DB_NAME` | — | `niyamsetu` | development database |
-| `NIYAMSETU_DB_USER` | — | `postgres` | |
-| `NIYAMSETU_DB_PASSWORD` | **yes** | — | percent-encoded for you |
-| `NIYAMSETU_DATABASE_URL` | — | — | a complete URL; wins over the parts |
-| `NIYAMSETU_TEST_DATABASE_URL` | for DB tests | — | throwaway DB; name **must** contain `test` |
-| `NIYAMSETU_MAX_UPLOAD_BYTES` | — | `26214400` (25 MB) | upload cap |
-| `NIYAMSETU_PROCESSED_DIR` | — | `data/processed` | where ingestion writes artefacts |
-| `NIYAMSETU_RAW_DIR` | — | `data/raw` | where the source PDF is kept |
-| `NIYAMSETU_DOCS` | — | `1` | set `0` to disable `/docs` and `/openapi.json` |
+| `BODHSETU_DB_HOST` | — | `localhost` | |
+| `BODHSETU_DB_PORT` | — | `5432` | |
+| `BODHSETU_DB_NAME` | — | `bodhsetu` | development database |
+| `BODHSETU_DB_USER` | — | `postgres` | |
+| `BODHSETU_DB_PASSWORD` | **yes** | — | percent-encoded for you |
+| `BODHSETU_DATABASE_URL` | — | — | a complete URL; wins over the parts |
+| `BODHSETU_TEST_DATABASE_URL` | for DB tests | — | throwaway DB; name **must** contain `test` |
+| `BODHSETU_MAX_UPLOAD_BYTES` | — | `26214400` (25 MB) | upload cap |
+| `BODHSETU_PROCESSED_DIR` | — | `data/processed` | where ingestion writes artefacts |
+| `BODHSETU_RAW_DIR` | — | `data/raw` | where the source PDF is kept |
+| `BODHSETU_DOCS` | — | `1` | set `0` to disable `/docs` and `/openapi.json` |
 
 ---
 
@@ -370,7 +370,7 @@ Measured, 2026-11-12:
 - **Page pagination is applied after the repository query**, so a page range is
   fetched then sliced. Fine at 57 pages; not at 5,000.
 - **No rate limiting, no request size streaming.** The upload is read fully
-  into memory before the size check, bounded by `NIYAMSETU_MAX_UPLOAD_BYTES`.
+  into memory before the size check, bounded by `BODHSETU_MAX_UPLOAD_BYTES`.
 - **`supersedes_version_id` is always `null`** — no corpus document supersedes
   another (D-10). The field is exercised only by synthetic fixtures.
 - **Devanagari text is mangled** in some preamble segments. No extractor

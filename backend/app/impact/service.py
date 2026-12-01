@@ -27,12 +27,12 @@ from backend.app.impact.extractor import EXTRACTOR_VERSION, extract_impact, labe
 from backend.app.impact.repository import ImpactStore
 from backend.app.impact.schemas import ChangeImpact, ImpactAssessment, VERDICTS
 
-logger = logging.getLogger("niyamsetu.impact")
+logger = logging.getLogger("bodhsetu.impact")
 
 __all__ = ["ImpactService", "ImpactNotFound", "summarise_verdicts", "MAX_MODEL_ROWS"]
 
 #: At most this many untyped rows per pair are sent to the model for labelling.
-MAX_MODEL_ROWS = int(os.environ.get("NIYAMSETU_IMPACT_MODEL_ROWS", "6") or 6)
+MAX_MODEL_ROWS = int(os.environ.get("BODHSETU_IMPACT_MODEL_ROWS", "6") or 6)
 
 
 #: Categories whose meaning a model may help type. Never pure wording or references.
@@ -114,7 +114,7 @@ class ImpactService:
                          "base_version": base_v, "compare_version": target_v, "rejected": len(table["rejected"])}
 
     def _label_untyped(self, impacts: List[ChangeImpact]) -> List[ChangeImpact]:
-        mode = os.environ.get("NIYAMSETU_IMPACT_MODEL", "auto").strip().lower()
+        mode = os.environ.get("BODHSETU_IMPACT_MODEL", "auto").strip().lower()
         if self.provider is None or mode == "off":
             return impacts
         budget = MAX_MODEL_ROWS

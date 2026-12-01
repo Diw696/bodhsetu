@@ -139,7 +139,7 @@ def test_unsupplied_metadata_stays_null_and_is_never_invented(
 def test_pdf_info_metadata_is_read_when_present(pdf_with_info_metadata: Path) -> None:
     document = extract_pdf(pdf_with_info_metadata).document
     assert document.pdf_metadata["title"] == "Fixture Title"
-    assert document.pdf_metadata["author"] == "NiyamSetu Test Suite"
+    assert document.pdf_metadata["author"] == "BodhSetu Test Suite"
 
 
 def test_pdf_info_metadata_is_empty_when_absent(three_page_pdf: Path) -> None:

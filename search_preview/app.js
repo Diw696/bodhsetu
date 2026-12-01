@@ -1,5 +1,5 @@
 /*
- * NiyamSetu Library & Search — temporary developer frontend.
+ * BodhSetu Library & Search — temporary developer frontend.
  *
  * Every document, count, filter value and search result on the page comes
  * from the running FastAPI backend. There is no hardcoded data in this file;
@@ -20,7 +20,7 @@
 const DEFAULT_API = `${location.protocol}//${location.hostname}:8000/api`;
 
 const state = {
-  api: localStorage.getItem('niyamsetu.api') || DEFAULT_API,
+  api: localStorage.getItem('bodhsetu.api') || DEFAULT_API,
   view: 'library',
   // search
   query: '',
@@ -838,7 +838,7 @@ $('apply-dates').addEventListener('click', () => {
 $('api-base').value = state.api;
 $('api-base').addEventListener('change', (event) => {
   state.api = event.target.value.replace(/\/$/, '');
-  localStorage.setItem('niyamsetu.api', state.api);
+  localStorage.setItem('bodhsetu.api', state.api);
   checkHealth();
   loadFacets();
   loadLibrary();

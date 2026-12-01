@@ -57,7 +57,7 @@ def build_pdf_bytes(
         pages: One entry per page, each a sequence of text lines. An empty
             sequence produces a page with no text at all.
         info: Optional ``/Info`` dictionary entries, e.g.
-            ``{"Title": "Fixture", "Author": "NiyamSetu tests"}``.
+            ``{"Title": "Fixture", "Author": "BodhSetu tests"}``.
 
     Returns:
         The complete PDF file as bytes, with a correct cross-reference table.

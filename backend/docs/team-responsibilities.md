@@ -1,4 +1,4 @@
-# NiyamSetu — Team Responsibilities
+# BodhSetu — Team Responsibilities
 
 > Written 2026-10-28. Companion to `CLAUDE.md` §7.
 >

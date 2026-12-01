@@ -27,7 +27,7 @@
 >
 > **Resolved:**
 > - **D-8** — PostgreSQL 18 installed, running, and now actually connected to.
->   Databases `niyamsetu` and `niyamsetu_test` exist. Other machines still open.
+>   Databases `bodhsetu` and `bodhsetu_test` exist. Other machines still open.
 > - **D-11 / `offset_basis`** — `normalized_text`, verified twice: 501/501 from
 >   the artefacts and 501/501 from the database. 14 resolve against
 >   `cleaned_text`, 0 against `original_text`.

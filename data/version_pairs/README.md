@@ -139,11 +139,11 @@ actually arrive.
 
 ## 5. Which database it is loaded into
 
-**`niyamsetu_compare`, a third database, created for this corpus.**
+**`bodhsetu_compare`, a third database, created for this corpus.**
 
-`niyamsetu` holds the verified 4-document corpus every number in
+`bodhsetu` holds the verified 4-document corpus every number in
 `backend/docs/final-backend-evaluation.md` was measured on.
-`niyamsetu_sample` holds the 17-document corpus the Library & Search relevance
+`bodhsetu_sample` holds the 17-document corpus the Library & Search relevance
 numbers were measured on. Adding nine documents to either would make a
 published measurement unreproducible.
 
@@ -153,8 +153,8 @@ and loads idempotently. The development corpus is **re-loaded from the same
 JSON artefacts** into the new database — a copy, not a move — so a comparison
 can be demonstrated against the familiar four documents as well.
 
-Verified after the build: `niyamsetu` still 4 documents / 4 versions / 57 pages
-/ 501 segments, `niyamsetu_sample` still 17 / 17 / 148 / 1,503. Both byte-for-byte
+Verified after the build: `bodhsetu` still 4 documents / 4 versions / 57 pages
+/ 501 segments, `bodhsetu_sample` still 17 / 17 / 148 / 1,503. Both byte-for-byte
 as they were, and the same two migrations with the same checksums in all three
 databases.
 

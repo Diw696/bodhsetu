@@ -1,4 +1,4 @@
-"""BM25 Lexical Retrieval component for NiyamSetu RAG module.
+"""BM25 Lexical Retrieval component for BodhSetu RAG module.
 
 This module implements:
 1. BM25Tokenizer: A deterministic regex tokenizer designed for Indian government

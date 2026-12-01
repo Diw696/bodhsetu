@@ -1,4 +1,4 @@
--- NiyamSetu — public_id allocation
+-- BodhSetu — public_id allocation
 --
 -- 0001 requires every citable row to carry a `public_id` matching a fixed
 -- shape ('DOC-0001', 'VER-0001', 'CLS-0000123'), because CLAUDE.md §12 says

@@ -75,6 +75,6 @@ def build() -> bytes:
 
 
 if __name__ == "__main__":
-    out = Path(r"E:\MYPROJECTS\NiyamSetu\frontend\favicon.png")
+    out = Path(r"E:\MYPROJECTS\BodhSetu\frontend\favicon.png")
     out.write_bytes(build())
     print(f"wrote {out} ({out.stat().st_size} bytes)")

@@ -9,7 +9,7 @@ from pypdf import PdfReader
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
-st.set_page_config(page_title="NiyamSetu | Policy Comparator", page_icon="⚖️", layout="wide")
+st.set_page_config(page_title="BodhSetu | Policy Comparator", page_icon="⚖️", layout="wide")
 
 @dataclass
 class Clause:
@@ -132,7 +132,7 @@ def explain_change(old: Clause, new: Clause, score: float) -> str:
 def pct(x):
     return f"{x * 100:.1f}%"
 
-st.title("⚖️ NiyamSetu")
+st.title("⚖️ BodhSetu")
 st.subheader("Government Policy Comparison Engine")
 st.write("Upload 2–4 policy PDFs to identify similar, modified, added and removed clauses, with page-level evidence.")
 
@@ -248,5 +248,5 @@ if uploads:
                     "New text": item["new"].text if item["new"] else "",
                 })
             csv = pd.DataFrame(report_rows).to_csv(index=False).encode("utf-8-sig")
-            st.download_button("⬇️ Download comparison report (CSV)", csv, file_name="niyamsetu_policy_comparison.csv", mime="text/csv")
+            st.download_button("⬇️ Download comparison report (CSV)", csv, file_name="bodhsetu_policy_comparison.csv", mime="text/csv")
             st.caption("Important: clause matching is an NLP-assisted first pass. Similarity thresholds, clause numbering changes, tables, scanned PDFs and legal context can affect results. A human should verify every policy change before acting on it.")

@@ -62,7 +62,7 @@ from rag_module.pipeline import AskPipeline
 from rag_module.reranking.cross_encoder import CrossEncoderReranker, RERANK_MODES
 from rag_module.retrieval.hybrid_retriever import HybridRetriever
 
-logger = logging.getLogger("niyamsetu.ask.service")
+logger = logging.getLogger("bodhsetu.ask.service")
 
 __all__ = ["AskService", "AskServiceState", "get_ask_service", "reset_ask_service"]
 
@@ -82,10 +82,10 @@ class AskServiceState:
 def search_units(snapshot: CorpusSnapshot, settings: Any) -> List[Any]:
     """What retrieval indexes: well-sized chunks over the stored clauses.
 
-    ``NIYAMSETU_RAG_CHUNKING=0`` indexes the raw clauses instead, which is the
+    ``BODHSETU_RAG_CHUNKING=0`` indexes the raw clauses instead, which is the
     comparison condition in ``evaluation/ask_eval.py``.
     """
-    if os.environ.get("NIYAMSETU_RAG_CHUNKING", "1").strip().lower() in {"0", "false", "no", "off"}:
+    if os.environ.get("BODHSETU_RAG_CHUNKING", "1").strip().lower() in {"0", "false", "no", "off"}:
         return snapshot.segments
     return build_chunks(snapshot.segments, snapshot.document_titles)
 
@@ -163,7 +163,7 @@ class AskService:
             embedder.embed_query("warmup")
             # Passage vectors are reused across restarts; without this every
             # start spent a minute or two on keyword-only retrieval.
-            cache = os.environ.get("NIYAMSETU_RAG_EMBED_CACHE", "").strip()
+            cache = os.environ.get("BODHSETU_RAG_EMBED_CACHE", "").strip()
             if cache.lower() in {"0", "off", "none"}:
                 return embedder
             return CachingEmbedder(
@@ -181,8 +181,8 @@ class AskService:
 
     @staticmethod
     def _rerank_mode() -> Optional[str]:
-        """``NIYAMSETU_RAG_RERANK``: replace (default), blend, or off."""
-        mode = os.environ.get("NIYAMSETU_RAG_RERANK", "replace").strip().lower()
+        """``BODHSETU_RAG_RERANK``: replace (default), blend, or off."""
+        mode = os.environ.get("BODHSETU_RAG_RERANK", "replace").strip().lower()
         return mode if mode in RERANK_MODES else None
 
     def _load_reranker(self) -> Optional[Any]:
@@ -190,7 +190,7 @@ class AskService:
         if self._reranker is not None:
             return self._reranker
         if self._rerank_mode() is None:
-            self._reranker_error = "reranking is switched off (NIYAMSETU_RAG_RERANK)"
+            self._reranker_error = "reranking is switched off (BODHSETU_RAG_RERANK)"
             return None
         try:
             self._reranker = CrossEncoderReranker(device=self.settings.embedding_device)
@@ -217,7 +217,7 @@ class AskService:
             self._provider = None
             self._generation_mode = "extractive"
             reason = self._provider_error or (
-                "No language model is configured (NIYAMSETU_RAG_LLM_PROVIDER is "
+                "No language model is configured (BODHSETU_RAG_LLM_PROVIDER is "
                 "unset), so this answer is assembled from the source text "
                 "rather than written."
             )
@@ -294,7 +294,7 @@ class AskService:
             if not want_dense:
                 self._dense_state = "disabled"
                 self._embedder_error = (
-                    "dense retrieval is switched off (NIYAMSETU_RAG_ENABLE_DENSE=0)"
+                    "dense retrieval is switched off (BODHSETU_RAG_ENABLE_DENSE=0)"
                 )
                 return
             if not snapshot.segments:
@@ -486,10 +486,10 @@ _SERVICE_LOCK = threading.Lock()
 def _build_external() -> Optional[Any]:
     """Official-document and Wikipedia lookup, unless switched off.
 
-    ``NIYAMSETU_EXTERNAL_SOURCES=0`` keeps Ask strictly inside the stored
+    ``BODHSETU_EXTERNAL_SOURCES=0`` keeps Ask strictly inside the stored
     collection (e.g. on a machine with no internet).
     """
-    if os.environ.get("NIYAMSETU_EXTERNAL_SOURCES", "1").strip().lower() in {"0", "false", "no", "off"}:
+    if os.environ.get("BODHSETU_EXTERNAL_SOURCES", "1").strip().lower() in {"0", "false", "no", "off"}:
         return None
     from rag_module.external import ExternalDiscovery
 

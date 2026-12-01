@@ -1,4 +1,4 @@
-# NiyamSetu RAG Module Requirements
+# BodhSetu RAG Module Requirements
 #
 # These are the RAG module's own pins, deliberately NOT in the repository's
 # root requirements.txt — the same split `preview_app/requirements.txt` uses.
@@ -27,7 +27,7 @@ pytest>=8.0.0
 # hybrid. Measured contribution on the 19-question benchmark: Recall@10 rises
 # from 0.895 (either component alone) to 1.000 fused.
 #
-# These are large (~400 MB installed). NIYAMSETU_RAG_ENABLE_DENSE=0 turns the
+# These are large (~400 MB installed). BODHSETU_RAG_ENABLE_DENSE=0 turns the
 # dense arm off without uninstalling anything.
 sentence-transformers==6.2.0
 torch==2.15.0
@@ -42,7 +42,7 @@ torch==2.15.0
 # local Ollama API. Adding `openai` or `anthropic` would buy nothing that
 # 200 lines of httpx does not, and each vendor added would be another pin.
 #
-# Configure with NIYAMSETU_RAG_LLM_PROVIDER / _MODEL / _API_KEY in .env;
+# Configure with BODHSETU_RAG_LLM_PROVIDER / _MODEL / _API_KEY in .env;
 # see .env.example.
 
 # ---------------------------------------------------------------------------

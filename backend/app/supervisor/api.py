@@ -1,6 +1,6 @@
 """Admin view of the Supervisor's audit trail.
 
-Only accounts listed in ``NIYAMSETU_ADMIN_CONTACTS`` may read it; everyone
+Only accounts listed in ``BODHSETU_ADMIN_CONTACTS`` may read it; everyone
 else gets a 404, so the endpoint's existence is not advertised. Rows hold
 hashed account references, step metadata and counts -- no question text,
 profile values, tokens or keys (see ``audit.py``).

@@ -96,7 +96,7 @@ def _status_pill(status: str) -> str:
 
 def render_dashboard(data: ProjectData) -> None:
     _header(
-        "NiyamSetu — developer preview",
+        "BodhSetu — developer preview",
         "Pipeline output as it stands on disk. Every figure is a count of real "
         "records; nothing here is sample data.",
     )

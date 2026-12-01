@@ -1,4 +1,4 @@
-"""Core data models for NiyamSetu RAG module.
+"""Core data models for BodhSetu RAG module.
 
 This module defines the canonical domain models consumed and produced by the RAG
 subsystems. The schemas strictly preserve all provenance and structural fields
@@ -110,7 +110,7 @@ class ClauseSegment:
 
         Raises:
             ValueError: If the segment spans multiple pages. Character offsets
-                in NiyamSetu index into each page's normalized_text separately,
+                in BodhSetu index into each page's normalized_text separately,
                 so there is no continuous document-level character offset across pages.
                 Use char_span_for_page(page_number) instead.
         """
@@ -272,7 +272,7 @@ class ClauseListResponse:
 
 @dataclass
 class DocumentSummary:
-    """Brief metadata summary for a document in the NiyamSetu catalog."""
+    """Brief metadata summary for a document in the BodhSetu catalog."""
 
     document_id: str
     title: str

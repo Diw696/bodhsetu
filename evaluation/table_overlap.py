@@ -276,7 +276,7 @@ def format_report(payload: Dict[str, object]) -> str:
     pooled = payload["pooled"]  # type: ignore[index]
     share = pooled["flagged_share"]  # type: ignore[index]
     lines = [
-        "NiyamSetu table-overlap PROXY (E4)",
+        "BodhSetu table-overlap PROXY (E4)",
         f"generated : {payload['generated_at']}",
         f"threshold : token overlap >= {payload['overlap_threshold']}",
         "",

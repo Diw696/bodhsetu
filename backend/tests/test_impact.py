@@ -427,7 +427,7 @@ def test_compare_to_impact_to_stored_assessment_on_postgres(tmp_path):
 
     url = resolve()
     if not url:
-        pytest.skip("NIYAMSETU_TEST_DATABASE_URL is not set")
+        pytest.skip("BODHSETU_TEST_DATABASE_URL is not set")
     assert_is_test_url(url)
     migrate(url)
     pair = PAIRS[0]                       # "30 days" -> "60 days", plus added/removed clauses

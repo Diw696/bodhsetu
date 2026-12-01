@@ -7,14 +7,14 @@ Run from the repository root::
 
 Why a third database
 --------------------
-``niyamsetu`` holds the verified 4-document corpus every number in
+``bodhsetu`` holds the verified 4-document corpus every number in
 ``backend/docs/final-backend-evaluation.md`` was measured on.
-``niyamsetu_sample`` holds the 17-document corpus the Library & Search
+``bodhsetu_sample`` holds the 17-document corpus the Library & Search
 relevance numbers were measured on. Adding nine documents to either would make
 a published measurement unreproducible, and there would be no way back short
 of deleting rows.
 
-So Compare's corpus lives in its own database, ``niyamsetu_compare``. The
+So Compare's corpus lives in its own database, ``bodhsetu_compare``. The
 other two are never read-modified-written by this script: the development
 corpus is **re-loaded from the same JSON artefacts** into the new database,
 which is a copy and not a move, so a comparison can be demonstrated against
@@ -23,7 +23,7 @@ the familiar four documents as well as the nine new ones.
 Safety rules this script enforces rather than trusts
 ----------------------------------------------------
 * The target database name **must contain "compare"**. Pointing it at
-  ``niyamsetu`` or ``niyamsetu_sample`` raises before a single statement runs.
+  ``bodhsetu`` or ``bodhsetu_sample`` raises before a single statement runs.
 * It issues ``CREATE DATABASE`` and nothing destructive. There is no ``DROP``,
   no ``TRUNCATE`` and no ``--replace`` passthrough anywhere in this file
   (``CLAUDE.md`` §24 rule 10).
@@ -77,7 +77,7 @@ __all__ = [
 
 #: Where the version-pair corpus lives. Overridable, but the name must still
 #: contain "compare" -- see :func:`_assert_is_compare`.
-DEFAULT_COMPARE_DB = "niyamsetu_compare"
+DEFAULT_COMPARE_DB = "bodhsetu_compare"
 
 ORIGINAL_PROCESSED = REPO_ROOT / "data" / "processed"
 ORIGINAL_RAW = REPO_ROOT / "data" / "raw"
@@ -111,7 +111,7 @@ def compare_database_url(database: str = DEFAULT_COMPARE_DB) -> str:
     config = DatabaseConfig.from_env()
     if config.url:
         raise SystemExit(
-            "NIYAMSETU_DATABASE_URL is set to a complete URL, so the database "
+            "BODHSETU_DATABASE_URL is set to a complete URL, so the database "
             "name cannot be substituted. Unset it, or point it at the compare "
             "database yourself."
         )
@@ -307,8 +307,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         prog="python -m backend.scripts.setup_compare_database",
         description=(
             "Create and populate the isolated version-pair database. Creates "
-            "nothing destructive and never touches niyamsetu or "
-            "niyamsetu_sample."
+            "nothing destructive and never touches bodhsetu or "
+            "bodhsetu_sample."
         ),
     )
     parser.add_argument("--database", default=DEFAULT_COMPARE_DB)

@@ -1,4 +1,4 @@
-# NiyamSetu — project structure and module guide
+# BodhSetu — project structure and module guide
 
 **Written:** 2026-11-13, after the repository cleanup · **By:** Person 1
 **Status of every claim here: re-verified by running it**, on this machine,
@@ -70,7 +70,7 @@ which metrics are still `PENDING` human input.
 ## 2. Where everything lives
 
 ```
-NiyamSetu-diw_backend/
+BodhSetu-diw_backend/
 ├── start.bat              ONE-CLICK LAUNCHER: checks, migrations, server, browser
 ├── README.md              product idea + how to run the application
 ├── CLAUDE.md              project reference, status labels, open decisions
@@ -114,7 +114,7 @@ NiyamSetu-diw_backend/
 │                          Imports nothing from backend/; the adapter above
 │                          is what connects them. Its own requirements.txt.
 ├── backups/               git-ignored: pre-cleanup pg_dumps and removed files
-├── NiyamSetu-frontend-pages/  the teammate's original delivery, UNTOUCHED
+├── BodhSetu-frontend-pages/  the teammate's original delivery, UNTOUCHED
 ├── preview_app/           THROWAWAY developer preview over pipeline JSON
 ├── search_preview/        THROWAWAY browser UI over the live search API (§4)
 └── compare_preview/       THROWAWAY browser UI over the live Compare API (§5)
@@ -122,7 +122,7 @@ NiyamSetu-diw_backend/
 
 **`frontend/` is the product UI and is served by the API process itself** — one
 port, no CORS, no proxy. The three `*_preview/` directories still work and are
-still developer tools; they are not the product. `NiyamSetu-frontend-pages/` is
+still developer tools; they are not the product. `BodhSetu-frontend-pages/` is
 the teammate's delivery kept pristine as the design reference. Full account:
 [`FINAL_FRONTEND_BACKEND_INTEGRATION_REPORT.md`](FINAL_FRONTEND_BACKEND_INTEGRATION_REPORT.md).
 
@@ -131,13 +131,13 @@ deliberate — each one has published numbers measured against it:
 
 | Corpus | Database | Why it is separate |
 |---|---|---|
-| `data/app/` — **what the team uploads** | **`niyamsetu_app`** | **The running application.** Starts empty; nothing demonstrative in it |
-| `data/raw/` — 4 RBI documents | `niyamsetu` | Every number in `final-backend-evaluation.md` was measured on it |
-| `data/sample_corpus/` — 17 documents, 3 authorities | `niyamsetu_sample` | The Library & Search relevance numbers were measured on it |
-| `data/version_pairs/` — 9 documents, **3 genuine version chains** | `niyamsetu_compare` | Compare's only real test data; see §5 |
+| `data/app/` — **what the team uploads** | **`bodhsetu_app`** | **The running application.** Starts empty; nothing demonstrative in it |
+| `data/raw/` — 4 RBI documents | `bodhsetu` | Every number in `final-backend-evaluation.md` was measured on it |
+| `data/sample_corpus/` — 17 documents, 3 authorities | `bodhsetu_sample` | The Library & Search relevance numbers were measured on it |
+| `data/version_pairs/` — 9 documents, **3 genuine version chains** | `bodhsetu_compare` | Compare's only real test data; see §5 |
 
-`NIYAMSETU_DB_NAME` in `.env` chooses which one the application reads, and
-`NIYAMSETU_PROCESSED_DIR` / `NIYAMSETU_RAW_DIR` keep uploads out of
+`BODHSETU_DB_NAME` in `.env` chooses which one the application reads, and
+`BODHSETU_PROCESSED_DIR` / `BODHSETU_RAW_DIR` keep uploads out of
 `data/processed` — which is a *test input*, not just storage.
 
 ### Why four things are not inside `backend/`
@@ -283,9 +283,9 @@ independent of the system, 17 documents. `data/annotations/search_relevance/READ
 
 | Database | Contents | Purpose |
 |---|---|---|
-| `niyamsetu` | 4 documents · 57 pages · 501 segments | the **verified development corpus**. Untouched by this work |
-| `niyamsetu_sample` | **17 documents · 3 authorities · 148 pages · 1,503 segments** | the enlarged search corpus |
-| `niyamsetu_test` | throwaway | truncated and reloaded by the integration fixtures |
+| `bodhsetu` | 4 documents · 57 pages · 501 segments | the **verified development corpus**. Untouched by this work |
+| `bodhsetu_sample` | **17 documents · 3 authorities · 148 pages · 1,503 segments** | the enlarged search corpus |
+| `bodhsetu_test` | throwaway | truncated and reloaded by the integration fixtures |
 
 Built by `backend/scripts/setup_sample_database.py`, which refuses any database
 name without "sample" in it and contains no `DROP`, `TRUNCATE` or `--replace`.
@@ -302,7 +302,7 @@ server that also proxies `/api`. No build step, no npm, no CDN. It is a
 and `frontend/` was deliberately not created (D-1).
 
 ```bat
-set NIYAMSETU_DB_NAME=niyamsetu_sample
+set BODHSETU_DB_NAME=bodhsetu_sample
 .venv\Scripts\python -m uvicorn backend.app.api.main:app --port 8000
 .venv\Scripts\python search_preview\serve.py --port 5173
 ```
@@ -456,7 +456,7 @@ exact API surface.
 The `integration` marker is **derived, not hand-maintained**:
 `conftest.py::pytest_collection_modifyitems` applies it to any test requesting
 a database fixture, so "mocked or real?" cannot go stale. Integration tests
-skip themselves — visibly — when `NIYAMSETU_TEST_DATABASE_URL` is unset, and
+skip themselves — visibly — when `BODHSETU_TEST_DATABASE_URL` is unset, and
 `assert_is_test_url` refuses any URL whose database name lacks `test`.
 
 ---

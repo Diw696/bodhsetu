@@ -28,7 +28,7 @@ from backend.app.comparison.entities import extract_entities
 from rag_module.citation.grounding import check_figures, figures_in
 from rag_module.personalization import anchor_terms
 
-logger = logging.getLogger("niyamsetu.compare.table")
+logger = logging.getLogger("bodhsetu.compare.table")
 
 __all__ = ["build_change_table", "verify_row", "relevance", "classify_row", "states_in",
            "explain_changes", "CATEGORIES", "TIERS", "STATES"]

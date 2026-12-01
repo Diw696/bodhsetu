@@ -212,7 +212,7 @@ def test_admin_view_is_hidden_from_everyone_else(monkeypatch):
     from backend.app.api.main import create_app
     from backend.app.supervisor.audit import is_admin
 
-    monkeypatch.setenv("NIYAMSETU_ADMIN_CONTACTS", "admin@x.test")
+    monkeypatch.setenv("BODHSETU_ADMIN_CONTACTS", "admin@x.test")
     assert is_admin("ADMIN@x.test") and not is_admin("other@x.test") and not is_admin("")
     client = TestClient(create_app())
     assert client.get("/api/admin/supervisor").status_code == 404
@@ -273,7 +273,7 @@ def test_the_fallback_model_is_used_only_when_the_primary_fails(monkeypatch):
     real = OpenAICompatibleProvider(api_key="p", model="m", base_url="https://api.groq.com/openai/v1")
     wrapped = with_fallback(real)
     assert isinstance(wrapped, FallbackProvider) and "generativelanguage.googleapis.com" in wrapped.fallback.base_url
-    monkeypatch.setenv("NIYAMSETU_FALLBACK_PROVIDER", "off")
+    monkeypatch.setenv("BODHSETU_FALLBACK_PROVIDER", "off")
     assert with_fallback(real) is real
 
 
@@ -310,7 +310,7 @@ def test_discover_verify_add_on_postgres(tmp_path):
 
     url = resolve()
     if not url:
-        pytest.skip("NIYAMSETU_TEST_DATABASE_URL is not set")
+        pytest.skip("BODHSETU_TEST_DATABASE_URL is not set")
     assert_is_test_url(url)
     migrate(url)
     run = uuid.uuid4().hex[:10]

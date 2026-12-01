@@ -28,7 +28,7 @@ from backend.app.impact.pipeline import run_pipeline
 from backend.app.impact.schemas import ChangeImpact, ImpactAssessment
 from backend.app.impact.service import ImpactNotFound, ImpactService, missing_summary, relevant, summarise_verdicts
 
-logger = logging.getLogger("niyamsetu.impact.api")
+logger = logging.getLogger("bodhsetu.impact.api")
 
 __all__ = ["impact_router", "build_service", "person_for", "item_payload"]
 

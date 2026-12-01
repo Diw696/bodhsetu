@@ -28,7 +28,7 @@ API and the UI both surface — rather than being silently promoted to
 reader is told which kind of check passed.
 
 ``page_number`` and ``char_offset`` are filled only for single-page segments,
-because NiyamSetu's offsets index each page's own ``normalized_text`` and
+because BodhSetu's offsets index each page's own ``normalized_text`` and
 there is no continuous range across a page break (``ClauseSegment.char_start``
 raises for exactly that reason).
 """

@@ -10,7 +10,7 @@ Every citation returned is re-checked against the stored clause.
 Refuses to run against the database in ``.env`` unless that is what you name:
 it writes accounts and documents.
 
-  python -m backend.scripts.verify_fresh_kb --db niyamsetu_hackathon
+  python -m backend.scripts.verify_fresh_kb --db bodhsetu_hackathon
 """
 
 from __future__ import annotations
@@ -46,14 +46,14 @@ def main() -> int:
     from backend.app.db.config import load_dotenv
 
     load_dotenv()
-    if args.db == os.environ.get("NIYAMSETU_DB_NAME") and "hackathon" not in args.db and "test" not in args.db:
+    if args.db == os.environ.get("BODHSETU_DB_NAME") and "hackathon" not in args.db and "test" not in args.db:
         print("Refusing: that is the application's own database.")
         return 2
-    os.environ["NIYAMSETU_DB_NAME"] = args.db
-    os.environ.pop("NIYAMSETU_DATABASE_URL", None)
-    os.environ["NIYAMSETU_PROCESSED_DIR"] = f"data/{args.db}/processed"
-    os.environ["NIYAMSETU_RAW_DIR"] = f"data/{args.db}/raw"
-    os.environ["NIYAMSETU_RAG_WARMUP"] = "0"
+    os.environ["BODHSETU_DB_NAME"] = args.db
+    os.environ.pop("BODHSETU_DATABASE_URL", None)
+    os.environ["BODHSETU_PROCESSED_DIR"] = f"data/{args.db}/processed"
+    os.environ["BODHSETU_RAW_DIR"] = f"data/{args.db}/raw"
+    os.environ["BODHSETU_RAG_WARMUP"] = "0"
 
     from fastapi.testclient import TestClient
 

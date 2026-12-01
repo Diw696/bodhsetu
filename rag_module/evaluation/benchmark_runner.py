@@ -1,4 +1,4 @@
-"""Benchmark runner comparing BM25 against DenseRetriever for NiyamSetu RAG.
+"""Benchmark runner comparing BM25 against DenseRetriever for BodhSetu RAG.
 
 This module provides a reproducible, isolated benchmark harness that:
 1. Loads human-verified evaluation questions from annotation_worksheet.jsonl.
@@ -60,8 +60,8 @@ _EVAL_DIR = Path(__file__).resolve().parent
 DEFAULT_WORKSHEET_PATH = _EVAL_DIR / "annotation_worksheet.jsonl"
 DEFAULT_DATA_DIR = _EVAL_DIR / "data"
 DEFAULT_RESULTS_DIR = _EVAL_DIR / "results"
-DEFAULT_CORPUS_JSONL = DEFAULT_DATA_DIR / "niyamsetu_segments_501.jsonl"
-DEFAULT_MANIFEST_JSON = DEFAULT_DATA_DIR / "niyamsetu_segments_export_manifest.json"
+DEFAULT_CORPUS_JSONL = DEFAULT_DATA_DIR / "bodhsetu_segments_501.jsonl"
+DEFAULT_MANIFEST_JSON = DEFAULT_DATA_DIR / "bodhsetu_segments_export_manifest.json"
 
 
 @dataclass
@@ -459,7 +459,7 @@ def format_summary_table(result: Dict[str, Any]) -> str:
 
     lines: List[str] = [
         "================================================================================",
-        f" NIYAMSETU RETRIEVAL BENCHMARK REPORT: {meta.get('strategy', '').upper()}",
+        f" BODHSETU RETRIEVAL BENCHMARK REPORT: {meta.get('strategy', '').upper()}",
         "================================================================================",
         f" Timestamp:    {meta.get('benchmark_timestamp')}",
         f" Strategy:     {meta.get('strategy')}",
@@ -506,7 +506,7 @@ def format_summary_table(result: Dict[str, Any]) -> str:
 def main(argv: Optional[Sequence[str]] = None) -> int:
     """CLI entry-point for benchmark runner."""
     parser = argparse.ArgumentParser(
-        description="Run NiyamSetu RAG Retrieval Benchmark (BM25 vs DenseRetriever)."
+        description="Run BodhSetu RAG Retrieval Benchmark (BM25 vs DenseRetriever)."
     )
     parser.add_argument(
         "--strategy",

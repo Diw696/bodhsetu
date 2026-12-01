@@ -2,7 +2,7 @@
 
 **Written:** 2026-11-14
 **Scope:** auditing the Comparison module a teammate contributed, integrating
-it into the existing NiyamSetu backend, acquiring genuine version pairs to run
+it into the existing BodhSetu backend, acquiring genuine version pairs to run
 it on, and verifying the result.
 **Status:** `[IMPLEMENTED]` — 4 endpoints, 324 new tests, measured on 12 real
 RBI version pairs, and **driven by hand in a real browser** (§9.1).
@@ -27,7 +27,7 @@ RBI version pairs, and **driven by hand in a real browser** (§9.1).
 | Evidence verified | **5,104 / 5,104 clause sides** (100%) resolved against their stored page offsets |
 | Alignment accuracy | **not measured, and deliberately not claimed** — no clause-level annotation exists for 288 pages of master circulars. See §8 |
 | Entity benchmark | regex **measured**; CRF and transformer **NOT RUN**, with reasons, pinned by tests |
-| Protected data | `niyamsetu` and `niyamsetu_sample` verified byte-identical afterwards |
+| Protected data | `bodhsetu` and `bodhsetu_sample` verified byte-identical afterwards |
 | Real browser | **Yes** — Brave, Claude in Chrome, 2026-11-14. Both previews driven by hand; 4 defects found and fixed, each re-verified in the browser (§9.1) |
 
 **Seven defects were found and fixed.** Three by the tests and fixtures
@@ -279,7 +279,7 @@ comparison of two unrelated documents, and no checksum would catch that.
 
 ### 5.2 Resulting pairs
 
-Loaded into `niyamsetu_compare`, a third database created for this corpus: 6
+Loaded into `bodhsetu_compare`, a third database created for this corpus: 6
 documents, 13 versions, 345 pages, 5,088 segments. **3 documents have more than
 one version, yielding 12 ordered pairs, 6 of them authority-declared.**
 
@@ -365,7 +365,7 @@ why.
 
 ## 7. Verification against the live backend
 
-The backend was run against `niyamsetu_compare` and exercised over real HTTP.
+The backend was run against `bodhsetu_compare` and exercised over real HTTP.
 
 ### 7.1 API flow — 59 checks, 0 failed
 
@@ -683,8 +683,8 @@ Checked after all the work, not assumed:
 
 | Protected | Before | After |
 |---|---|---|
-| `niyamsetu` | 4 docs / 4 versions / 57 pages / 501 segments / 552 segment_pages | **identical** |
-| `niyamsetu_sample` | 17 / 17 / 148 / 1,503 / 1,618 | **identical** |
+| `bodhsetu` | 4 docs / 4 versions / 57 pages / 501 segments / 552 segment_pages | **identical** |
+| `bodhsetu_sample` | 17 / 17 / 148 / 1,503 / 1,618 | **identical** |
 | Migrations | `0001`, `0002` | **same two files, same SHA-256 in all three databases**. None added, none edited |
 | The ten API paths | 10 | **all 10 present**, exercised live, pinned by two tests |
 | Library & Search | 170 tests | **passing**, plus live checks of all four search endpoints |
@@ -744,7 +744,7 @@ the two test pins above.
 | `backend/app/comparison/api.py` | 313 | The router |
 | `backend/app/comparison/__init__.py` | 99 | Public surface |
 | `backend/app/comparison/README.md` | — | Module reference |
-| `backend/scripts/setup_compare_database.py` | 351 | Build `niyamsetu_compare` |
+| `backend/scripts/setup_compare_database.py` | 351 | Build `bodhsetu_compare` |
 | `backend/tests/version_pair_builder.py` | 515 | 6 synthetic pairs through the real pipeline |
 | `backend/tests/test_comparison_unit.py` | 974 | 119 tests |
 | `backend/tests/test_comparison_api.py` | 864 | 62 tests |

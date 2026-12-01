@@ -1,4 +1,4 @@
-"""Pure-Python retrieval evaluation metrics for the NiyamSetu RAG subsystem.
+"""Pure-Python retrieval evaluation metrics for the BodhSetu RAG subsystem.
 
 Provides deterministic, implementation-independent metric implementations:
 - Recall@K: fraction of authoritative relevant clauses retrieved in top K.

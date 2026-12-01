@@ -1,4 +1,4 @@
-# CLAUDE.md — NiyamSetu Project Reference
+# CLAUDE.md — BodhSetu Project Reference
 
 > **Audience:** Claude Code sessions, and the five humans on this project.
 > **Written:** 2026-10-28, after a full audit of this repository.
@@ -109,8 +109,8 @@ delegated review — not independent multi-reviewer ground truth**, and there is
 still **no measurement of answer quality**, only of retrieval.
 
 **The index is built from the live database, not from
-`exports/niyamsetu_segments_501.jsonl`.** The export is a snapshot of
-`niyamsetu`'s ids; the app reads `niyamsetu_app`, whose `public_id` sequence is
+`exports/bodhsetu_segments_501.jsonl`.** The export is a snapshot of
+`bodhsetu`'s ids; the app reads `bodhsetu_app`, whose `public_id` sequence is
 its own, so an answer indexed from the export would cite a clause id that
 resolves to different text. The export is untouched and still backs the
 benchmark.
@@ -150,9 +150,9 @@ pre-existing backend bugs, including one where **every API upload recorded the
 same `stored_path`**. Full account:
 `backend/docs/FINAL_FRONTEND_BACKEND_INTEGRATION_REPORT.md`.
 
-**The application reads a fourth database, `niyamsetu_app`**, created empty for
-the team's own documents. `niyamsetu`, `niyamsetu_sample` and
-`niyamsetu_compare` are **byte-for-byte untouched** and one `.env` line away;
+**The application reads a fourth database, `bodhsetu_app`**, created empty for
+the team's own documents. `bodhsetu`, `bodhsetu_sample` and
+`bodhsetu_compare` are **byte-for-byte untouched** and one `.env` line away;
 all three were backed up with `pg_dump` first. The application's ingestion
 writes to `data/app/`, deliberately **not** `data/processed/` — that directory
 is a test input, and the first browser upload landing there broke two tests.
@@ -172,12 +172,12 @@ on the owner's explicit instruction. `nlp/` still does not.
   `segments.text_search`, four endpoints, a temporary browser frontend, and a
   measured comparison against a substring baseline. The corpus grew from 4
   documents to **17 across 3 authorities**, in a *separate* database,
-  `niyamsetu_sample`.
+  `bodhsetu_sample`.
 * **Compare** — `backend/app/comparison/`: clause alignment, change
   classification and **verified** evidence, four endpoints, a temporary
   frontend, and **9 genuine RBI master-circular issues** acquired for it
   (three circulars × three annual issues, 288 pages) in a *third* database,
-  `niyamsetu_compare`. **12 comparable version pairs, 6 authority-declared**,
+  `bodhsetu_compare`. **12 comparable version pairs, 6 authority-declared**,
   and **5,104 of 5,104 citations resolve** against their stored page offsets.
   No new dependency, no new table, no migration.
 
@@ -185,8 +185,8 @@ on the owner's explicit instruction. `nlp/` still does not.
 checks the TF-IDF implementation against scikit-learn, which is deliberately
 not a project dependency.
 
-**The verified 4-document development corpus in `niyamsetu` is untouched, and
-so is `niyamsetu_sample`** — both verified byte-identical after the work, with
+**The verified 4-document development corpus in `bodhsetu` is untouched, and
+so is `bodhsetu_sample`** — both verified byte-identical after the work, with
 the same two migrations and the same checksums.
 
 **Next milestone:** classification (Person 2) — the last unimplemented
@@ -208,16 +208,16 @@ segments — `backend/app/db/README.md` §4 lists them.
 
 ## 1. Project identity and summary
 
-**Name:** NiyamSetu — NLP-Powered Government Policy Intelligence System.
+**Name:** BodhSetu — NLP-Powered Government Policy Intelligence System.
 
-NiyamSetu ingests official Indian government policy documents (notifications,
+BodhSetu ingests official Indian government policy documents (notifications,
 circulars, schemes, guidelines, amendments), extracts their text while keeping
 page-level provenance, segments them into clauses, stores them in PostgreSQL,
 and exposes four user-facing capabilities: **Library**, **Document View**,
 **Ask** (evidence-backed question answering), and **Compare** (policy version
 diffing).
 
-One sentence: *NiyamSetu turns official policy PDFs into searchable,
+One sentence: *BodhSetu turns official policy PDFs into searchable,
 question-answerable, version-comparable records where every output can be traced
 back to a document and a page.*
 
@@ -267,7 +267,7 @@ a broad system that cannot be trusted.
 
 ## 4. Intended users and product capabilities
 
-| User | What they need from NiyamSetu |
+| User | What they need from BodhSetu |
 |---|---|
 | Citizen / applicant | A plain answer to "does this apply to me, what must I do, by when" — with the source clause shown. |
 | Department official | Fast location of the governing clause; what changed in the latest amendment. |
@@ -458,7 +458,7 @@ flowchart TD
     P --> S["Compare UI"]
     Q --> L
 
-    L --> T["NiyamSetu Frontend"]
+    L --> T["BodhSetu Frontend"]
     M --> T
     R --> T
     S --> T
@@ -1054,7 +1054,7 @@ methodology; known limitations; exact reproduction steps.
 
 ### 17.1 Current — verified 2026-11-13, after the repository cleanup
 ```text
-NiyamSetu-diw_backend/
+BodhSetu-diw_backend/
 ├── README.md                      # product idea + how to run the backend
 ├── CLAUDE.md                      # this file
 ├── requirements.txt               # ROOT on purpose: covers backend/, evaluation/ and data/ scripts
@@ -1072,7 +1072,7 @@ NiyamSetu-diw_backend/
 │   │   │   ├── ingestion.py       #   upload -> pipeline -> loader, one transaction
 │   │   │   └── errors.py          #   the single §12.1 error envelope
 │   │   ├── db/                    # PHASE 3 - applied to PostgreSQL 18.6, loaded
-│   │   │   ├── config.py          #   .env / NIYAMSETU_DB_* resolution; REPO_ROOT
+│   │   │   ├── config.py          #   .env / BODHSETU_DB_* resolution; REPO_ROOT
 │   │   │   ├── engine.py          #   one pooled SQLAlchemy Core engine
 │   │   │   ├── migrate.py         #   runner + applied-migration checksum guard
 │   │   │   ├── loader.py          #   the ONLY writer of document tables
@@ -1241,7 +1241,7 @@ So the target for the remaining work is the structure in §17.1 plus whichever
 of these a phase actually needs:
 
 ```text
-NiyamSetu-diw_backend/
+BodhSetu-diw_backend/
 ├── backend/
 │   ├── app/
 │   │   ├── api/                 # built
@@ -1268,7 +1268,7 @@ duplicate the read layer. Its reasoning is in
 such pull toward the backend and stay outside it.
 
 **Conflict still unresolved (Open Decision D-1):** this directory is named
-`NiyamSetu-diw_backend`, which reads like a *backend-only* repository, while a
+`BodhSetu-diw_backend`, which reads like a *backend-only* repository, while a
 monorepo would hold all five members' work. Either the team adopts a shared
 monorepo, or `frontend/` and `nlp/` live in other repositories and this one
 keeps only `backend/`, `data/` and `evaluation/`. I will not create
@@ -1392,9 +1392,9 @@ with a small local stub rather than waiting for my server.
 | Database access layer | `[IMPLEMENTED]` | `backend/app/db/{config,engine,migrate,loader,repository}.py`. SQLAlchemy Core, explicit transactions, idempotent loader, read queries in the §12 shapes. **462 tests pass, 0 skipped.** Corpus in the DB: 4 documents, 4 versions, 57 pages, 501 segments, 552 segment_pages. `backend/docs/phase3-postgresql.md`, `evaluation/2026-11-12-phase3-postgresql.md` |
 | API endpoints | `[IMPLEMENTED]` | 6 endpoints under `/api`, `backend/app/api/`. FastAPI + Pydantic, DI'd repository, centralised §12.1 error envelope, Swagger at `/docs`. 39 mocked + 13 real-database tests. `backend/docs/api.md` |
 | **Library & Search module** | `[IMPLEMENTED]` | `backend/app/library_search/` — PostgreSQL full-text search over `segments.text_search` (the stored tsvector + GIN index the schema created for it), `ts_rank_cd` ranking, `ts_headline` snippets, facets, suggestions, and an ILIKE condition as the **measured** comparison baseline. 4 endpoints, **170 tests**, no new dependency, no migration. Measured: P@5 **0.84** vs ILIKE **0.34** on a 20-query set — diagnostic only, one non-independent annotator. `backend/docs/LIBRARY_SEARCH_IMPLEMENTATION_REPORT.md` |
-| **Search corpus (sample)** | `[IMPLEMENTED]` as a sample, D-10 still open | **17 documents, 3 authorities (RBI, IRDAI, NABARD), 148 pages, 1,503 segments** in a separate database `niyamsetu_sample`. 14 PDFs downloaded from official publisher sites with SHA-256 provenance; 1 excluded with a recorded reason; 9 selected RBI documents unreachable (their host fails TLS from this machine). `data/sample_corpus/sources.py` |
+| **Search corpus (sample)** | `[IMPLEMENTED]` as a sample, D-10 still open | **17 documents, 3 authorities (RBI, IRDAI, NABARD), 148 pages, 1,503 segments** in a separate database `bodhsetu_sample`. 14 PDFs downloaded from official publisher sites with SHA-256 provenance; 1 excluded with a recorded reason; 9 selected RBI documents unreachable (their host fails TLS from this machine). `data/sample_corpus/sources.py` |
 | **Comparison module** | `[IMPLEMENTED]` | `backend/app/comparison/` — 4 endpoints, **316 tests**, clause alignment in four stages, change classification, verified evidence. Measured on **12 genuine RBI version pairs**: 12/12 pass every invariant, **5,104/5,104 citations resolved**, self-comparison of a 929-clause version 100% unchanged. **No alignment accuracy figure: no clause-level annotation exists.** No new dependency, no new table, no migration. `backend/docs/COMPARISON_IMPLEMENTATION_REPORT.md` |
-| **Version-pair corpus (real)** | `[IMPLEMENTED]` as a sample, D-10 still open | **9 documents: 3 RBI Master Circulars × 3 successive annual issues, 288 pages**, in a separate database `niyamsetu_compare`. Each issue **names its predecessor by reference number in its own opening paragraph**, so the version relationship is asserted by the publisher, not inferred (D-9). Downloaded from `www.rbi.org.in` with SHA-256 provenance; `--verify` re-reads page 1 and confirms each reference number. All 9 RBI, so D-10 is advanced, not closed. `data/version_pairs/README.md` |
+| **Version-pair corpus (real)** | `[IMPLEMENTED]` as a sample, D-10 still open | **9 documents: 3 RBI Master Circulars × 3 successive annual issues, 288 pages**, in a separate database `bodhsetu_compare`. Each issue **names its predecessor by reference number in its own opening paragraph**, so the version relationship is asserted by the publisher, not inferred (D-9). Downloaded from `www.rbi.org.in` with SHA-256 provenance; `--verify` re-reads page 1 and confirms each reference number. All 9 RBI, so D-10 is advanced, not closed. `data/version_pairs/README.md` |
 | **Entity extraction (rule-based)** | `[IMPLEMENTED]`, benchmarked | `backend/app/comparison/entities.py` — 8 labels with character spans. Measured against **30 clauses / 90 hand-annotated mentions**: exact span F1 **0.61**, relaxed **0.69**; OBLIGATION and SECTION_REF **1.00**; REFERENCE_NO relaxed **0.96** but exact 0.43 (extraction inserts spaces into printed file numbers); **AUTHORITY recall 0.22** — the measured argument for a statistical model. One annotator, not independent; agreement **PENDING**. `evaluation/entity-extraction/` |
 | **Entity benchmark: CRF and transformer** | **NOT RUN** | Reasons recorded in `evaluation/entity_extraction_eval.py` and pinned by tests: 90 labelled mentions cannot train a sequence labeller, neither library is installed, and a zero-shot transformer predicts different labels. A test asserts each unrun condition carries **no numeric key**, so a fabricated metric cannot appear by accident |
 | **`supersedes_version_id` populated** | `[IMPLEMENTED]` | `db/loader.link_supersedes` resolves the manifest's declared predecessor `version_label` into the column Phase 3 created and nothing had ever written. Read from the artefacts, so **no new column and no migration**. Idempotent; refuses a self-reference and a cycle; reports an unresolvable label rather than guessing. **6 links written** |
@@ -1402,7 +1402,7 @@ with a small local stub rather than waiting for my server.
 | **Temporary search frontend** | `[IMPLEMENTED]` | `search_preview/` — Library, results and document views over the live API; a provenance panel slices a clause's stored offsets out of the page text and highlights them. No build step, no npm, no CDN. **Browser click-through was NOT performed** (the Chrome extension was not connected); 51 HTTP flow checks were run instead |
 | NLP code (Ask/RAG, classification) | `[PLANNED]` | none. Compare's own NLP — alignment, change classification and entity extraction — is implemented; see the rows above |
 | Frontend code | `[PLANNED]` | none |
-| Document corpus | `[PARTIAL]` | **Three corpora, three databases.** `niyamsetu`: 4 real RBI PDFs, the verified validation sample every evaluation number was measured on. `niyamsetu_sample`: 17 documents / 3 authorities, for search. `niyamsetu_compare`: 6 documents / 13 versions including **3 genuine version chains**. The corpus is still **not** chosen (D-10), and all the version-pair documents are RBI |
+| Document corpus | `[PARTIAL]` | **Three corpora, three databases.** `bodhsetu`: 4 real RBI PDFs, the verified validation sample every evaluation number was measured on. `bodhsetu_sample`: 17 documents / 3 authorities, for search. `bodhsetu_compare`: 6 documents / 13 versions including **3 genuine version chains**. The corpus is still **not** chosen (D-10), and all the version-pair documents are RBI |
 | Annotations | `[PARTIAL]` | `data/annotations/README.md` (guideline, written before annotating) + 21 clause records over 4 pages of 2 documents. **Single annotator, not independent of the system; agreement `PENDING`** — see that file's §7 |
 | Evaluation **metrics** | `[PARTIAL]` — see `backend/docs/final-backend-evaluation.md` for all of them with sample sizes | **Experiment A and C: real counts, no accuracy claimed.** Experiment B: real boundary P/R/F1 from a committed script and committed annotations, on a 4-page sample — quotable **only with** the §0 caveats in `evaluation/experiment-b-segmentation.md`. No other metric exists for any other part of the project |
 | Git repository | initialised | branch `diw_backend`; remote `origin` with `main` present |
@@ -1436,10 +1436,10 @@ with a small local stub rather than waiting for my server.
   bilingual sample documents unstemmed, so Hindi queries will not stem and a
   snippet can open mid-Hindi (D-3 puts Hindi out of scope).
 - `version_scope=latest` is implemented and unit-tested but was **unproven on
-  data** when Library & Search shipped. `niyamsetu_compare` now has three
+  data** when Library & Search shipped. `bodhsetu_compare` now has three
   documents with multiple versions, so it finally has something to
   discriminate — but it has not been re-measured there, and the search
-  numbers were all taken on `niyamsetu_sample`, which still has none.
+  numbers were all taken on `bodhsetu_sample`, which still has none.
 - **Compare has no alignment accuracy, precision, recall or F1, anywhere.**
   No clause-level annotation exists for the 288 pages of master circulars, so
   `evaluation/comparison_eval.py` reports invariants, a self-comparison check
@@ -1473,7 +1473,7 @@ with a small local stub rather than waiting for my server.
 | D-5 | Synchronous vs asynchronous ingestion (§12.3) | Affects API shape and test determinism | Synchronous for the MVP; `ingestion_jobs` present for a later switch |
 | ~~D-6~~ | ~~Scanned PDFs: exclude, or OCR?~~ | — | **ANSWERED by the owner: excluded from the MVP, no OCR.** Documented in `data/README.md` §2.3 and §10 |
 | D-7 | Where do retrieval embeddings live? | A vector DB would violate Rule 5 without justification | Person 3 keeps an index inside `nlp/rag_qa/`; add `pgvector` only on measured need. **Now has a baseline to beat:** the keyword condition scores P@5 0.84 / MRR 0.97 on the 20-query set, so a dense condition has a number to improve on rather than an assumption |
-| ~~D-8~~ | ~~Is PostgreSQL installed and reachable for everyone?~~ | — | **ANSWERED for this machine: PostgreSQL 18 is installed and its service is running.** `psql` is simply not on PATH. The connection convention is `.env` / `NIYAMSETU_DB_*`, see `.env.example`. **Still open for the other four machines.** |
+| ~~D-8~~ | ~~Is PostgreSQL installed and reachable for everyone?~~ | — | **ANSWERED for this machine: PostgreSQL 18 is installed and its service is running.** `psql` is simply not on PATH. The connection convention is `.env` / `BODHSETU_DB_*`, see `.env.example`. **Still open for the other four machines.** |
 | D-9 | How is a new upload declared a *version* of an existing document? | Must not be inferred from title similarity | Explicit `document_public_id` at ingestion, recorded by a human |
 | D-10 | Which documents form the corpus, and who collects them? | Every experiment depends on this | **Advanced twice, still not closed.** Two further corpora now exist, each with full provenance and each in its own database: `data/sample_corpus/` (17 documents, 3 authorities) for search, and `data/version_pairs/` (**9 documents, 3 genuine version chains, 12 comparable pairs, 6 authority-declared**) for Compare. **Compare now has real data to run on** — that part of the blocker is gone. What remains: all 9 version-pair documents are RBI, there is no clause-level annotation for any of them, and the team has still not agreed the real list |
 | ~~D-11~~ | ~~`offset_basis`: `normalized_text` or `raw_text`?~~ | — | **ANSWERED: `normalized_text`, and verified empirically.** All 501 segments rebuild from their stored offsets against `normalized_text`; 14 against `cleaned_text`; 0 against `original_text`. Enforced by the `offset_resolution` data-quality check, by `document_versions.offset_basis` (a `CHECK`-constrained column), and by the loader, which refuses a segment file declaring another basis. `evaluation/2026-11-12-provenance-validation.md`. Four consumers should still be *told*, since it reverses §11.4 |

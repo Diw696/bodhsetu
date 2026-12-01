@@ -60,7 +60,7 @@ from backend.app.comparison.service import (
 
 __all__ = ["compare_router", "get_comparison_service"]
 
-logger = logging.getLogger("niyamsetu.compare.api")
+logger = logging.getLogger("bodhsetu.compare.api")
 
 
 def get_comparison_service() -> ComparisonService:

@@ -250,7 +250,7 @@ def write_transcription_templates(
         path = truth_dir / f"{selection.stem}{TEMPLATE_SUFFIX}"
         path.write_text(
             "\n".join([
-                "NiyamSetu - extraction fidelity transcription (E5)",
+                "BodhSetu - extraction fidelity transcription (E5)",
                 "=" * 68,
                 f"version_id  : {selection.version_id}",
                 f"page_number : {selection.page_number}  (physical PDF page)",
@@ -395,7 +395,7 @@ def run(
 def format_report(payload: Dict[str, object]) -> str:
     pooled = payload["pooled"]  # type: ignore[index]
     lines = [
-        "NiyamSetu extraction fidelity (E5)",
+        "BodhSetu extraction fidelity (E5)",
         f"generated : {payload['generated_at']}",
         "",
     ]

@@ -76,7 +76,7 @@ pages 1–8", "5 verified change rows"). Nothing is animated on a timer.
 `python -m backend.scripts.knowledge_base`:
 
 * `inventory [--db NAME]` — what a database holds.
-* `create --name niyamsetu_hackathon` — a new empty database with all
+* `create --name bodhsetu_hackathon` — a new empty database with all
   migrations and auth tables; touches nothing else. `--copy-accounts-from DB`
   copies sign-in accounts only.
 * `reset --db NAME` — dry run listing every row that would go; with
@@ -84,15 +84,15 @@ pages 1–8", "5 verified change rows"). Nothing is animated on a timer.
   everything depending on them in one transaction, moves that database's upload
   folders into the backup, and verifies accounts, sessions, facts and migrations
   are byte-identical. Upload folders are per database: resetting
-  `niyamsetu_hackathon` never touches `data/app/`.
+  `bodhsetu_hackathon` never touches `data/app/`.
 
-`python -m backend.scripts.verify_fresh_kb --db niyamsetu_hackathon` uploads PDFs
+`python -m backend.scripts.verify_fresh_kb --db bodhsetu_hackathon` uploads PDFs
 as two new accounts through the real API and checks every agent, isolation,
 refusal and streaming.
 
-To run the app on the clean database, set `NIYAMSETU_DB_NAME=niyamsetu_hackathon`,
-`NIYAMSETU_PROCESSED_DIR=data/niyamsetu_hackathon/processed` and
-`NIYAMSETU_RAW_DIR=data/niyamsetu_hackathon/raw` in `.env` and restart.
+To run the app on the clean database, set `BODHSETU_DB_NAME=bodhsetu_hackathon`,
+`BODHSETU_PROCESSED_DIR=data/bodhsetu_hackathon/processed` and
+`BODHSETU_RAW_DIR=data/bodhsetu_hackathon/raw` in `.env` and restart.
 
 ## Limitations
 

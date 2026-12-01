@@ -89,4 +89,4 @@ backups/
 data/app/
 
 # Upload artefacts of a separate knowledge base (knowledge_base.py / verify_fresh_kb.py)
-data/niyamsetu_*/
+data/bodhsetu_*/

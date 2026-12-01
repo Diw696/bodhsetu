@@ -2,13 +2,13 @@
 
 Why not the JSONL export
 ------------------------
-``exports/niyamsetu_segments_501.jsonl`` is a snapshot of the original
+``exports/bodhsetu_segments_501.jsonl`` is a snapshot of the original
 four-document development corpus, and the RAG benchmark was measured on it —
 so it stays exactly where it is, and ``rag_module/evaluation/`` keeps using it.
 It is the wrong thing to *serve from*, for one decisive reason: its ids are
-``niyamsetu``'s ids. The running application reads whichever database ``.env``
+``bodhsetu``'s ids. The running application reads whichever database ``.env``
 names, and ``public_id`` comes from a per-database sequence, so ``DOC-0001`` in
-the export and ``DOC-0001`` in ``niyamsetu_app`` are different documents. An
+the export and ``DOC-0001`` in ``bodhsetu_app`` are different documents. An
 answer indexed from the export would cite ``CLS-0000166`` and link the reader
 to a clause that says something else entirely — a citation that resolves to the
 wrong text is worse than no citation at all.
@@ -41,7 +41,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from rag_module.core.models import ClauseSegment, PageProvenance
 
-logger = logging.getLogger("niyamsetu.ask.corpus")
+logger = logging.getLogger("bodhsetu.ask.corpus")
 
 __all__ = ["CorpusSnapshot", "load_corpus_from_repository", "corpus_fingerprint"]
 

@@ -36,7 +36,7 @@ from backend.app.impact.schemas import (
     ImpactEvidence,
 )
 
-logger = logging.getLogger("niyamsetu.impact.extract")
+logger = logging.getLogger("bodhsetu.impact.extract")
 
 __all__ = ["EXTRACTOR_VERSION", "extract_impact", "scheme_audience", "label_with_model"]
 

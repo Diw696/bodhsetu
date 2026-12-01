@@ -1,4 +1,4 @@
--- NiyamSetu — persona memory and Policy Watch.
+-- BodhSetu — persona memory and Policy Watch.
 --
 -- Additive only: four new tables, nothing existing is altered.
 --

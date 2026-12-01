@@ -1,6 +1,6 @@
 @echo off
 REM ===================================================================
-REM  NiyamSetu / BodhSetu - start the whole application in one click.
+REM  BodhSetu - start the whole application in one click.
 REM
 REM  One process, one port: the FastAPI application serves both the API
 REM  (/api) and the frontend (/), so there is nothing else to start and
@@ -33,7 +33,7 @@ set "PYW=%~dp0.venv\Scripts\pythonw.exe"
 if not exist "%PYW%" set "PYW=%PY%"
 
 echo.
-echo   NiyamSetu - starting up
+echo   BodhSetu - starting up
 echo   ------------------------------------------------------------
 echo.
 
@@ -77,9 +77,9 @@ if errorlevel 1 (
   echo.
   echo       Check that the service is running:
   echo         sc query postgresql-x64-18
-  echo       and that NIYAMSETU_DB_* in .env are correct. If the database
+  echo       and that BODHSETU_DB_* in .env are correct. If the database
   echo       named there does not exist yet, create it:
-  echo         createdb -U postgres niyamsetu_app
+  echo         createdb -U postgres bodhsetu_app
   echo.
   goto :fail
 )
@@ -134,7 +134,7 @@ start "" "%PYW%" -m backend.scripts.open_browser %PORT% %PAGE%
 "%PY%" -m uvicorn backend.app.api.main:app --host 127.0.0.1 --port %PORT%
 
 echo.
-echo   NiyamSetu stopped.
+echo   BodhSetu stopped.
 endlocal
 exit /b 0
 

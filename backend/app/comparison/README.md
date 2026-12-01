@@ -317,7 +317,7 @@ written** across the real corpus.
 .venv\Scripts\python -m backend.scripts.setup_compare_database
 
 # serve it
-set NIYAMSETU_DB_NAME=niyamsetu_compare
+set BODHSETU_DB_NAME=bodhsetu_compare
 .venv\Scripts\python -m uvicorn backend.app.api.main:app --port 8010
 
 # the temporary frontend

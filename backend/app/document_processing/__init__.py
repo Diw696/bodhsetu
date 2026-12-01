@@ -1,6 +1,6 @@
 """Document processing: extraction, cleaning and segmentation.
 
-Phases 1 and 2 of the NiyamSetu backend. It deliberately knows nothing about
+Phases 1 and 2 of the BodhSetu backend. It deliberately knows nothing about
 FastAPI or PostgreSQL, so it can be imported and tested on its own.
 
 The pipeline, in order:

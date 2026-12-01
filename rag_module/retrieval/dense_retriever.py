@@ -1,4 +1,4 @@
-"""Dense semantic retrieval for NiyamSetu RAG module.
+"""Dense semantic retrieval for BodhSetu RAG module.
 
 Implements DenseRetriever: an in-process dense vector retriever compatible with
 BaseRetriever that embeds corpus segments and ranks them by cosine similarity.

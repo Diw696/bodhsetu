@@ -40,10 +40,10 @@ class TestSettings(unittest.TestCase):
     @patch.dict(
         os.environ,
         {
-            "NIYAMSETU_RAG_BACKEND_URL": "http://custom-host:9000/api/",
-            "NIYAMSETU_RAG_TOP_K": "10",
-            "NIYAMSETU_RAG_EMBEDDING_TIER": "tier2",
-            "NIYAMSETU_RAG_LLM_PROVIDER": "ollama",
+            "BODHSETU_RAG_BACKEND_URL": "http://custom-host:9000/api/",
+            "BODHSETU_RAG_TOP_K": "10",
+            "BODHSETU_RAG_EMBEDDING_TIER": "tier2",
+            "BODHSETU_RAG_LLM_PROVIDER": "ollama",
         },
     )
     def test_environment_variable_overrides(self) -> None:

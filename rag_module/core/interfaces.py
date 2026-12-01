@@ -1,4 +1,4 @@
-"""Abstract base interfaces for NiyamSetu RAG subsystems.
+"""Abstract base interfaces for BodhSetu RAG subsystems.
 
 These interfaces establish clean contracts between subsystems so that
 implementations (e.g., BM25 vs FAISS, Mock vs Ollama vs API generators) can be

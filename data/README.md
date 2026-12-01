@@ -1,4 +1,4 @@
-# NiyamSetu — Data: Collection, Preparation and Conventions
+# BodhSetu — Data: Collection, Preparation and Conventions
 
 > Written 2026-10-28. Owner: Person 1 (Backend + Document NLP).
 > Updated 2026-10-28 after the Phase 1 extraction run.

@@ -1,4 +1,4 @@
-NiyamSetu - Experiment B independent annotation worksheet
+BodhSetu - Experiment B independent annotation worksheet
 ======================================================================
 version_id : VER-fd6e1537c1a42574
 title      : Reserve Bank of India (Commercial Banks - Prudential Norms on Capital Adequacy) Eleventh Amendment Directions, 2026

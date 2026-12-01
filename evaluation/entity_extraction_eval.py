@@ -404,7 +404,7 @@ def score(payload: Dict[str, Any]) -> Dict[str, Any]:
 def _format(result: Dict[str, Any], payload: Dict[str, Any]) -> str:
     lines: List[str] = []
     add = lines.append
-    add("NiyamSetu — entity-extraction benchmark")
+    add("BodhSetu — entity-extraction benchmark")
     add("=" * 72)
     add("")
     add("READ THIS FIRST")

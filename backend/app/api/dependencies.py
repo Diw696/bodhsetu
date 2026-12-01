@@ -55,7 +55,7 @@ class Settings:
     docs_enabled: bool = True
     #: Serve ``frontend/`` at ``/`` from this same application. On by default:
     #: the integrated product is one process on one port. Switch it off with
-    #: NIYAMSETU_SERVE_FRONTEND=0 to run an API-only server -- which is what
+    #: BODHSETU_SERVE_FRONTEND=0 to run an API-only server -- which is what
     #: the mocked API tests want, since they assert on 404 envelopes for
     #: unknown paths and a static mount would answer some of them with HTML.
     serve_frontend: bool = True
@@ -75,31 +75,31 @@ class Settings:
         return cls(
             max_upload_bytes=int(
                 os.environ.get(
-                    "NIYAMSETU_MAX_UPLOAD_BYTES", DEFAULT_MAX_FILE_SIZE_BYTES
+                    "BODHSETU_MAX_UPLOAD_BYTES", DEFAULT_MAX_FILE_SIZE_BYTES
                 )
             ),
             processed_dir=Path(
-                os.environ.get("NIYAMSETU_PROCESSED_DIR", REPO_ROOT / "data" / "processed")
+                os.environ.get("BODHSETU_PROCESSED_DIR", REPO_ROOT / "data" / "processed")
             ),
             raw_dir=Path(
-                os.environ.get("NIYAMSETU_RAW_DIR", REPO_ROOT / "data" / "raw")
+                os.environ.get("BODHSETU_RAW_DIR", REPO_ROOT / "data" / "raw")
             ),
             # Swagger is on by default for development and can be switched off
             # for a deployment that should not advertise its surface.
-            docs_enabled=os.environ.get("NIYAMSETU_DOCS", "1") != "0",
-            serve_frontend=os.environ.get("NIYAMSETU_SERVE_FRONTEND", "1") != "0",
+            docs_enabled=os.environ.get("BODHSETU_DOCS", "1") != "0",
+            serve_frontend=os.environ.get("BODHSETU_SERVE_FRONTEND", "1") != "0",
             cors_origins=_cors_origins(),
         )
 
 
 def _cors_origins() -> tuple:
-    """Allowed browser origins, from NIYAMSETU_CORS_ORIGINS if set.
+    """Allowed browser origins, from BODHSETU_CORS_ORIGINS if set.
 
     Comma-separated. ``*`` is accepted for a throwaway local demo and is
     deliberately not the default: this API serves document text, and a
     wide-open default is the kind of thing that survives into a deployment.
     """
-    raw = os.environ.get("NIYAMSETU_CORS_ORIGINS")
+    raw = os.environ.get("BODHSETU_CORS_ORIGINS")
     if raw is None:
         return Settings.__dataclass_fields__["cors_origins"].default
     parts = tuple(part.strip() for part in raw.split(",") if part.strip())

@@ -52,7 +52,7 @@ from backend.app.agents.schemas import (
 from backend.app.agents.tools import ToolContext, call_tool, curated_scheme_named
 from backend.app.persona.facts import extract_facts
 
-logger = logging.getLogger("niyamsetu.agents")
+logger = logging.getLogger("bodhsetu.agents")
 
 __all__ = ["Supervisor", "WorkflowState"]
 

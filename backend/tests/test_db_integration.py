@@ -66,7 +66,7 @@ def real_corpus_db():
     """A migrated test database with the real corpus loaded once."""
     url = resolve_test_database_url()
     if not url:
-        pytest.skip("NIYAMSETU_TEST_DATABASE_URL is not set; see .env.example")
+        pytest.skip("BODHSETU_TEST_DATABASE_URL is not set; see .env.example")
     assert_is_test_url(url)
 
     if not PROCESSED_DIR.exists():

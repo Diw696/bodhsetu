@@ -1,4 +1,4 @@
-"""Embeddings subsystem for NiyamSetu RAG module (Milestone 2 dense retrieval)."""
+"""Embeddings subsystem for BodhSetu RAG module (Milestone 2 dense retrieval)."""
 
 from rag_module.embeddings.mock import (
     ControllableMockEmbedder,

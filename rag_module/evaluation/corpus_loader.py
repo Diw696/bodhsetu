@@ -1,4 +1,4 @@
-"""Evaluation corpus loader for the NiyamSetu RAG retrieval benchmark.
+"""Evaluation corpus loader for the BodhSetu RAG retrieval benchmark.
 
 Loads and validates the 501-segment export produced by Person 1's backend
 pipeline (``backend/scripts/export_segments.py``).  Segments are converted
@@ -224,8 +224,8 @@ def load_corpus(
     failure without silently repairing records.
 
     Args:
-        jsonl_path: Path to ``niyamsetu_segments_501.jsonl``.
-        manifest_path: Path to ``niyamsetu_segments_export_manifest.json``.
+        jsonl_path: Path to ``bodhsetu_segments_501.jsonl``.
+        manifest_path: Path to ``bodhsetu_segments_export_manifest.json``.
         skip_sha256: If ``True``, skip the file-checksum comparison.  Intended
             only for unit tests that deliberately provide truncated fixtures.
 
@@ -465,8 +465,8 @@ def experiment_b_corpus(segments: List[ClauseSegment]) -> List[ClauseSegment]:
 # ---------------------------------------------------------------------------
 
 _EVAL_DATA_DIR = Path(__file__).parent / "data"
-_DEFAULT_JSONL = _EVAL_DATA_DIR / "niyamsetu_segments_501.jsonl"
-_DEFAULT_MANIFEST = _EVAL_DATA_DIR / "niyamsetu_segments_export_manifest.json"
+_DEFAULT_JSONL = _EVAL_DATA_DIR / "bodhsetu_segments_501.jsonl"
+_DEFAULT_MANIFEST = _EVAL_DATA_DIR / "bodhsetu_segments_export_manifest.json"
 
 
 def load_default_corpus(

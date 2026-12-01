@@ -1,4 +1,4 @@
-# NiyamSetu · BodhSetu
+# BodhSetu
 <div align="center">
 
 <img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=260&section=header&text=BodhSetu&fontSize=80&fontColor=ffffff&animation=twinkling&fontAlignY=38&desc=Making%20Government%20Rules%20Easy%20to%20Understand&descAlignY=58&descSize=22" alt="BodhSetu — Making Government Rules Easy to Understand" width="100%"/>
@@ -24,7 +24,7 @@
 **Government policy documents you can search, ask and compare, with every answer traced back to the page it came from.**
 
 Indian government notifications, circulars and schemes are long PDFs written in
-dense official language. NiyamSetu ingests those PDFs, keeps the text of every
+dense official language. BodhSetu ingests those PDFs, keeps the text of every
 page, splits it into clauses, and stores it in PostgreSQL. **BodhSetu** is the web
 app on top of that store. In BodhSetu you can:
 
@@ -142,7 +142,7 @@ call. Details and limits:
 [`backend/docs/AGENT_ORCHESTRATION.md`](backend/docs/AGENT_ORCHESTRATION.md).
 
 A clean database for testing freshly uploaded PDFs:
-`python -m backend.scripts.knowledge_base create --name niyamsetu_hackathon`
+`python -m backend.scripts.knowledge_base create --name bodhsetu_hackathon`
 (and `reset --db NAME`, a dry run unless `--confirm NAME` is given).
 
 ### What changed, in detail
@@ -179,11 +179,11 @@ another account's document returns `404`.
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 
-:: 2. configuration: then edit .env and set NIYAMSETU_DB_PASSWORD
+:: 2. configuration: then edit .env and set BODHSETU_DB_PASSWORD
 copy .env.example .env
 
 :: 3. an empty database for the app
-"C:\Program Files\PostgreSQL\18\bin\createdb" -U postgres niyamsetu_app
+"C:\Program Files\PostgreSQL\18\bin\createdb" -U postgres bodhsetu_app
 
 :: 4. run
 start.bat
@@ -235,7 +235,7 @@ To start by hand instead of with `start.bat`:
 .venv\Scripts\python -m uvicorn backend.app.api.main:app --reload
 ```
 
-The app starts on **`niyamsetu_app`**, which is empty at first. Sign up, then
+The app starts on **`bodhsetu_app`**, which is empty at first. Sign up, then
 either upload a PDF or ask *"which schemes suit me?"* and add one from the cards.
 
 <p align="center"><img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&customColorList=6,11,20&height=3" width="100%" alt=""/></p>
@@ -281,7 +281,7 @@ The Ask stage in more detail:
 - **Retrieval.** Hybrid BM25 + dense, fused with RRF. The index is built at
   server start and passage vectors are cached.
 - **Reranker.** A small cross-encoder reorders the best 20 candidates
-  (`reranking/`). It adds about 0.7 s on a CPU, and `NIYAMSETU_RAG_RERANK=off`
+  (`reranking/`). It adds about 0.7 s on a CPU, and `BODHSETU_RAG_RERANK=off`
   turns it off. It needs the model in the local Hugging Face cache; without it
   Ask runs without reranking.
 - **Figure check.** A sentence stating a number that is not in the sources
@@ -297,7 +297,7 @@ The Ask stage in more detail:
 ## 4. Project layout
 
 ```text
-NiyamSetu/
+BodhSetu/
 ├── start.bat                  one-click launcher
 ├── requirements.txt           pinned dependencies (root: shared by backend, evaluation, data scripts)
 ├── pytest.ini                 runs backend/tests and rag_module/tests
@@ -346,16 +346,16 @@ setting.
 
 | Setting | Purpose |
 |---|---|
-| `NIYAMSETU_DB_HOST` / `PORT` / `NAME` / `USER` / `PASSWORD` | Database connection. Set `NIYAMSETU_DB_NAME=niyamsetu_app` for the app. |
-| `NIYAMSETU_TEST_DATABASE_URL` | A throwaway database for the integration tests. Its name **must** contain `test`. |
-| `NIYAMSETU_RAG_LLM_PROVIDER` / `MODEL` / `API_KEY` | Answer generation. We use `groq` with `openai/gpt-oss-120b`. Leave unset for extractive answers only. |
-| `NIYAMSETU_RAG_LLM_MAX_TOKENS` | Use `2500` for gpt-oss: it spends tokens on reasoning before it answers. |
-| `NIYAMSETU_RAG_ENABLE_DENSE` | `0` keeps retrieval lexical-only and skips loading the embedding model. |
-| `NIYAMSETU_RAG_WARMUP` · `NIYAMSETU_RAG_CHUNKING` · `NIYAMSETU_RAG_EMBED_CACHE` | `0` turns off the startup index build, search chunks, or the vector cache. |
-| `NIYAMSETU_EXTERNAL_SOURCES` | `0` keeps Ask strictly inside your own documents. |
-| `NIYAMSETU_EXTERNAL_CONTACT` | A contact address for the User-Agent header. Wikipedia rejects anonymous clients, so without this Ask skips Wikipedia and says so. |
-| `NIYAMSETU_WATCH_INTERVAL_HOURS` | How often to check followed official sources. `0` (default) means only when asked. |
-| `NIYAMSETU_SERVE_FRONTEND` | `0` gives an API-only server. |
+| `BODHSETU_DB_HOST` / `PORT` / `NAME` / `USER` / `PASSWORD` | Database connection. Set `BODHSETU_DB_NAME=bodhsetu_app` for the app. |
+| `BODHSETU_TEST_DATABASE_URL` | A throwaway database for the integration tests. Its name **must** contain `test`. |
+| `BODHSETU_RAG_LLM_PROVIDER` / `MODEL` / `API_KEY` | Answer generation. We use `groq` with `openai/gpt-oss-120b`. Leave unset for extractive answers only. |
+| `BODHSETU_RAG_LLM_MAX_TOKENS` | Use `2500` for gpt-oss: it spends tokens on reasoning before it answers. |
+| `BODHSETU_RAG_ENABLE_DENSE` | `0` keeps retrieval lexical-only and skips loading the embedding model. |
+| `BODHSETU_RAG_WARMUP` · `BODHSETU_RAG_CHUNKING` · `BODHSETU_RAG_EMBED_CACHE` | `0` turns off the startup index build, search chunks, or the vector cache. |
+| `BODHSETU_EXTERNAL_SOURCES` | `0` keeps Ask strictly inside your own documents. |
+| `BODHSETU_EXTERNAL_CONTACT` | A contact address for the User-Agent header. Wikipedia rejects anonymous clients, so without this Ask skips Wikipedia and says so. |
+| `BODHSETU_WATCH_INTERVAL_HOURS` | How often to check followed official sources. `0` (default) means only when asked. |
+| `BODHSETU_SERVE_FRONTEND` | `0` gives an API-only server. |
 
 > **Changing the model?** First check it is available on your account. A model
 > your key can't use returns **404, not 401**. `GET /api/ask/status` shows what
@@ -408,7 +408,7 @@ Full reference: [`backend/docs/api.md`](backend/docs/api.md) and Swagger at `/do
 ```
 
 **Current run (2026-11-30): 1,809 passed, 0 failed.** This includes the
-integration tests against `niyamsetu_test`.
+integration tests against `bodhsetu_test`.
 
 The measured results below are **diagnostics, not validated benchmarks**. Each
 was judged by a single annotator who is not independent of the system, and
@@ -447,15 +447,15 @@ Every metric with its method: [`backend/docs/final-backend-evaluation.md`](backe
 
 ## 8. Development corpora
 
-The app uses `niyamsetu_app`. Three other databases hold the evaluation corpora.
-Each is one `.env` line away (`NIYAMSETU_DB_NAME=…`), and the app never writes to
+The app uses `bodhsetu_app`. Three other databases hold the evaluation corpora.
+Each is one `.env` line away (`BODHSETU_DB_NAME=…`), and the app never writes to
 them.
 
 | Database | Contents | Used for |
 |---|---|---|
-| `niyamsetu` | 4 RBI PDFs, 57 pages, 501 segments | Every extraction and segmentation number |
-| `niyamsetu_sample` | 17 documents from RBI, IRDAI and NABARD | Search evaluation |
-| `niyamsetu_compare` | 9 RBI master-circular issues (3 circulars × 3 years), 12 version pairs | Compare |
+| `bodhsetu` | 4 RBI PDFs, 57 pages, 501 segments | Every extraction and segmentation number |
+| `bodhsetu_sample` | 17 documents from RBI, IRDAI and NABARD | Search evaluation |
+| `bodhsetu_compare` | 9 RBI master-circular issues (3 circulars × 3 years), 12 version pairs | Compare |
 
 These databases are rebuilt from official sources with SHA-256 provenance. The
 PDFs themselves are not committed.

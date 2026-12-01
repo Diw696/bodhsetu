@@ -39,7 +39,7 @@ from backend.app.agents.schemas import (
 )
 from backend.app.persona.rules import SCHEMES, Known, evaluate, known_values
 
-logger = logging.getLogger("niyamsetu.agents.tools")
+logger = logging.getLogger("bodhsetu.agents.tools")
 
 __all__ = ["ToolContext", "ToolError", "ToolOutcome", "TOOLS", "call_tool", "tool_catalog"]
 

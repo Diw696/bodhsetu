@@ -3,7 +3,7 @@
 Run from the repository root::
 
     .venv\\Scripts\\python -m backend.scripts.export_segments
-    .venv\\Scripts\\python -m backend.scripts.export_segments --database niyamsetu
+    .venv\\Scripts\\python -m backend.scripts.export_segments --database bodhsetu
     .venv\\Scripts\\python -m backend.scripts.export_segments --validate-only
 
 Built for Person 3 (Ask / RAG), who needs the segmented corpus as a file rather
@@ -21,10 +21,10 @@ configuration is changed, and the next connection is unaffected. There is no
 
 Which database
 --------------
-``niyamsetu`` by default -- the original 4-document development corpus every
+``bodhsetu`` by default -- the original 4-document development corpus every
 evaluation number in ``backend/docs/final-backend-evaluation.md`` was measured
-on. **Not** ``niyamsetu_sample`` (17 documents, 1,503 segments) and **not**
-``niyamsetu_compare`` (13 versions, 5,088 segments). The manifest records which
+on. **Not** ``bodhsetu_sample`` (17 documents, 1,503 segments) and **not**
+``bodhsetu_compare`` (13 versions, 5,088 segments). The manifest records which
 database was used, and ``--expect`` fails the run if the counts do not match
 what the caller said they expected, so the wrong database cannot be exported
 silently.
@@ -74,12 +74,12 @@ __all__ = [
 
 #: The original development corpus. Overridable, but the default is the one
 #: this export exists for.
-DEFAULT_DATABASE = "niyamsetu"
+DEFAULT_DATABASE = "bodhsetu"
 DEFAULT_OUT_DIR = REPO_ROOT / "exports"
-JSONL_NAME = "niyamsetu_segments_501.jsonl"
-MANIFEST_NAME = "niyamsetu_segments_export_manifest.json"
+JSONL_NAME = "bodhsetu_segments_501.jsonl"
+MANIFEST_NAME = "bodhsetu_segments_export_manifest.json"
 
-EXPORT_FORMAT = "jsonl/niyamsetu-segments/1.0.0"
+EXPORT_FORMAT = "jsonl/bodhsetu-segments/1.0.0"
 
 #: The field each exported key was read from, published in the manifest so a
 #: consumer never has to guess and can re-derive the export from the schema.
@@ -236,7 +236,7 @@ def read_only_engine(database: str = DEFAULT_DATABASE) -> Engine:
     configured = DatabaseConfig.from_env()
     if configured.url:
         raise SystemExit(
-            "NIYAMSETU_DATABASE_URL is set to a complete URL, so the database "
+            "BODHSETU_DATABASE_URL is set to a complete URL, so the database "
             "name cannot be substituted safely. Unset it, or point it at the "
             "database you want to export."
         )
@@ -522,7 +522,7 @@ def validate(
 def _format(report: Dict[str, Any]) -> str:
     lines: List[str] = []
     add = lines.append
-    add("NiyamSetu — segment export")
+    add("BodhSetu — segment export")
     add("=" * 70)
     add(f"  database            {report['database']}")
     add(f"  exported_at         {report['exported_at']}")

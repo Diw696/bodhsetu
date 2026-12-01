@@ -1,4 +1,4 @@
-"""NiyamSetu developer preview — Streamlit entry point.
+"""BodhSetu developer preview — Streamlit entry point.
 
 Run it from the repository root, so the ``backend`` and ``preview_app`` packages
 resolve:
@@ -63,7 +63,7 @@ SCREENS = {
 
 def main() -> None:
     st.set_page_config(
-        page_title="NiyamSetu — developer preview",
+        page_title="BodhSetu — developer preview",
         page_icon="📄",
         layout="wide",
         initial_sidebar_state="expanded",
@@ -71,7 +71,7 @@ def main() -> None:
     st.markdown(CSS, unsafe_allow_html=True)
 
     with st.sidebar:
-        st.markdown("### NiyamSetu")
+        st.markdown("### BodhSetu")
         st.caption("Developer preview · not the product frontend")
         choice = st.radio("Screen", list(SCREENS), label_visibility="collapsed")
 

@@ -1,4 +1,4 @@
-"""Pydantic request/response models for the NiyamSetu API.
+"""Pydantic request/response models for the BodhSetu API.
 
 **Every field here maps to something the repository actually returns.** The
 models were written against the live payloads from

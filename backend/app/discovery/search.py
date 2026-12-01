@@ -21,7 +21,7 @@ import httpx
 
 from backend.app.discovery.official import is_official_url
 
-logger = logging.getLogger("niyamsetu.discovery")
+logger = logging.getLogger("bodhsetu.discovery")
 
 __all__ = ["SearchHit", "search_registry", "TavilySearch", "tavily_from_env", "RateLimited", "rate_limit",
            "GOVERNMENT_DOMAINS"]

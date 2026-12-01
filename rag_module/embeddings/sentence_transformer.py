@@ -1,4 +1,4 @@
-"""Production dense embedder using Sentence Transformers for NiyamSetu RAG.
+"""Production dense embedder using Sentence Transformers for BodhSetu RAG.
 
 Standardizes on 'intfloat/multilingual-e5-small' (384 dimensions).
 Applies asymmetric task-specific prefixes:

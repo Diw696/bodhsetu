@@ -27,7 +27,7 @@ independent set.
 4. For each, fill in one line of JSON with the fields below. Look the answer up
    in the PDF yourself; write `answer_contains` from the PDF's own wording.
 5. Save as `independent_set.jsonl` and run:
-   `python -m evaluation.agent_eval --db niyamsetu_hackathon --set data/annotations/agent-eval/independent_set.jsonl --label independent --out evaluation/agent-eval/independent_<date>.json`
+   `python -m evaluation.agent_eval --db bodhsetu_hackathon --set data/annotations/agent-eval/independent_set.jsonl --label independent --out evaluation/agent-eval/independent_<date>.json`
 
 ## Fields
 

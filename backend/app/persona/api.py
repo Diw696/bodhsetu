@@ -21,7 +21,7 @@ from backend.app.persona.repository import FactStore
 from backend.app.persona.rules import evaluate_all, known_values
 from rag_module.personalization import occupation_key
 
-logger = logging.getLogger("niyamsetu.persona")
+logger = logging.getLogger("bodhsetu.persona")
 
 __all__ = ["persona_router", "get_fact_store", "require_contact"]
 

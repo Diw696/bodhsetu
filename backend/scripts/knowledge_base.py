@@ -5,7 +5,7 @@ Three commands. Only ``reset`` deletes anything, and only with ``--confirm``.
   inventory  What a database holds: documents, versions, segments, owners,
              official imports, Watch rows, accounts, and the file artefacts.
 
-  create     Make a NEW, empty database (default ``niyamsetu_hackathon``) with
+  create     Make a NEW, empty database (default ``bodhsetu_hackathon``) with
              every migration and the auth tables. Nothing existing is touched.
              ``--copy-accounts-from DB`` copies sign-in accounts (not sessions,
              facts or documents) so people can sign in with their usual
@@ -26,7 +26,7 @@ Three commands. Only ``reset`` deletes anything, and only with ``--confirm``.
 
 Usage:
   python -m backend.scripts.knowledge_base inventory [--db NAME]
-  python -m backend.scripts.knowledge_base create [--name niyamsetu_hackathon] [--copy-accounts-from niyamsetu_app]
+  python -m backend.scripts.knowledge_base create [--name bodhsetu_hackathon] [--copy-accounts-from bodhsetu_app]
   python -m backend.scripts.knowledge_base reset --db NAME [--confirm NAME]
 """
 
@@ -47,7 +47,7 @@ from sqlalchemy.engine import make_url
 
 from backend.app.db.config import REPO_ROOT, database_url, load_dotenv
 
-PG_BIN = Path(os.environ.get("NIYAMSETU_PG_BIN", r"C:\Program Files\PostgreSQL\18\bin"))
+PG_BIN = Path(os.environ.get("BODHSETU_PG_BIN", r"C:\Program Files\PostgreSQL\18\bin"))
 
 #: Deleted by ``reset``, children first. Each is (table, WHERE over documents).
 DEPENDENTS = (
@@ -87,8 +87,8 @@ def _artefact_dirs(db: Optional[str]) -> List[str]:
     touches another database's files.
     """
     load_dotenv()
-    if not db or db == os.environ.get("NIYAMSETU_DB_NAME"):
-        return [os.environ.get("NIYAMSETU_PROCESSED_DIR", ""), os.environ.get("NIYAMSETU_RAW_DIR", "")]
+    if not db or db == os.environ.get("BODHSETU_DB_NAME"):
+        return [os.environ.get("BODHSETU_PROCESSED_DIR", ""), os.environ.get("BODHSETU_RAW_DIR", "")]
     return [f"data/{db}/processed", f"data/{db}/raw"]
 
 
@@ -248,7 +248,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     p = sub.add_parser("inventory")
     p.add_argument("--db")
     p = sub.add_parser("create")
-    p.add_argument("--name", default="niyamsetu_hackathon")
+    p.add_argument("--name", default="bodhsetu_hackathon")
     p.add_argument("--copy-accounts-from")
     p = sub.add_parser("reset")
     p.add_argument("--db", required=True)

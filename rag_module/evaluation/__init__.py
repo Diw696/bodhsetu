@@ -1,4 +1,4 @@
-"""Evaluation harness and retrieval benchmark scorers for NiyamSetu RAG."""
+"""Evaluation harness and retrieval benchmark scorers for BodhSetu RAG."""
 
 from typing import TYPE_CHECKING
 

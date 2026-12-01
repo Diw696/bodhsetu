@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "NiyamSetuRAGRetrievalEvaluationExample",
-  "description": "Schema for NiyamSetu RAG retrieval benchmark examples. Each line in the JSONL evaluation dataset must conform to this schema.",
+  "title": "BodhSetuRAGRetrievalEvaluationExample",
+  "description": "Schema for BodhSetu RAG retrieval benchmark examples. Each line in the JSONL evaluation dataset must conform to this schema.",
   "type": "object",
   "required": [
     "question_id",

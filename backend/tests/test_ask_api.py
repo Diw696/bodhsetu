@@ -495,8 +495,8 @@ def test_the_service_reads_dotenv_so_a_configured_key_is_found(
     constructed earlier worked only by accident, and failed exactly that way:
     a real key sitting in `.env` resolved to "no provider configured".
     """
-    monkeypatch.delenv("NIYAMSETU_RAG_LLM_PROVIDER", raising=False)
-    monkeypatch.delenv("NIYAMSETU_RAG_LLM_API_KEY", raising=False)
+    monkeypatch.delenv("BODHSETU_RAG_LLM_PROVIDER", raising=False)
+    monkeypatch.delenv("BODHSETU_RAG_LLM_API_KEY", raising=False)
 
     import backend.app.ask.service as service_module
 

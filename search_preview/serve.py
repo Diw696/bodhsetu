@@ -113,7 +113,7 @@ def main(argv=None) -> int:
     handler = partial(PreviewHandler, directory=str(HERE))
     server = ThreadingHTTPServer((args.host, args.port), handler)
     print(
-        f"NiyamSetu search preview: http://{args.host}:{args.port}\n"
+        f"BodhSetu search preview: http://{args.host}:{args.port}\n"
         f"proxying /api  ->  {PreviewHandler.api_base}\n"
         "Ctrl+C to stop."
     )

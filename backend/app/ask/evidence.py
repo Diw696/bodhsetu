@@ -23,7 +23,7 @@ from typing import Any, Dict, Iterable, List, Optional
 
 from sqlalchemy import text
 
-logger = logging.getLogger("niyamsetu.ask.evidence")
+logger = logging.getLogger("bodhsetu.ask.evidence")
 
 __all__ = ["provenance", "claim_sentence", "claim_support", "enrich_citations"]
 

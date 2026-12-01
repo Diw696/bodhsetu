@@ -1,4 +1,4 @@
-NiyamSetu — entity-extraction benchmark
+BodhSetu — entity-extraction benchmark
 ========================================================================
 
 READ THIS FIRST

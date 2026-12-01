@@ -4,7 +4,7 @@
 not configured, which is a visible "not run" rather than a false pass. Point
 them at a throwaway database:
 
-    NIYAMSETU_TEST_DATABASE_URL=postgresql+psycopg://postgres:pw@localhost:5432/niyamsetu_test
+    BODHSETU_TEST_DATABASE_URL=postgresql+psycopg://postgres:pw@localhost:5432/bodhsetu_test
 
 The database is created if absent, migrated once per session, and **truncated
 between tests**. It is never the development database: ``assert_is_test_url``
@@ -340,7 +340,7 @@ def db_url() -> str:
     url = resolve_test_database_url()
     if not url:
         pytest.skip(
-            "NIYAMSETU_TEST_DATABASE_URL is not set; database tests skipped. "
+            "BODHSETU_TEST_DATABASE_URL is not set; database tests skipped. "
             "See .env.example."
         )
     assert_is_test_url(url)
@@ -408,11 +408,11 @@ def loaded(db: str, tmp_path: Path):
 def test_a_non_test_database_name_is_refused() -> None:
     """The guard that stands between a typo and the development corpus."""
     with pytest.raises(ConfigError, match="must contain 'test'"):
-        assert_is_test_url("postgresql+psycopg://u:p@localhost:5432/niyamsetu")
+        assert_is_test_url("postgresql+psycopg://u:p@localhost:5432/bodhsetu")
 
 
 def test_a_test_database_name_is_accepted() -> None:
-    assert_is_test_url("postgresql+psycopg://u:p@localhost:5432/niyamsetu_test")
+    assert_is_test_url("postgresql+psycopg://u:p@localhost:5432/bodhsetu_test")
 
 
 # --------------------------------------------------------------------------- #

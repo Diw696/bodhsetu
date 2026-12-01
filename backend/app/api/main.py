@@ -47,7 +47,7 @@ __all__ = ["create_app", "app", "API_PREFIX"]
 API_PREFIX = "/api"
 
 DESCRIPTION = """
-Backend for **NiyamSetu**, an NLP-powered government policy intelligence system.
+Backend for **BodhSetu**, an NLP-powered government policy intelligence system.
 
 Ingests official policy PDFs and exposes them as documents, versions, pages and
 clauses — with **page-level provenance preserved end to end**.
@@ -108,7 +108,7 @@ def _warm_up_ask() -> None:
     try:
         get_ask_service(get_repository()).ensure_ready()
     except Exception:  # noqa: BLE001 - it is built again on the first question
-        logging.getLogger("niyamsetu.api").warning(
+        logging.getLogger("bodhsetu.api").warning(
             "ask warm-up failed; the index will be built on first use", exc_info=True
         )
 
@@ -116,12 +116,12 @@ def _warm_up_ask() -> None:
 @asynccontextmanager
 async def _warm_up_lifespan(_: FastAPI):
     # A background thread: the server accepts requests while this runs.
-    if os.environ.get("NIYAMSETU_RAG_WARMUP", "1").strip().lower() not in {"0", "false", "no", "off"}:
+    if os.environ.get("BODHSETU_RAG_WARMUP", "1").strip().lower() not in {"0", "false", "no", "off"}:
         threading.Thread(target=_warm_up_ask, name="ask-warm-up", daemon=True).start()
     # Policy Watch is not a citizen-facing feature for now, so the background
-    # re-check is off unless NIYAMSETU_WATCH_INTERVAL_HOURS is set above 0.
+    # re-check is off unless BODHSETU_WATCH_INTERVAL_HOURS is set above 0.
     try:
-        hours = float(os.environ.get("NIYAMSETU_WATCH_INTERVAL_HOURS", "0") or 0)
+        hours = float(os.environ.get("BODHSETU_WATCH_INTERVAL_HOURS", "0") or 0)
     except ValueError:
         hours = 0.0
     if hours > 0:
@@ -140,7 +140,7 @@ def create_app(settings: Settings | None = None, *, warm_up: bool = False) -> Fa
 
     application = FastAPI(
         lifespan=_warm_up_lifespan if warm_up else None,
-        title="NiyamSetu API",
+        title="BodhSetu API",
         version=resolved.api_version,
         description=DESCRIPTION,
         # Switchable so a deployment need not advertise its surface; on by

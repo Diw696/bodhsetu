@@ -23,7 +23,7 @@ from typing import Any, Dict, Iterable, List, Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 
-logger = logging.getLogger("niyamsetu.supervisor")
+logger = logging.getLogger("bodhsetu.supervisor")
 
 __all__ = ["SCHEMA_VERSION", "StepRecord", "RunRecord", "account_ref", "new_request_id", "record_run",
            "record_event", "list_runs", "list_events", "is_admin", "EVENT_KINDS"]
@@ -78,7 +78,7 @@ def account_ref(contact: Optional[str]) -> Optional[str]:
     contact = (contact or "").strip().lower()
     if not contact:
         return None
-    salt = os.environ.get("NIYAMSETU_AUDIT_SALT", "bodhsetu-audit")
+    salt = os.environ.get("BODHSETU_AUDIT_SALT", "bodhsetu-audit")
     return "acct_" + hashlib.sha256(f"{salt}:{contact}".encode("utf-8")).hexdigest()[:16]
 
 
@@ -158,7 +158,7 @@ def list_events(url: Optional[str], limit: int = 100) -> List[Dict[str, Any]]:
 
 
 def is_admin(contact: Optional[str]) -> bool:
-    """Admins are the accounts named in NIYAMSETU_ADMIN_CONTACTS (comma-separated)."""
+    """Admins are the accounts named in BODHSETU_ADMIN_CONTACTS (comma-separated)."""
     contact = (contact or "").strip().lower()
     if not contact:
         return False
@@ -168,7 +168,7 @@ def is_admin(contact: Optional[str]) -> bool:
         load_dotenv()
     except Exception:  # noqa: BLE001
         pass
-    allowed = {c.strip().lower() for c in os.environ.get("NIYAMSETU_ADMIN_CONTACTS", "").split(",") if c.strip()}
+    allowed = {c.strip().lower() for c in os.environ.get("BODHSETU_ADMIN_CONTACTS", "").split(",") if c.strip()}
     return contact in allowed
 
 

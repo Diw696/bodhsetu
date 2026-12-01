@@ -3,7 +3,7 @@
 Run from the repository root, with the version-pair database built::
 
     .venv\\Scripts\\python -m evaluation.comparison_eval
-    .venv\\Scripts\\python -m evaluation.comparison_eval --database niyamsetu_compare
+    .venv\\Scripts\\python -m evaluation.comparison_eval --database bodhsetu_compare
 
 What this measures, and what it deliberately does not
 -----------------------------------------------------
@@ -358,7 +358,7 @@ def _merge_counters(dicts) -> Dict[str, int]:
 def _format(report: Dict[str, Any]) -> str:
     lines: List[str] = []
     add = lines.append
-    add("NiyamSetu — Compare evaluation over the real version-pair corpus")
+    add("BodhSetu — Compare evaluation over the real version-pair corpus")
     add("=" * 78)
     add("")
     add("READ THIS FIRST")
@@ -473,7 +473,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     )
     parser.add_argument(
         "--database",
-        default="niyamsetu_compare",
+        default="bodhsetu_compare",
         help="Database holding the version-pair corpus.",
     )
     parser.add_argument("--method", default="clause_aware",

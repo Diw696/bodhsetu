@@ -229,7 +229,7 @@ def build_pipeline(segments, titles, *, dense: bool, generate: bool = False,
 
         provider = resolve_provider(settings)
         if provider is None:
-            raise SystemExit("--generate needs a configured model (NIYAMSETU_RAG_LLM_PROVIDER)")
+            raise SystemExit("--generate needs a configured model (BODHSETU_RAG_LLM_PROVIDER)")
         generator = GroundedGenerator(
             provider,
             temperature=0.0,

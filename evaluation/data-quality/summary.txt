@@ -1,4 +1,4 @@
-NiyamSetu data-quality report (Experiment C)
+BodhSetu data-quality report (Experiment C)
 generated   : 2026-11-14T06:24:43+00:00
 processed   : data\processed
 versions    : 4

@@ -4,7 +4,7 @@ Uploads a fixed corpus into a SEPARATE database as two fresh accounts, asks
 every question in a JSONL set, and reports each measure separately with its
 sample size. Nothing here can change what the system answers.
 
-  python -m evaluation.agent_eval --db niyamsetu_hackathon \
+  python -m evaluation.agent_eval --db bodhsetu_hackathon \
       --set data/annotations/agent-eval/builder_set.jsonl --label builder
   python -m evaluation.agent_eval --offline --set ...   # intent accuracy only, no DB, no model
 
@@ -96,11 +96,11 @@ def main() -> int:
     from backend.app.db.config import load_dotenv
 
     load_dotenv()
-    os.environ["NIYAMSETU_DB_NAME"] = args.db
-    os.environ.pop("NIYAMSETU_DATABASE_URL", None)
-    os.environ["NIYAMSETU_PROCESSED_DIR"] = f"data/{args.db}/processed"
-    os.environ["NIYAMSETU_RAW_DIR"] = f"data/{args.db}/raw"
-    os.environ["NIYAMSETU_RAG_WARMUP"] = "0"
+    os.environ["BODHSETU_DB_NAME"] = args.db
+    os.environ.pop("BODHSETU_DATABASE_URL", None)
+    os.environ["BODHSETU_PROCESSED_DIR"] = f"data/{args.db}/processed"
+    os.environ["BODHSETU_RAW_DIR"] = f"data/{args.db}/raw"
+    os.environ["BODHSETU_RAG_WARMUP"] = "0"
     from fastapi.testclient import TestClient
 
     from backend.app.api.main import create_app

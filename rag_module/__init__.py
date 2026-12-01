@@ -1,4 +1,4 @@
-"""NiyamSetu RAG (Retrieval-Augmented Generation) Module.
+"""BodhSetu RAG (Retrieval-Augmented Generation) Module.
 
 A self-contained, evidence-grounded question answering module for official
 Indian government notifications, policies, and regulations.

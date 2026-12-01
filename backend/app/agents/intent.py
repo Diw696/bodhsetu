@@ -24,7 +24,7 @@ from backend.app.ask.conversation import classify as classify_conversation
 from backend.app.persona.facts import extract_facts
 from rag_module.query_normalize import normalize_query
 
-logger = logging.getLogger("niyamsetu.agents.intent")
+logger = logging.getLogger("bodhsetu.agents.intent")
 
 __all__ = ["classify_intents", "RULES"]
 
@@ -222,7 +222,7 @@ def _llm_intents(question: str, provider: Any) -> Optional[List[str]]:
 
 
 def router_mode() -> str:
-    return os.environ.get("NIYAMSETU_AGENT_INTENT_LLM", "auto").strip().lower()
+    return os.environ.get("BODHSETU_AGENT_INTENT_LLM", "auto").strip().lower()
 
 
 def classify_intents(

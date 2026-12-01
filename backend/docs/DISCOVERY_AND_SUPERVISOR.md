@@ -25,7 +25,7 @@ Privacy: `account_ref` is a salted SHA-256 prefix, never the contact. Step free-
 
 Events: `document_uploaded`, `document_discovered`, `document_verified`, `document_ingested`, `question_asked`, `impact_requested`, `profile_updated` (key only), `citation_check_failed`.
 
-Admin access: `NIYAMSETU_ADMIN_CONTACTS` (comma-separated). Everyone else gets a 404.
+Admin access: `BODHSETU_ADMIN_CONTACTS` (comma-separated). Everyone else gets a 404.
 
 No LangGraph or CrewAI: the flows are shallow fixed DAGs, already typed and traced.
 
@@ -40,7 +40,7 @@ Every citation gains `evidence_id` (`EV-<clause id>`), stored provenance (offici
 
 ## 4. Model fallback — `rag_module/generation/providers.py` `[IMPLEMENTED, live call NOT verified]`
 
-`FallbackProvider` tries the configured model (Groq) and on `ProviderUnavailable` / `GenerationTimeout` (quota, outage, timeout) tries Gemini once, through Gemini's OpenAI-compatible endpoint with the existing HTTP client. No SDK is added. An invalid *answer* is not retried on the other model. It is off unless `GEMINI_API_KEY` is set; `NIYAMSETU_FALLBACK_PROVIDER=off` disables it. Tests blank both keys (conftest), so no test can bill an API.
+`FallbackProvider` tries the configured model (Groq) and on `ProviderUnavailable` / `GenerationTimeout` (quota, outage, timeout) tries Gemini once, through Gemini's OpenAI-compatible endpoint with the existing HTTP client. No SDK is added. An invalid *answer* is not retried on the other model. It is off unless `GEMINI_API_KEY` is set; `BODHSETU_FALLBACK_PROVIDER=off` disables it. Tests blank both keys (conftest), so no test can bill an API.
 
 ## 5. Ask: `discover` intent `[IMPLEMENTED]`
 

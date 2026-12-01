@@ -58,7 +58,7 @@ before the database exists. Phase 5 is written up continuously, not left to the 
 
 **Status:** complete, 2026-10-28.
 
-**Goal:** a shared, accurate understanding of NiyamSetu before any code is written.
+**Goal:** a shared, accurate understanding of BodhSetu before any code is written.
 
 **Inputs:** the existing repository; the project brief; `README.md`.
 

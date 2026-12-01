@@ -1,4 +1,4 @@
-NiyamSetu — Compare evaluation over the real version-pair corpus
+BodhSetu — Compare evaluation over the real version-pair corpus
 ==============================================================================
 
 READ THIS FIRST

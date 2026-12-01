@@ -53,7 +53,7 @@ from backend.app.document_processing.segmentation_cli import (
     segment_extraction,
 )
 
-logger = logging.getLogger("niyamsetu.api.ingestion")
+logger = logging.getLogger("bodhsetu.api.ingestion")
 
 __all__ = ["IngestionRequest", "IngestionResult", "ingest_pdf_bytes"]
 
@@ -134,7 +134,7 @@ def ingest_pdf_bytes(
     API's exception handlers map each stable ``code`` to a status, so this
     function never has to know about HTTP.
     """
-    with tempfile.TemporaryDirectory(prefix="niyamsetu-upload-") as staging:
+    with tempfile.TemporaryDirectory(prefix="bodhsetu-upload-") as staging:
         # Written under a generated name, never the client's filename:
         # a user-supplied name must not reach a filesystem path
         # (``CLAUDE.md`` §20).

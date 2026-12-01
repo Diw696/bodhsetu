@@ -460,7 +460,7 @@
     function removeButton(hit, card) {
       const button = el('button', 'link danger', 'Remove policy');
       button.type = 'button';
-      button.title = 'Delete this document and all of its clauses from NiyamSetu';
+      button.title = 'Delete this document and all of its clauses from BodhSetu';
       let armed = false;
       let busy = false;
 
@@ -499,7 +499,7 @@
         card.appendChild(noteNode(
           null,
           'Removed',
-          `"${hit.title}" (${hit.document_id}) was deleted from NiyamSetu.`
+          `"${hit.title}" (${hit.document_id}) was deleted from BodhSetu.`
         ));
         // Re-run the current query so counts, facets and paging reflect the
         // deletion. Delayed, so the confirmation above is actually readable

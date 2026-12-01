@@ -5,7 +5,7 @@
 **Author:** Person 1 (Backend + Document NLP)
 
 **One line:** the teammate's BodhSetu frontend is now the product surface of the
-NiyamSetu backend — one FastAPI process on one port serves both — with Library,
+BodhSetu backend — one FastAPI process on one port serves both — with Library,
 Search, Document View, Compare and ingestion wired to real data, Ask left
 honestly unavailable, and the demonstration corpora moved out of the running
 application without deleting anything.
@@ -28,7 +28,7 @@ application without deleting anything.
 
 ## 1. Complete frontend inventory
 
-The supplied directory is `NiyamSetu-frontend-pages/`. It is a checkout of the
+The supplied directory is `BodhSetu-frontend-pages/`. It is a checkout of the
 `origin/frontend-pages` branch, so it contains a **stale copy of the whole
 backend** (an older `backend/`, `data/`, `evaluation/`, `preview_app/`,
 `CLAUDE.md`, `requirements.txt`) alongside the actual frontend work. Only the
@@ -100,7 +100,7 @@ Served at `http://127.0.0.1:8000/` by the FastAPI application itself.
   the home page) written in the pages' own existing classes (`.hint`, `.lead`).
 * No colour, font, size, spacing, radius, shadow, border or breakpoint was
   changed anywhere.
-* `NiyamSetu-frontend-pages/` is **untouched on disk** and is the pristine
+* `BodhSetu-frontend-pages/` is **untouched on disk** and is the pristine
   reference copy. `frontend/` is the copy the application serves.
 * A test (`test_every_page_the_navigation_links_to_exists`) fails if any page or
   asset the navigation points at goes missing.
@@ -162,7 +162,7 @@ of the schema.
 `backend/app/api/frontend.py` — 120 lines, no routes of its own beyond `/`,
 `/app` and `/favicon.ico` (all `include_in_schema=False`). It mounts
 `frontend/` at `/`, **last**, after every router, so a static file can never
-shadow an API path. `NIYAMSETU_SERVE_FRONTEND=0` turns it off for an API-only
+shadow an API path. `BODHSETU_SERVE_FRONTEND=0` turns it off for an API-only
 server. A missing `frontend/` logs a warning and degrades to API-only rather
 than crashing.
 
@@ -261,7 +261,7 @@ it does not fake a translation.
 
 ### 9.1 The decision
 
-**`niyamsetu_app` is the authoritative database for the running application.**
+**`bodhsetu_app` is the authoritative database for the running application.**
 It was created fresh today, migrated with the same two migration files, and
 started empty.
 
@@ -271,13 +271,13 @@ variable away:
 
 | Database | Content | Role now |
 |---|---|---|
-| **`niyamsetu_app`** | 1 document, 2 versions, 16 pages, 194 segments | **The application.** Ingested through the browser during testing (see §14). |
-| `niyamsetu` | 4 documents, 4 versions, 57 pages, 501 segments | The original verified development corpus. Every evaluation number in the project was measured on it. Untouched. |
-| `niyamsetu_sample` | 17 documents, 17 versions, 148 pages, 1,503 segments | The Library & Search sample (3 authorities). Untouched. |
-| `niyamsetu_compare` | 6 documents, 13 versions, 345 pages, 5,088 segments | The Compare version-pair corpus (3 genuine RBI chains). Untouched. |
-| `niyamsetu_test` | throwaway | What `-m integration` truncates and rebuilds. Unchanged. |
+| **`bodhsetu_app`** | 1 document, 2 versions, 16 pages, 194 segments | **The application.** Ingested through the browser during testing (see §14). |
+| `bodhsetu` | 4 documents, 4 versions, 57 pages, 501 segments | The original verified development corpus. Every evaluation number in the project was measured on it. Untouched. |
+| `bodhsetu_sample` | 17 documents, 17 versions, 148 pages, 1,503 segments | The Library & Search sample (3 authorities). Untouched. |
+| `bodhsetu_compare` | 6 documents, 13 versions, 345 pages, 5,088 segments | The Compare version-pair corpus (3 genuine RBI chains). Untouched. |
+| `bodhsetu_test` | throwaway | What `-m integration` truncates and rebuilds. Unchanged. |
 
-Both migration checksums are identical across `niyamsetu` and `niyamsetu_app`:
+Both migration checksums are identical across `bodhsetu` and `bodhsetu_app`:
 
 ```
 0001_initial_schema.sql      73d4d409ff2b29b1c73bbabcd2095612eeeea7cb56acc6f9dedabe09688e52fe
@@ -289,10 +289,10 @@ Both migration checksums are identical across `niyamsetu` and `niyamsetu_app`:
 One line in `.env`, then restart:
 
 ```ini
-NIYAMSETU_DB_NAME=niyamsetu_app      # the application (default)
-# NIYAMSETU_DB_NAME=niyamsetu_compare  # to demo Compare on the 3 RBI chains
-# NIYAMSETU_DB_NAME=niyamsetu_sample   # to demo Search on 17 documents
-# NIYAMSETU_DB_NAME=niyamsetu          # the original verified 4-document corpus
+BODHSETU_DB_NAME=bodhsetu_app      # the application (default)
+# BODHSETU_DB_NAME=bodhsetu_compare  # to demo Compare on the 3 RBI chains
+# BODHSETU_DB_NAME=bodhsetu_sample   # to demo Search on 17 documents
+# BODHSETU_DB_NAME=bodhsetu          # the original verified 4-document corpus
 ```
 
 Identifiers are per-database (`DOC-0001` means different things in different
@@ -304,8 +304,8 @@ those ids.
 ### 9.3 Where the application writes
 
 ```ini
-NIYAMSETU_PROCESSED_DIR=data/app/processed
-NIYAMSETU_RAW_DIR=data/app/raw
+BODHSETU_PROCESSED_DIR=data/app/processed
+BODHSETU_RAW_DIR=data/app/raw
 ```
 
 **Not** `data/processed` and `data/raw`. Those hold the original four-document
@@ -324,15 +324,15 @@ recorded SHA-256; `synthetic` = invented.
 
 | Item | Size | Provenance | Depended on by | Safe to remove? | Action |
 |---|---|---|---|---|---|
-| `data/raw/` — 4 RBI PDFs | 1.5 MB | **official**, in `data/manifest.csv`, SHA-256 verified | `niyamsetu` `stored_path`, every evaluation report | **No** | **Kept** |
+| `data/raw/` — 4 RBI PDFs | 1.5 MB | **official**, in `data/manifest.csv`, SHA-256 verified | `bodhsetu` `stored_path`, every evaluation report | **No** | **Kept** |
 | `data/processed/` — 4 version dirs | 1.9 MB | local, regenerable from the above | `test_data_quality.py`, `test_library_search_integration.py`, Experiments B/C/E | **No** | **Kept** |
 | `data/manifest.csv` — 4 rows | 3 KB | local, hand-verified | the extraction CLI, data-quality checks | **No** | **Kept** |
 | `data/annotations/` | 202 KB | local, **hand-made, not regenerable** | Experiment B, E1/E2/E5 scorers | **No** | **Kept** |
 | `data/sample_corpus/` — 14 PDFs + manifest + fetch log | 22 MB | **official** (RBI, IRDAI, NABARD), SHA-256 recorded, re-downloadable via `fetch_sample_corpus.py` | `test_library_search_integration.py` when present | Technically yes, but it is an evaluation input | **Kept** — see §10.1 |
 | `data/version_pairs/` — 9 PDFs + manifest + fetch log | 11 MB | **official** RBI, each issue names its predecessor; re-downloadable with `--verify` | `test_comparison_integration.py`, `evaluation/comparison_eval.py` | Same | **Kept** — see §10.1 |
-| `exports/niyamsetu_segments_501.jsonl` + manifest | 448 KB | local, the RAG hand-off | the teammate's RAG work | **No** | **Kept** (explicitly preserved) |
+| `exports/bodhsetu_segments_501.jsonl` + manifest | 448 KB | local, the RAG hand-off | the teammate's RAG work | **No** | **Kept** (explicitly preserved) |
 | `comparision.py` (repo root) | 14 KB | **teammate-provided** | nothing imports it; it is the Compare audit's evidence | **No** | **Kept, unedited** |
-| `NiyamSetu-frontend-pages/` | — | **teammate-provided** | the design reference | **No** | **Kept, unedited** |
+| `BodhSetu-frontend-pages/` | — | **teammate-provided** | the design reference | **No** | **Kept, unedited** |
 | `preview_app/`, `search_preview/`, `compare_preview/` | — | local dev tools | their own test modules | **No** | **Kept and still working** |
 | `data/raw/upload.pdf` | 392 KB | local **orphan** | nothing | **Yes** | **Removed** (§11) |
 | `data/processed/VER-c16ac5ef421048b2`, `VER-276eb158ca0414e0` | 152 KB | local, created by **this session's** first browser upload | nothing — they broke two tests | **Yes** | **Removed** (§11) |
@@ -353,7 +353,7 @@ for removal, and three facts argue against deleting them:
    in the project.
 3. **They are no longer in the application.** The goal — no demonstration
    documents visible in the product — is met by the application reading
-   `niyamsetu_app`, with nothing destroyed to achieve it.
+   `bodhsetu_app`, with nothing destroyed to achieve it.
 
 If the team decides they should go after all, this removes them and nothing
 else, and both are re-downloadable:
@@ -396,9 +396,9 @@ scripts.
 
 ```
 backups/2026-11-16/
-├── niyamsetu.dump                   153 KB   pg_dump -F c
-├── niyamsetu_sample.dump            412 KB
-├── niyamsetu_compare.dump           773 KB
+├── bodhsetu.dump                   153 KB   pg_dump -F c
+├── bodhsetu_sample.dump            412 KB
+├── bodhsetu_compare.dump           773 KB
 ├── .env.backup                               the .env as it was before today
 ├── removed-files/upload.pdf
 └── polluted-processed/VER-c16ac5ef421048b2/, VER-276eb158ca0414e0/
@@ -408,7 +408,7 @@ Restore a database:
 
 ```bat
 "C:\Program Files\PostgreSQL\18\bin\pg_restore.exe" -U postgres -h localhost ^
-    -d niyamsetu_sample --clean backups\2026-11-16\niyamsetu_sample.dump
+    -d bodhsetu_sample --clean backups\2026-11-16\bodhsetu_sample.dump
 ```
 
 Restore a removed file: copy it back out of `backups/2026-11-16/`.
@@ -459,7 +459,7 @@ cleanup; nothing in it is referenced by the running application.
 | `backend/tests/test_api_integration.py` | +4 tests for D6 and D7 |
 | `.env` | app database, app data directories (backed up first) |
 
-**Untouched, deliberately:** `comparision.py`, `NiyamSetu-frontend-pages/`,
+**Untouched, deliberately:** `comparision.py`, `BodhSetu-frontend-pages/`,
 `search_preview/`, `compare_preview/`, `preview_app/`, every migration file,
 `data/manifest.csv`, `data/annotations/`, `exports/`.
 
@@ -475,7 +475,7 @@ Seven, all found by driving the real browser, none by a unit test.
 | **D2** | A deep link to a clause past the first page of 25 landed on page 1 with nothing highlighted and no explanation. | **Every** search result and every Compare evidence link is such a deep link. | `document.html` now walks the clause pages once to find the target, then renders that page. |
 | **D3** | The browser served an edited page from its heuristic cache — no `Cache-Control` was being sent. | Cost several minutes chasing a fix that was already on disk; would hit the team on every edit. | `RevalidatedStaticFiles` sends `Cache-Control: no-cache` on every file. |
 | **D4** | **Stale comparison result.** Changing the version selection cleared the change list but left the summary panel — counts and both version labels — standing under a picker that now described a different pair. A failed run did the same. | This is precisely the failure the brief says must not regress. | `invalidate()` and the error path both clear the summary; the error path also drops `state.current` and hides the pager. |
-| **D5** | Ingesting through the UI wrote artefacts into `data/processed/`, which is a test input. Two tests started failing. | A user upload must never change what the evaluation measures. | `NIYAMSETU_PROCESSED_DIR` / `NIYAMSETU_RAW_DIR` point at `data/app/`; the two stray directories were removed. |
+| **D5** | Ingesting through the UI wrote artefacts into `data/processed/`, which is a test input. Two tests started failing. | A user upload must never change what the evaluation measures. | `BODHSETU_PROCESSED_DIR` / `BODHSETU_RAW_DIR` point at `data/app/`; the two stray directories were removed. |
 | **D6** | **Every API upload recorded `original_filename = "upload.pdf"` and the same `stored_path`.** The extractor reports the name of the file it read, which is the generated staging name. The "never overwrite" guard then meant the second upload's PDF was *never written at all*, leaving its `stored_path` pointing at an unrelated document. | A broken provenance link — the exact thing §10.2 forbids. Pre-existing; the browser made it visible by being the first thing to upload two documents. | `document["filename"]` is now the client's name (sanitised, recorded only); `document["stored_filename"]` is `VER-<fingerprint>.pdf`; the loader writes `stored_path` from the latter and `original_filename` from the former. The CLI path is unaffected. |
 | **D7** | The upload form had no `retrieved_at`, which `data/README.md` §5 lists as mandatory. | Two `metadata_completeness` errors in the data-quality report, from the very first use. | Added the field; defaults to today. |
 
@@ -489,7 +489,7 @@ with `%SystemRoot%\System32\PING.EXE -n 4`.
 ## 14. Browser testing performed
 
 Brave, with the Claude in Chrome extension connected, against the live
-application on `http://127.0.0.1:8000` reading `niyamsetu_app`.
+application on `http://127.0.0.1:8000` reading `bodhsetu_app`.
 
 **Ingestion — the whole pipeline, through the UI.** Two genuine RBI master
 circulars uploaded through `add-document.html` with the file picker and the real

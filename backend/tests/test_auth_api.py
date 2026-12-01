@@ -2,7 +2,7 @@
 
 These run against the module's in-memory fallback, never the database: they
 used to register a real "Test User" in the application database on every run
-(41 of them had accumulated in ``niyamsetu_app``). A unit test must not write
+(41 of them had accumulated in ``bodhsetu_app``). A unit test must not write
 to the data a person is using.
 """
 

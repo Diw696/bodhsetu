@@ -1090,7 +1090,7 @@ def run_checks(
 def format_report(report: QualityReport) -> str:
     """Render the human-readable summary."""
     lines = [
-        "NiyamSetu data-quality report (Experiment C)",
+        "BodhSetu data-quality report (Experiment C)",
         f"generated   : {report.generated_at}",
         f"processed   : {report.processed_dir}",
         f"versions    : {len(report.versions_inspected)}",

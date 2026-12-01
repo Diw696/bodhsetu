@@ -1,4 +1,4 @@
-# NiyamSetu — Technical Architecture
+# BodhSetu — Technical Architecture
 
 > Written 2026-10-28. Companion to `CLAUDE.md`; this file carries the technical
 > detail, alternatives and reasoning. `CLAUDE.md` is the summary reference.

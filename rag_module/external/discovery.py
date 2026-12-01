@@ -327,7 +327,7 @@ class ExternalDiscovery:
             return []
         if contact() is None and not self._wikipedia_without_contact:
             result.notes.append(
-                "Wikipedia not used: set NIYAMSETU_EXTERNAL_CONTACT (a URL or "
+                "Wikipedia not used: set BODHSETU_EXTERNAL_CONTACT (a URL or "
                 "e-mail) as Wikimedia's user-agent policy requires"
             )
             return []

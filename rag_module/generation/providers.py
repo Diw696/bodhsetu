@@ -220,7 +220,7 @@ class OpenAICompatibleProvider(BaseLLMProvider):
         if response.status_code == 401 or response.status_code == 403:
             raise ProviderUnavailable(
                 "the model endpoint rejected the credentials "
-                f"(HTTP {response.status_code}). Check NIYAMSETU_RAG_LLM_API_KEY."
+                f"(HTTP {response.status_code}). Check BODHSETU_RAG_LLM_API_KEY."
             )
         if response.status_code == 429:
             raise ProviderUnavailable(
@@ -314,7 +314,7 @@ class OllamaProvider(BaseLLMProvider):
         except httpx.TimeoutException as exc:
             raise GenerationTimeout(
                 f"Ollama did not answer within {timeout_seconds:.0f}s. A larger "
-                "model on CPU can exceed this; raise NIYAMSETU_RAG_LLM_TIMEOUT."
+                "model on CPU can exceed this; raise BODHSETU_RAG_LLM_TIMEOUT."
             ) from exc
         except httpx.HTTPError as exc:
             raise ProviderUnavailable(
@@ -464,7 +464,7 @@ def resolve_provider(settings: Any) -> Optional[BaseLLMProvider]:
         return None
 
     if provider == "mock":
-        return MockProvider(reply=os.environ.get("NIYAMSETU_RAG_MOCK_REPLY", ""))
+        return MockProvider(reply=os.environ.get("BODHSETU_RAG_MOCK_REPLY", ""))
 
     if provider == "ollama":
         return OllamaProvider(
@@ -479,7 +479,7 @@ def resolve_provider(settings: Any) -> Optional[BaseLLMProvider]:
         if not api_key and not is_local:
             raise ProviderUnavailable(
                 f"provider {provider!r} needs an API key. Set "
-                "NIYAMSETU_RAG_LLM_API_KEY in .env (it is git-ignored)."
+                "BODHSETU_RAG_LLM_API_KEY in .env (it is git-ignored)."
             )
         return OpenAICompatibleProvider(
             api_key=api_key, model=resolved_model, base_url=resolved_base
@@ -587,13 +587,13 @@ class FallbackProvider(BaseLLMProvider):
 
 def fallback_from_env() -> Optional[BaseLLMProvider]:
     """The optional second provider: Gemini when ``GEMINI_API_KEY`` is set, else None."""
-    if os.environ.get("NIYAMSETU_FALLBACK_PROVIDER", "gemini").strip().lower() in {"", "none", "off"}:
+    if os.environ.get("BODHSETU_FALLBACK_PROVIDER", "gemini").strip().lower() in {"", "none", "off"}:
         return None
     key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not key:
         return None
     return OpenAICompatibleProvider(api_key=key,
-                                    model=os.environ.get("NIYAMSETU_FALLBACK_MODEL", "").strip() or DEFAULT_FALLBACK_MODEL,
+                                    model=os.environ.get("BODHSETU_FALLBACK_MODEL", "").strip() or DEFAULT_FALLBACK_MODEL,
                                     base_url=GEMINI_OPENAI_BASE_URL)
 
 

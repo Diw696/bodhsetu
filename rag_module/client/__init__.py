@@ -1,4 +1,4 @@
-"""Client subsystem for fetching data from NiyamSetu Backend or offline fixtures."""
+"""Client subsystem for fetching data from BodhSetu Backend or offline fixtures."""
 
 from rag_module.client.backend_client import BackendClient
 from rag_module.client.exceptions import (

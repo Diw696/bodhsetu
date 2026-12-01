@@ -34,17 +34,17 @@ __all__ = [
     "user_agent",
 ]
 
-_BASE_AGENT = "NiyamSetuBot/0.1 (educational policy-search project)"
+_BASE_AGENT = "BodhSetuBot/0.1 (educational policy-search project)"
 
 
 def contact() -> Optional[str]:
     """A URL or e-mail identifying who is making requests, from the environment.
 
     Wikimedia's user-agent policy requires one and answers 403 without it.
-    It is read from ``NIYAMSETU_EXTERNAL_CONTACT`` and never hard-coded: it is
+    It is read from ``BODHSETU_EXTERNAL_CONTACT`` and never hard-coded: it is
     the project owner's to choose, and it is sent to outside servers.
     """
-    value = os.environ.get("NIYAMSETU_EXTERNAL_CONTACT", "").strip()
+    value = os.environ.get("BODHSETU_EXTERNAL_CONTACT", "").strip()
     return value or None
 
 

@@ -66,7 +66,7 @@ def pdf_with_info_metadata(tmp_path: Path) -> Path:
             [page_lines(1)],
             info={
                 "Title": "Fixture Title",
-                "Author": "NiyamSetu Test Suite",
+                "Author": "BodhSetu Test Suite",
                 "Creator": "backend.tests.pdf_builder",
             },
         )

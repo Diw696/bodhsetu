@@ -363,7 +363,7 @@ def score_cleaning(
 
 def format_report(payload: Dict[str, object]) -> str:
     lines = [
-        "NiyamSetu cleaning correctness (E2)",
+        "BodhSetu cleaning correctness (E2)",
         f"generated : {payload['generated_at']}",
         "",
     ]

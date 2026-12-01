@@ -1,4 +1,4 @@
-"""Configuration management for NiyamSetu RAG module.
+"""Configuration management for BodhSetu RAG module.
 
 Loads settings from environment variables with sensible defaults designed for
 lightweight, reproducible execution. No external configuration libraries are required.
@@ -17,7 +17,7 @@ class Settings:
     """Independent configuration for the RAG module.
 
     All properties can be overridden by environment variables prefixed with
-    ``NIYAMSETU_RAG_`` or standard names.
+    ``BODHSETU_RAG_`` or standard names.
     """
 
     # Backend connection
@@ -41,7 +41,7 @@ class Settings:
 
     # Generation & Sufficiency
     # "none" by default, NOT "mock": a scripted provider selected by accident
-    # would put invented text in front of a user. Set NIYAMSETU_RAG_LLM_PROVIDER
+    # would put invented text in front of a user. Set BODHSETU_RAG_LLM_PROVIDER
     # to openai | groq | together | openrouter | deepseek | mistral | ollama |
     # auto to turn generation on. See rag_module/generation/providers.py.
     llm_provider: str = "none"
@@ -94,12 +94,12 @@ class Settings:
                     pass
             return default
 
-        tier = _get_str("NIYAMSETU_RAG_EMBEDDING_TIER", "EMBEDDING_TIER", "tier1").lower()
+        tier = _get_str("BODHSETU_RAG_EMBEDDING_TIER", "EMBEDDING_TIER", "tier1").lower()
         default_model = (
             "BAAI/bge-m3" if tier == "tier2" else "intfloat/multilingual-e5-small"
         )
 
-        fixture_path_str = os.environ.get("NIYAMSETU_RAG_FIXTURE_DIR")
+        fixture_path_str = os.environ.get("BODHSETU_RAG_FIXTURE_DIR")
         fixture_path = (
             Path(fixture_path_str).resolve()
             if fixture_path_str
@@ -108,68 +108,68 @@ class Settings:
 
         return cls(
             backend_base_url=_get_str(
-                "NIYAMSETU_RAG_BACKEND_URL",
-                "NIYAMSETU_BACKEND_URL",
+                "BODHSETU_RAG_BACKEND_URL",
+                "BODHSETU_BACKEND_URL",
                 "http://127.0.0.1:8000/api",
             ).rstrip("/"),
             http_timeout_seconds=_get_float(
-                "NIYAMSETU_RAG_HTTP_TIMEOUT", "HTTP_TIMEOUT", 10.0
+                "BODHSETU_RAG_HTTP_TIMEOUT", "HTTP_TIMEOUT", 10.0
             ),
             http_max_retries=_get_int(
-                "NIYAMSETU_RAG_HTTP_MAX_RETRIES", "HTTP_MAX_RETRIES", 2
+                "BODHSETU_RAG_HTTP_MAX_RETRIES", "HTTP_MAX_RETRIES", 2
             ),
             default_segmentation_method=_get_str(
-                "NIYAMSETU_RAG_DEFAULT_METHOD", "DEFAULT_METHOD", "clause_aware"
+                "BODHSETU_RAG_DEFAULT_METHOD", "DEFAULT_METHOD", "clause_aware"
             ),
             default_retrieval_strategy=_get_str(
-                "NIYAMSETU_RAG_RETRIEVAL_STRATEGY", "RETRIEVAL_STRATEGY", "hybrid"
+                "BODHSETU_RAG_RETRIEVAL_STRATEGY", "RETRIEVAL_STRATEGY", "hybrid"
             ),
             retrieval_top_k=_get_int(
-                "NIYAMSETU_RAG_TOP_K", "RETRIEVAL_TOP_K", 5
+                "BODHSETU_RAG_TOP_K", "RETRIEVAL_TOP_K", 5
             ),
-            rrf_k=_get_int("NIYAMSETU_RAG_RRF_K", "RRF_K", 60),
+            rrf_k=_get_int("BODHSETU_RAG_RRF_K", "RRF_K", 60),
             embedding_tier=tier,
             embedding_model_name=_get_str(
-                "NIYAMSETU_RAG_EMBEDDING_MODEL", "EMBEDDING_MODEL", default_model
+                "BODHSETU_RAG_EMBEDDING_MODEL", "EMBEDDING_MODEL", default_model
             ),
             embedding_device=_get_str(
-                "NIYAMSETU_RAG_EMBEDDING_DEVICE", "EMBEDDING_DEVICE", "cpu"
+                "BODHSETU_RAG_EMBEDDING_DEVICE", "EMBEDDING_DEVICE", "cpu"
             ),
             embedding_batch_size=_get_int(
-                "NIYAMSETU_RAG_BATCH_SIZE", "EMBEDDING_BATCH_SIZE", 32
+                "BODHSETU_RAG_BATCH_SIZE", "EMBEDDING_BATCH_SIZE", 32
             ),
             llm_provider=_get_str(
-                "NIYAMSETU_RAG_LLM_PROVIDER", "LLM_PROVIDER", "none"
+                "BODHSETU_RAG_LLM_PROVIDER", "LLM_PROVIDER", "none"
             ),
             llm_model_name=_get_str(
-                "NIYAMSETU_RAG_LLM_MODEL", "LLM_MODEL", ""
+                "BODHSETU_RAG_LLM_MODEL", "LLM_MODEL", ""
             ),
             llm_temperature=_get_float(
-                "NIYAMSETU_RAG_LLM_TEMPERATURE", "LLM_TEMPERATURE", 0.0
+                "BODHSETU_RAG_LLM_TEMPERATURE", "LLM_TEMPERATURE", 0.0
             ),
             llm_max_tokens=_get_int(
-                "NIYAMSETU_RAG_LLM_MAX_TOKENS", "LLM_MAX_TOKENS", 512
+                "BODHSETU_RAG_LLM_MAX_TOKENS", "LLM_MAX_TOKENS", 512
             ),
             # GROQ_API_KEY is accepted as the standard name for the Groq key.
-            llm_api_key=os.environ.get("NIYAMSETU_RAG_LLM_API_KEY")
+            llm_api_key=os.environ.get("BODHSETU_RAG_LLM_API_KEY")
             or os.environ.get("LLM_API_KEY")
             or (os.environ.get("GROQ_API_KEY") if _get_str(
-                "NIYAMSETU_RAG_LLM_PROVIDER", "LLM_PROVIDER", "none").strip().lower() == "groq" else None),
-            llm_base_url=os.environ.get("NIYAMSETU_RAG_LLM_BASE_URL", os.environ.get("LLM_BASE_URL")),
+                "BODHSETU_RAG_LLM_PROVIDER", "LLM_PROVIDER", "none").strip().lower() == "groq" else None),
+            llm_base_url=os.environ.get("BODHSETU_RAG_LLM_BASE_URL", os.environ.get("LLM_BASE_URL")),
             llm_timeout_seconds=_get_float(
-                "NIYAMSETU_RAG_LLM_TIMEOUT", "LLM_TIMEOUT", 60.0
+                "BODHSETU_RAG_LLM_TIMEOUT", "LLM_TIMEOUT", 60.0
             ),
             context_char_budget=_get_int(
-                "NIYAMSETU_RAG_CONTEXT_CHARS", "RAG_CONTEXT_CHARS", 12000
+                "BODHSETU_RAG_CONTEXT_CHARS", "RAG_CONTEXT_CHARS", 12000
             ),
             max_passage_chars=_get_int(
-                "NIYAMSETU_RAG_MAX_PASSAGE_CHARS", "RAG_MAX_PASSAGE_CHARS", 3000
+                "BODHSETU_RAG_MAX_PASSAGE_CHARS", "RAG_MAX_PASSAGE_CHARS", 3000
             ),
             candidate_depth=_get_int(
-                "NIYAMSETU_RAG_CANDIDATE_DEPTH", "RAG_CANDIDATE_DEPTH", 20
+                "BODHSETU_RAG_CANDIDATE_DEPTH", "RAG_CANDIDATE_DEPTH", 20
             ),
             enable_dense=_get_str(
-                "NIYAMSETU_RAG_ENABLE_DENSE", "RAG_ENABLE_DENSE", "1"
+                "BODHSETU_RAG_ENABLE_DENSE", "RAG_ENABLE_DENSE", "1"
             ).strip().lower() not in {"0", "false", "no", "off"},
             fixture_dir=fixture_path,
         )

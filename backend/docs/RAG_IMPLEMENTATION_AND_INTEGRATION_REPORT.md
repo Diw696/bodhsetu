@@ -157,7 +157,7 @@ line. Punctuation is deliberately *not* normalised, so "shall not …" cannot
 match "shall …". Anything else is `REJECTED` and never returned.
 
 `page_number` and `char_offset` are filled only for single-page clauses,
-because NiyamSetu offsets index each page's own `normalized_text` and there is
+because BodhSetu offsets index each page's own `normalized_text` and there is
 no continuous range across a page break.
 
 > **Defect 3, fixed.** The quote trimmer appended an ellipsis, which made every
@@ -215,14 +215,14 @@ Mounted into the existing application; no second server, no second catalogue.
 This is the decision that matters most, and the brief's instinct to "use the
 existing production corpus" needed one correction.
 
-`exports/niyamsetu_segments_501.jsonl` is a snapshot of the original
+`exports/bodhsetu_segments_501.jsonl` is a snapshot of the original
 four-document corpus, and the retrieval benchmark was measured on it — so it
 stays exactly where it is and `rag_module/evaluation/` keeps using it.
 
-It is the wrong thing to **serve** from, because its ids are `niyamsetu`'s ids.
+It is the wrong thing to **serve** from, because its ids are `bodhsetu`'s ids.
 The application reads whichever database `.env` names, and `public_id` comes
 from a per-database sequence, so `DOC-0001` in the export and `DOC-0001` in
-`niyamsetu_app` are different documents. An answer indexed from the export
+`bodhsetu_app` are different documents. An answer indexed from the export
 would cite `CLS-0000166` and link the reader to a clause saying something else
 entirely — a citation that resolves to the wrong text is worse than none.
 
@@ -309,7 +309,7 @@ What it now does:
 ## 5. Browser testing (Brave, Claude in Chrome)
 
 All against the live application on `http://127.0.0.1:8000` reading
-`niyamsetu_app` (1 document, 62 clauses).
+`bodhsetu_app` (1 document, 62 clauses).
 
 | Flow | Result |
 |---|---|
@@ -372,11 +372,11 @@ labelled extractive answer and verifies its citations.
 ```ini
 # Generated answers (optional). One setting covers every OpenAI-compatible
 # vendor; no SDK is installed.
-NIYAMSETU_RAG_LLM_PROVIDER=groq        # openai|groq|together|openrouter|
+BODHSETU_RAG_LLM_PROVIDER=groq        # openai|groq|together|openrouter|
                                        # deepseek|mistral|ollama|auto|none
-NIYAMSETU_RAG_LLM_MODEL=llama-3.3-70b-versatile
-NIYAMSETU_RAG_LLM_API_KEY=...          # .env is git-ignored
-# NIYAMSETU_RAG_ENABLE_DENSE=0         # lexical only; skips the embedding pass
+BODHSETU_RAG_LLM_MODEL=llama-3.3-70b-versatile
+BODHSETU_RAG_LLM_API_KEY=...          # .env is git-ignored
+# BODHSETU_RAG_ENABLE_DENSE=0         # lexical only; skips the embedding pass
 ```
 
 Full list with commentary in `.env.example`. Dense retrieval needs
@@ -436,7 +436,7 @@ worked *only if* backend settings happened to be constructed first. In the
 running server they were; in any other entry point they were not.
 
 ```
-provider : none      <- with NIYAMSETU_RAG_LLM_PROVIDER=groq sitting in .env
+provider : none      <- with BODHSETU_RAG_LLM_PROVIDER=groq sitting in .env
 key set  : False
 ```
 
@@ -567,7 +567,7 @@ thing to do first when the extension is reconnected.
 8. **The extraction artefacts are visible.** The Devanagari letterhead reaches
    quotes as `U+FFFD`. That is the documented limit of `pypdf` on bilingual RBI
    PDFs, shown rather than hidden.
-9. **`comparision.py`, `NiyamSetu-frontend-pages/` and the three `*_preview/`
+9. **`comparision.py`, `BodhSetu-frontend-pages/` and the three `*_preview/`
    directories are untouched**, as are all three development databases and both
    migrations.
 

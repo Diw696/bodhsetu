@@ -1,7 +1,7 @@
-# NiyamSetu RAG Retrieval Evaluation
+# BodhSetu RAG Retrieval Evaluation
 
 This directory contains the evaluation corpus, corpus loader, dataset schema, benchmark template,
-and evaluation methodology for benchmarking Person 3's NiyamSetu retrieval components
+and evaluation methodology for benchmarking Person 3's BodhSetu retrieval components
 (`BM25Retriever` and `DenseRetriever`) against authoritative regulatory text.
 
 ---
@@ -13,8 +13,8 @@ under `rag_module/evaluation/data/`.
 
 | File | Description |
 | :--- | :--- |
-| `data/niyamsetu_segments_501.jsonl` | 501 segment records, one JSON object per line |
-| `data/niyamsetu_segments_export_manifest.json` | Export metadata, counts, field mapping, and SHA-256 checksum |
+| `data/bodhsetu_segments_501.jsonl` | 501 segment records, one JSON object per line |
+| `data/bodhsetu_segments_export_manifest.json` | Export metadata, counts, field mapping, and SHA-256 checksum |
 
 **Verified corpus statistics** (produced by `corpus_loader.load_default_corpus()`):
 
@@ -63,8 +63,8 @@ from pathlib import Path
 from rag_module.evaluation.corpus_loader import load_corpus
 
 segments, stats = load_corpus(
-    jsonl_path=Path("path/to/niyamsetu_segments_501.jsonl"),
-    manifest_path=Path("path/to/niyamsetu_segments_export_manifest.json"),
+    jsonl_path=Path("path/to/bodhsetu_segments_501.jsonl"),
+    manifest_path=Path("path/to/bodhsetu_segments_export_manifest.json"),
 )
 ```
 
@@ -233,7 +233,7 @@ To guarantee consistency, human annotators must adhere to the following rules:
 
 ## 5. Metrics & Benchmark Methodology (Stage 3, Step 4)
 
-Retrieval evaluation metrics are implemented in [`rag_module.evaluation.metrics`](file:///e:/Coding/NLP_Project/NiyamSetu-diw_backend/rag_module/evaluation/metrics.py) using pure Python (standard library only).
+Retrieval evaluation metrics are implemented in [`rag_module.evaluation.metrics`](file:///e:/Coding/NLP_Project/BodhSetu-diw_backend/rag_module/evaluation/metrics.py) using pure Python (standard library only).
 
 ### Metric Definitions
 

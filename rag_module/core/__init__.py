@@ -1,4 +1,4 @@
-"""Core data models and abstract interfaces for NiyamSetu RAG."""
+"""Core data models and abstract interfaces for BodhSetu RAG."""
 
 from rag_module.core.models import (
     Citation,

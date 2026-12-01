@@ -16,7 +16,7 @@ from sqlalchemy import text
 from backend.app.db.engine import connection
 from backend.app.impact.schemas import ChangeImpact, ImpactAssessment
 
-logger = logging.getLogger("niyamsetu.impact.store")
+logger = logging.getLogger("bodhsetu.impact.store")
 
 __all__ = ["ImpactStore"]
 

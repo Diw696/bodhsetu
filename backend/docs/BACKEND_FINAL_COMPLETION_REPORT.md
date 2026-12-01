@@ -1,4 +1,4 @@
-# NiyamSetu — backend final completion report
+# BodhSetu — backend final completion report
 
 **Date:** 2026-11-13 · **By:** Person 1 (Backend + Document NLP)
 **Branch:** `diw_backend` · **Commit at start:** `fc259ac` · **Nothing committed or pushed**
@@ -101,9 +101,9 @@ depending on whether it arrived by CLI or HTTP.
 | removed_lines | 151 | — | ✅ |
 | ingestion_jobs | 4 | — | ✅ |
 
-Both databases reachable (`niyamsetu`, `niyamsetu_test`). **Nothing was
+Both databases reachable (`bodhsetu`, `bodhsetu_test`). **Nothing was
 deleted, reset or recreated.** Destructive tests run only against
-`niyamsetu_test`, which `assert_is_test_url` enforces by refusing any database
+`bodhsetu_test`, which `assert_is_test_url` enforces by refusing any database
 whose name lacks `test`.
 
 **Constraints observed firing** — not merely declared: deferred provenance
@@ -287,7 +287,7 @@ unique (3–54 duplicate `(number, level)` pairs per document).
 ```bat
 python -m venv .venv && .venv\Scripts\activate
 pip install -r requirements.txt
-copy .env.example .env                        :: then set NIYAMSETU_DB_PASSWORD
+copy .env.example .env                        :: then set BODHSETU_DB_PASSWORD
 
 .venv\Scripts\python -m backend.app.db.migrate
 .venv\Scripts\python -m backend.app.document_processing.cli --manifest data/manifest.csv

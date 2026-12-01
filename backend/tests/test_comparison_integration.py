@@ -17,10 +17,10 @@ reported as modification -- and never an expected count. A test asserting
 "54 clauses were removed from the 2016 SC/ST circular" would be asserting
 today's behaviour, not correctness.
 
-Both halves use ``NIYAMSETU_TEST_DATABASE_URL``, which
+Both halves use ``BODHSETU_TEST_DATABASE_URL``, which
 ``backend/app/db/config.py`` requires to contain "test" before anything
-destructive runs. Neither half touches ``niyamsetu``, ``niyamsetu_sample`` or
-``niyamsetu_compare``.
+destructive runs. Neither half touches ``bodhsetu``, ``bodhsetu_sample`` or
+``bodhsetu_compare``.
 """
 
 from __future__ import annotations
@@ -75,7 +75,7 @@ def _fresh_database() -> str:
     """A migrated, empty test database. Skips when none is configured."""
     url = resolve_test_database_url()
     if not url:
-        pytest.skip("NIYAMSETU_TEST_DATABASE_URL is not set; see .env.example")
+        pytest.skip("BODHSETU_TEST_DATABASE_URL is not set; see .env.example")
     assert_is_test_url(url)
     _create_database_if_missing(url)
     try:

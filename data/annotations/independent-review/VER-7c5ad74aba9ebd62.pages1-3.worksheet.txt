@@ -1,4 +1,4 @@
-NiyamSetu - Experiment B independent annotation worksheet
+BodhSetu - Experiment B independent annotation worksheet
 ======================================================================
 version_id : VER-7c5ad74aba9ebd62
 title      : Reserve Bank of India (Commercial Banks - Forthcoming Instructions) Second Amendment Directions, 2026

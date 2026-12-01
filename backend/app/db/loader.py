@@ -166,7 +166,7 @@ class LoadSummary:
 
     def format(self) -> str:
         lines = [
-            "NiyamSetu PostgreSQL load summary",
+            "BodhSetu PostgreSQL load summary",
             f"versions loaded  : {self.loaded}",
             f"versions skipped : {self.skipped} (already present)",
             f"versions failed  : {self.failed}",

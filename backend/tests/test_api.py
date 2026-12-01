@@ -681,7 +681,7 @@ def test_clauses_for_an_unknown_document_are_404(client: TestClient) -> None:
 
 def test_a_database_failure_becomes_a_500_without_leaking_detail() -> None:
     """A DSN, a file path or a fragment of SQL must never reach the client."""
-    secret = "postgresql://postgres:hunter2@localhost:5432/niyamsetu"
+    secret = "postgresql://postgres:hunter2@localhost:5432/bodhsetu"
     app = create_app(Settings())
     app.dependency_overrides[get_repository] = lambda: FakeRepository(
         fail_with=RuntimeError(f"connection failed: {secret}")

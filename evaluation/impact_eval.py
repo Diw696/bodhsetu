@@ -1,7 +1,7 @@
 """Measure the Policy Impact system on real version pairs with hand-labelled expectations.
 
-  python -m evaluation.impact_eval --db niyamsetu_hackathon --dump      # print the changed passages to label
-  python -m evaluation.impact_eval --db niyamsetu_hackathon --out evaluation/impact-eval/<date>.json
+  python -m evaluation.impact_eval --db bodhsetu_hackathon --dump      # print the changed passages to label
+  python -m evaluation.impact_eval --db bodhsetu_hackathon --out evaluation/impact-eval/<date>.json
 
 Pairs are uploaded into a SEPARATE database (default the test one) through the
 real ingestion code, compared by the real engine, and every labelled change is
@@ -114,7 +114,7 @@ def find(impacts, label) -> Any:
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser()
-    parser.add_argument("--db", default="niyamsetu_hackathon")
+    parser.add_argument("--db", default="bodhsetu_hackathon")
     parser.add_argument("--dump", action="store_true")
     parser.add_argument("--no-model", action="store_true", help="Rules only: no labelling or explanation calls.")
     parser.add_argument("--out")
@@ -123,11 +123,11 @@ def main() -> int:
     from backend.app.db.config import database_url, load_dotenv
 
     load_dotenv()
-    os.environ["NIYAMSETU_DB_NAME"] = args.db
-    os.environ.pop("NIYAMSETU_DATABASE_URL", None)
-    os.environ["NIYAMSETU_PROCESSED_DIR"] = f"data/{args.db}/processed"
-    os.environ["NIYAMSETU_RAW_DIR"] = f"data/{args.db}/raw"
-    os.environ["NIYAMSETU_RAG_WARMUP"] = "0"
+    os.environ["BODHSETU_DB_NAME"] = args.db
+    os.environ.pop("BODHSETU_DATABASE_URL", None)
+    os.environ["BODHSETU_PROCESSED_DIR"] = f"data/{args.db}/processed"
+    os.environ["BODHSETU_RAW_DIR"] = f"data/{args.db}/raw"
+    os.environ["BODHSETU_RAG_WARMUP"] = "0"
     url = database_url()
     pairs = setup(args.db)
 

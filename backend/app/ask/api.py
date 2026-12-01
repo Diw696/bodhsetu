@@ -51,7 +51,7 @@ from backend.app.ask.service import AskService, get_ask_service
 from rag_module.core.models import RAGQuery, RAGResponse
 from rag_module.personalization import describe_profile
 
-logger = logging.getLogger("niyamsetu.ask.api")
+logger = logging.getLogger("bodhsetu.ask.api")
 
 __all__ = ["ask_router", "get_ask_service_dependency"]
 

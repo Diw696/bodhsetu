@@ -1,4 +1,4 @@
-"""Read-only HTTP client consuming Person 1's NiyamSetu Backend API contract.
+"""Read-only HTTP client consuming Person 1's BodhSetu Backend API contract.
 
 This client follows the specifications in backend-integration-contract.md (v1.0):
 - Interacts exclusively via HTTP GET requests under /api.
@@ -37,7 +37,7 @@ logger = logging.getLogger(__name__)
 
 
 class BackendClient:
-    """Read-only client for the NiyamSetu REST API."""
+    """Read-only client for the BodhSetu REST API."""
 
     def __init__(
         self,
@@ -65,7 +65,7 @@ class BackendClient:
             url,
             headers={
                 "Accept": "application/json",
-                "User-Agent": "NiyamSetu-RAG-Client/0.1.0",
+                "User-Agent": "BodhSetu-RAG-Client/0.1.0",
             },
             method="GET",
         )

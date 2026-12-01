@@ -62,7 +62,7 @@ and 9 new passages to **5 rows**, setting aside 23 spacing-only, 2 headings and
 
 The trace is written to the database as each step happens, and the page polls it.
 Triggers: uploading a new issue; "Check the official source"; or a timer
-(`NIYAMSETU_WATCH_INTERVAL_HOURS`, off by default). Fetching is limited to the
+(`BODHSETU_WATCH_INTERVAL_HOURS`, off by default). Fetching is limited to the
 allowlisted official hosts. Following never grants access, and only an owner can
 add an issue. **Nothing is sent outside the app**: no email or SMS.
 

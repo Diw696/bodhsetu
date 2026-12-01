@@ -28,7 +28,7 @@
     }
   },
   "corpus_as_judged": {
-    "database": "niyamsetu_sample",
+    "database": "bodhsetu_sample",
     "documents": 17,
     "pages": 148,
     "clause_aware_segments": 728,

@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-13 · **By:** Person 1 · **Commit at audit:** `fc259ac`
 **Branch:** `diw_backend` · **Working tree:** clean
-**Remote:** `https://github.com/Rohit-lpu-ai/NiyamSetu.git`
+**Remote:** `https://github.com/Rohit-lpu-ai/BodhSetu.git`
 
 Everything below was **re-verified by running it**, not carried over from
 earlier reports.
@@ -17,7 +17,7 @@ earlier reports.
 | Integration-marked | `pytest -m integration --collect-only` | **73 of 516** |
 | Data quality | `python -m evaluation.data_quality` | 13 checks, **0 errors**, 1 warning (D-10) |
 | Dev database | `ping(database_url())` | **reachable** |
-| Test database | `ping(test_database_url())` | **reachable** (`niyamsetu_test`) |
+| Test database | `ping(test_database_url())` | **reachable** (`bodhsetu_test`) |
 | Migrations | `applied_migrations()` | `0001_initial_schema.sql`, `0002_public_id_sequences.sql` |
 
 **Stored corpus — matches the expected counts exactly:**

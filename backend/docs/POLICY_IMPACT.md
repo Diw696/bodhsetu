@@ -101,7 +101,7 @@ important or needs-review change. One alert per account per version pair (existi
 
 ## Measured (builder-labelled — not independent)
 
-`python -m evaluation.impact_eval --db niyamsetu_hackathon` on 18 labelled changes from
+`python -m evaluation.impact_eval --db bodhsetu_hackathon` on 18 labelled changes from
 PM-KISAN 21.6.2019 → 29.03.2020 and the RBI minority-communities circular 2018 → 2019,
 four personas (`data/annotations/impact-eval/`), 2026-12-01:
 

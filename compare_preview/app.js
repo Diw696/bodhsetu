@@ -1,5 +1,5 @@
 /*
- * NiyamSetu Compare — temporary developer frontend.
+ * BodhSetu Compare — temporary developer frontend.
  *
  * NOT the product Compare interface (CLAUDE.md §5.4, §7, D-1).
  *

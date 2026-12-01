@@ -19,7 +19,7 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence
 
 from backend.app.comparison.change_table import build_change_table, explain_changes
 
-logger = logging.getLogger("niyamsetu.watch")
+logger = logging.getLogger("bodhsetu.watch")
 
 __all__ = ["WatchTools", "WatchJob", "run_watch", "AGENTS"]
 

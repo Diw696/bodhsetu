@@ -1,4 +1,4 @@
-# NiyamSetu RAG Module (`rag_module/`)
+# BodhSetu RAG Module (`rag_module/`)
 
 **Author:** Person 3 (Ask Feature + RAG NLP); completed and integrated 2026-11-16.
 **Status:** **COMPLETE AND INTEGRATED.** Hybrid retrieval, context construction,
@@ -50,7 +50,7 @@ The backend adapter lives outside this module, in `backend/app/ask/`, so
 
 ## 1. Module Purpose
 
-The `rag_module/` is the dedicated, self-contained **Retrieval-Augmented Generation** subsystem for NiyamSetu. It powers the user-facing **Ask** feature by:
+The `rag_module/` is the dedicated, self-contained **Retrieval-Augmented Generation** subsystem for BodhSetu. It powers the user-facing **Ask** feature by:
 1. Consuming verified, pre-segmented clauses and paragraphs produced by Person 1's backend ingestion pipeline.
 2. Indexing segments across both **BM25 lexical search** and **FAISS dense multilingual embeddings**.
 3. Fusing retrieval rankings via **Reciprocal Rank Fusion (RRF)**.
@@ -103,7 +103,7 @@ rag_module/
 
 ---
 
-## 3. Communication with NiyamSetu Backend
+## 3. Communication with BodhSetu Backend
 
 The RAG module communicates with Person 1's backend strictly over HTTP through the documented API contract:
 
@@ -128,7 +128,7 @@ RAG In-Memory Index / Pipeline
 
 ### 4.1 Overview
 
-`rag_module/retrieval/bm25_retriever.py` implements an authoritative, deterministic **BM25Okapi** lexical retrieval engine using **Lucene-style IDF** over `ClauseSegment` objects fetched from the NiyamSetu backend. It is the first of three planned retrieval strategies:
+`rag_module/retrieval/bm25_retriever.py` implements an authoritative, deterministic **BM25Okapi** lexical retrieval engine using **Lucene-style IDF** over `ClauseSegment` objects fetched from the BodhSetu backend. It is the first of three planned retrieval strategies:
 
 | Strategy | Status | Notes |
 |---|---|---|
@@ -220,7 +220,7 @@ results_ver = retriever.retrieve("MSME credit", top_k=3, version_id="v2")
 - **Computational Efficiency & Latency Verification**: Indexing throughput and search latency (<1 ms per query) have been verified in unit performance tests using synthetic collections of 501 segments to confirm algorithmic and computational efficiency.
 - **Distinction from Real Corpus Evaluation**: These synthetic micro-benchmarks measure raw processing speed only; they do **not** establish retrieval quality, precision, or relevance on real regulatory corpora. Comprehensive retrieval quality evaluation (Recall@k, MRR, NDCG) on actual backend documents will be conducted during the formal academic evaluation phase (Milestone 4).
 
-The planned evaluation matrix for Milestone 4 on the NiyamSetu benchmark set:
+The planned evaluation matrix for Milestone 4 on the BodhSetu benchmark set:
 
 | Metric | BM25 | Dense (FAISS) | Hybrid RRF |
 |---|---|---|---|
@@ -282,7 +282,7 @@ python -m pytest rag_module/tests -v
 
 ## 7. Provenance & Multi-Page Character Offsets
 
-In NiyamSetu, physical PDF pages are extracted independently by Person 1's pipeline. The character offsets `[char_start, char_end)` index into each page's **independent `normalized_text` buffer**, starting at index 0.
+In BodhSetu, physical PDF pages are extracted independently by Person 1's pipeline. The character offsets `[char_start, char_end)` index into each page's **independent `normalized_text` buffer**, starting at index 0.
 
 ### Rules for Segment Offsets:
 - **Single-page segments** (`page_start == page_end`): `.char_start` and `.char_end` return the character slice on that single page.

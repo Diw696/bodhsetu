@@ -167,12 +167,12 @@ def test_wikipedia_is_background_and_needs_a_contact(monkeypatch):
             "touched": "2026-05-01T00:00:00Z",
         }]}}
 
-    monkeypatch.delenv("NIYAMSETU_EXTERNAL_CONTACT", raising=False)
+    monkeypatch.delenv("BODHSETU_EXTERNAL_CONTACT", raising=False)
     off = ExternalDiscovery(fetch_pdf=fake_pdf, fetch_json=fake_json).discover(INTENT, FARMER)
-    assert any("NIYAMSETU_EXTERNAL_CONTACT" in n for n in off.notes)
+    assert any("BODHSETU_EXTERNAL_CONTACT" in n for n in off.notes)
     assert not any(p.segment.metadata["authority"] == "background" for p in off.passages)
 
-    monkeypatch.setenv("NIYAMSETU_EXTERNAL_CONTACT", "https://example.org/contact")
+    monkeypatch.setenv("BODHSETU_EXTERNAL_CONTACT", "https://example.org/contact")
     on = ExternalDiscovery(fetch_pdf=fake_pdf, fetch_json=fake_json).discover(INTENT, FARMER)
     background = [p for p in on.passages if p.segment.metadata["authority"] == "background"]
     assert background and background[0].segment.metadata["as_of"] == "article as of 2026-05-01"
@@ -184,7 +184,7 @@ def test_wikipedia_is_background_and_needs_a_contact(monkeypatch):
 
 def test_a_student_with_nothing_official_still_gets_background(monkeypatch):
     """A question no official source covers, from a student: Wikipedia only."""
-    monkeypatch.setenv("NIYAMSETU_EXTERNAL_CONTACT", "https://example.org/contact")
+    monkeypatch.setenv("BODHSETU_EXTERNAL_CONTACT", "https://example.org/contact")
     text = "The National Scholarship Portal is a one-stop platform for scholarships in India. " * 3
 
     def fake_json(url):

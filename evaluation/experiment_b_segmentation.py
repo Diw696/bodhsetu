@@ -678,7 +678,7 @@ def build_blind_worksheet(
     title = str(document.get("source_metadata", {}).get("title", ""))  # type: ignore[union-attr]
 
     out: List[str] = [
-        "NiyamSetu - Experiment B independent annotation worksheet",
+        "BodhSetu - Experiment B independent annotation worksheet",
         "=" * 70,
         f"version_id : {version_id}",
         f"title      : {title}",

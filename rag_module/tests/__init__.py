@@ -1,2 +1,2 @@
-"""Unit and integration test suite for NiyamSetu RAG module."""
+"""Unit and integration test suite for BodhSetu RAG module."""
 

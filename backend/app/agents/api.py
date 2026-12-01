@@ -36,7 +36,7 @@ from backend.app.ask.api import get_ask_service_dependency
 from backend.app.ask.schemas import AskRequest
 from backend.app.ask.service import AskService
 
-logger = logging.getLogger("niyamsetu.agents.api")
+logger = logging.getLogger("bodhsetu.agents.api")
 
 __all__ = ["agent_router", "get_router_provider"]
 
@@ -50,7 +50,7 @@ def get_router_provider() -> Optional[Any]:
     """The model used only for ambiguous routing, or None.
 
     The same provider and key as Ask, with a smaller model by default
-    (``NIYAMSETU_AGENT_ROUTER_MODEL``, default ``openai/gpt-oss-20b`` on Groq):
+    (``BODHSETU_AGENT_ROUTER_MODEL``, default ``openai/gpt-oss-20b`` on Groq):
     on Groq each model has its own rate limit, so routing never eats the
     answer model's tokens-per-minute budget.
     """
@@ -66,7 +66,7 @@ def get_router_provider() -> Optional[Any]:
             load_dotenv()
             settings = get_settings()
             default = "openai/gpt-oss-20b" if str(settings.llm_provider).lower() == "groq" else settings.llm_model_name
-            model = os.environ.get("NIYAMSETU_AGENT_ROUTER_MODEL", "").strip() or default
+            model = os.environ.get("BODHSETU_AGENT_ROUTER_MODEL", "").strip() or default
             provider = resolve_provider(dataclasses.replace(settings, llm_model_name=model))
         except Exception as exc:  # noqa: BLE001 - routing falls back to rules
             logger.warning("router model unavailable (%s)", type(exc).__name__)

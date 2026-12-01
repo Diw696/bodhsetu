@@ -279,7 +279,7 @@ class TestEndToEndBenchmarkRuns(unittest.TestCase):
 
             # Validate table formatting
             table_str = format_summary_table(result)
-            self.assertIn("NIYAMSETU RETRIEVAL BENCHMARK REPORT: BM25", table_str)
+            self.assertIn("BODHSETU RETRIEVAL BENCHMARK REPORT: BM25", table_str)
             self.assertIn("Recall@1", table_str)
             self.assertIn("NDCG@10", table_str)
 

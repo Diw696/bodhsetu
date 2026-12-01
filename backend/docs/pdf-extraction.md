@@ -1,6 +1,6 @@
 # PDF extraction — design, contract and findings
 
-> Phase 1 of the NiyamSetu backend. Status: **implemented and tested**.
+> Phase 1 of the BodhSetu backend. Status: **implemented and tested**.
 > Owner: Person 1 (Backend + Document NLP). Written 2026-10-28.
 >
 > This document describes code that exists in `backend/app/document_processing/`

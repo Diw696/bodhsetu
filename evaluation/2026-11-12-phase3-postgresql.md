@@ -1,7 +1,7 @@
 # Phase 3 — PostgreSQL load results
 
 **Run:** 2026-11-12 · **By:** Person 1 · **Server:** PostgreSQL 18.6, localhost:5432
-**Databases:** `niyamsetu` (development), `niyamsetu_test` (tests only).
+**Databases:** `bodhsetu` (development), `bodhsetu_test` (tests only).
 
 Reproduce:
 

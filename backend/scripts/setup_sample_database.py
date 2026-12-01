@@ -7,7 +7,7 @@ Run from the repository root::
 
 Why a separate database
 -----------------------
-The development database ``niyamsetu`` holds the verified 4-document corpus
+The development database ``bodhsetu`` holds the verified 4-document corpus
 that every number in ``backend/docs/final-backend-evaluation.md`` was measured
 on. Ingesting a dozen experimental documents into it would make those numbers
 unreproducible, and there would be no way back short of deleting rows.
@@ -15,12 +15,12 @@ unreproducible, and there would be no way back short of deleting rows.
 So the enlarged corpus lives in its own database. The development corpus is
 never read-modified-written by this script: it is *re-loaded from the same
 JSON artefacts* into the new database, which is a copy, not a move. Nothing in
-``niyamsetu`` is touched.
+``bodhsetu`` is touched.
 
 Safety rules this script enforces rather than trusts
 ----------------------------------------------------
 * The target database name **must contain "sample"**. Pointing it at
-  ``niyamsetu`` raises before a single statement runs.
+  ``bodhsetu`` raises before a single statement runs.
 * It issues ``CREATE DATABASE`` and nothing destructive. There is no
   ``DROP``, no ``TRUNCATE`` and no ``--replace`` passthrough anywhere in this
   file (``CLAUDE.md`` §24 rule 10).
@@ -59,7 +59,7 @@ __all__ = [
 
 #: Where the enlarged corpus lives. Overridable, but the name must still
 #: contain "sample" -- see :func:`_assert_is_sample`.
-DEFAULT_SAMPLE_DB = "niyamsetu_sample"
+DEFAULT_SAMPLE_DB = "bodhsetu_sample"
 
 ORIGINAL_PROCESSED = REPO_ROOT / "data" / "processed"
 ORIGINAL_RAW = REPO_ROOT / "data" / "raw"
@@ -96,7 +96,7 @@ def sample_database_url(database: str = DEFAULT_SAMPLE_DB) -> str:
     config = DatabaseConfig.from_env()
     if config.url:
         raise SystemExit(
-            "NIYAMSETU_DATABASE_URL is set to a complete URL, so the database "
+            "BODHSETU_DATABASE_URL is set to a complete URL, so the database "
             "name cannot be substituted. Unset it, or point it at the sample "
             "database yourself."
         )
@@ -309,7 +309,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     dispose_engine()
     print(
         "\nPoint the API at it with:\n"
-        f"  set NIYAMSETU_DB_NAME={args.database}\n"
+        f"  set BODHSETU_DB_NAME={args.database}\n"
         "  .venv\\Scripts\\python -m uvicorn backend.app.api.main:app --reload\n"
         "The development database is untouched."
     )

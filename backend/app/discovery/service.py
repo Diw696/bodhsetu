@@ -33,7 +33,7 @@ from backend.app.discovery.metadata import read_pdf_facts
 from backend.app.discovery.official import FetchRefused, domain_authority, is_official_url, safe_fetch
 from backend.app.supervisor.audit import RunRecord, StepRecord, account_ref, new_request_id, record_event, record_run
 
-logger = logging.getLogger("niyamsetu.discovery")
+logger = logging.getLogger("bodhsetu.discovery")
 
 __all__ = ["DiscoveryError", "DiscoveryService"]
 

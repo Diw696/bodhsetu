@@ -1,4 +1,4 @@
-"""Open the default browser once the NiyamSetu server is listening."""
+"""Open the default browser once the BodhSetu server is listening."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ def main() -> None:
         try:
             req = urllib.request.Request(
                 health_url,
-                headers={"User-Agent": "NiyamSetu-Startup-Check/1.0"},
+                headers={"User-Agent": "BodhSetu-Startup-Check/1.0"},
             )
             with urllib.request.urlopen(req, timeout=1) as resp:
                 if resp.status == 200:

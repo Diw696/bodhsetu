@@ -24,7 +24,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 from backend.app.impact.schemas import ChangeImpact, ImpactAssessment
 from rag_module.citation.grounding import check_figures
 
-logger = logging.getLogger("niyamsetu.impact.explain")
+logger = logging.getLogger("bodhsetu.impact.explain")
 
 __all__ = ["explain_impacts", "pick_for_explanation", "fallback_text", "overclaims"]
 

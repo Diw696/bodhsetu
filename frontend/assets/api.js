@@ -1,4 +1,4 @@
-/* BodhSetu — the one place the frontend talks to the NiyamSetu API.
+/* BodhSetu — the one place the frontend talks to the BodhSetu API.
  *
  * The pages are served by the FastAPI application itself, so `/api/...` is
  * same-origin: no CORS, no second port, no proxy. `API_BASE` is still a
@@ -76,7 +76,7 @@ async function api(path, options) {
   } catch (err) {
     throw new ApiError(
       'BACKEND_UNREACHABLE',
-      'Could not reach the NiyamSetu backend. Is the application running?',
+      'Could not reach the BodhSetu backend. Is the application running?',
       0,
       { cause: String(err && err.message) }
     );

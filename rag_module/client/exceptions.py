@@ -1,4 +1,4 @@
-"""Typed exceptions for NiyamSetu RAG client."""
+"""Typed exceptions for BodhSetu RAG client."""
 
 from __future__ import annotations
 

@@ -22,7 +22,7 @@ pytestmark = pytest.mark.integration
 def url():
     resolved = resolve_test_database_url()
     if not resolved:
-        pytest.skip("NIYAMSETU_TEST_DATABASE_URL is not set; database tests skipped.")
+        pytest.skip("BODHSETU_TEST_DATABASE_URL is not set; database tests skipped.")
     assert_is_test_url(resolved)
     migrate(resolved)
     return resolved

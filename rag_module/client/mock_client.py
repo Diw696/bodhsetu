@@ -1,4 +1,4 @@
-"""Offline mock client for NiyamSetu RAG module.
+"""Offline mock client for BodhSetu RAG module.
 
 Loads verified backend API responses from a local JSON fixture without requiring
 a running PostgreSQL instance or FastAPI server. Ideal for offline development,

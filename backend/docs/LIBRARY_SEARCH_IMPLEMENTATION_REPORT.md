@@ -257,12 +257,12 @@ thing because of it (§10, defect 5).
 
 ### Database safety
 
-The sample corpus lives in a **separate database**, `niyamsetu_sample`:
+The sample corpus lives in a **separate database**, `bodhsetu_sample`:
 
 ```
-dev     niyamsetu          4 documents ·  57 pages ·  501 segments   UNTOUCHED
-sample  niyamsetu_sample  17 documents · 148 pages · 1,503 segments  new
-test    niyamsetu_test     throwaway, truncated by the test fixtures
+dev     bodhsetu          4 documents ·  57 pages ·  501 segments   UNTOUCHED
+sample  bodhsetu_sample  17 documents · 148 pages · 1,503 segments  new
+test    bodhsetu_test     throwaway, truncated by the test fixtures
 ```
 
 `backend/scripts/setup_sample_database.py` enforces that rather than trusting
@@ -578,7 +578,7 @@ toggle · a no-match query · a stop-word-only query · a blank query returning
 
 ```bat
 :: 1. the API, pointed at the enlarged sample corpus
-set NIYAMSETU_DB_NAME=niyamsetu_sample
+set BODHSETU_DB_NAME=bodhsetu_sample
 .venv\Scripts\python -m uvicorn backend.app.api.main:app --port 8000
 
 :: 2. the preview, in a second terminal
@@ -590,7 +590,7 @@ Then open **http://127.0.0.1:5173**.
 `serve.py` is 120 lines of standard library: it serves the three static files
 and reverse-proxies `/api` to the backend, so cross-origin never enters the
 picture. The API also sends CORS headers for `http://127.0.0.1:5173` (and
-`localhost:5173`), configurable with `NIYAMSETU_CORS_ORIGINS`, so
+`localhost:5173`), configurable with `BODHSETU_CORS_ORIGINS`, so
 `python -m http.server 5173 --directory search_preview` works too.
 
 The UI covers the four required areas: a Library landing page with live counts,

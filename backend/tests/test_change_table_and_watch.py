@@ -431,7 +431,7 @@ def test_my_policies_relevance_hint_and_check_interval(monkeypatch):
     assert _why_relevant("Operational guidelines for farmers", {"primary_occupation": "Student"}) is None
     assert _why_relevant("Lead Bank Scheme", farmer) is None           # a bank is not the reader's group
     assert _why_relevant("Anything", {}) is None
-    monkeypatch.delenv("NIYAMSETU_WATCH_INTERVAL_HOURS", raising=False)
+    monkeypatch.delenv("BODHSETU_WATCH_INTERVAL_HOURS", raising=False)
     assert _interval_hours() == 0.0                                   # Watch is off by default (not citizen-facing)
-    monkeypatch.setenv("NIYAMSETU_WATCH_INTERVAL_HOURS", "24")
+    monkeypatch.setenv("BODHSETU_WATCH_INTERVAL_HOURS", "24")
     assert _interval_hours() == 24.0                                  # and can be switched back on

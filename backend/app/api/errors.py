@@ -31,7 +31,7 @@ from backend.app.db.loader import LoadError, VersionConflict
 from backend.app.db.repository import NotFound
 from backend.app.document_processing.errors import PdfIngestionError
 
-logger = logging.getLogger("niyamsetu.api")
+logger = logging.getLogger("bodhsetu.api")
 
 __all__ = [
     "ApiError",

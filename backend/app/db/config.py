@@ -33,9 +33,9 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_DOTENV = REPO_ROOT / ".env"
 
 #: The variable holding a complete URL, which wins over the parts if set.
-URL_VAR = "NIYAMSETU_DATABASE_URL"
+URL_VAR = "BODHSETU_DATABASE_URL"
 #: The separate variable for the throwaway database the tests may destroy.
-TEST_URL_VAR = "NIYAMSETU_TEST_DATABASE_URL"
+TEST_URL_VAR = "BODHSETU_TEST_DATABASE_URL"
 
 _LINE = re.compile(r"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$")
 
@@ -81,16 +81,16 @@ class DatabaseConfig:
 
     host: str = "localhost"
     port: int = 5432
-    database: str = "niyamsetu"
+    database: str = "bodhsetu"
     user: str = "postgres"
     password: str = ""
     url: Optional[str] = None
 
     @classmethod
-    def from_env(cls, prefix: str = "NIYAMSETU_DB_") -> "DatabaseConfig":
-        """Build from ``NIYAMSETU_DB_*``, or from a complete URL if given."""
+    def from_env(cls, prefix: str = "BODHSETU_DB_") -> "DatabaseConfig":
+        """Build from ``BODHSETU_DB_*``, or from a complete URL if given."""
         complete = os.environ.get(URL_VAR)
-        # The generic DATABASE_URL is honoured only when no NIYAMSETU_DB_* parts
+        # The generic DATABASE_URL is honoured only when no BODHSETU_DB_* parts
         # are set, so an unrelated global variable can never redirect the app.
         if not complete and f"{prefix}NAME" not in os.environ:
             complete = os.environ.get("DATABASE_URL")
@@ -106,7 +106,7 @@ class DatabaseConfig:
         return cls(
             host=os.environ.get(f"{prefix}HOST", "localhost"),
             port=port,
-            database=os.environ.get(f"{prefix}NAME", "niyamsetu"),
+            database=os.environ.get(f"{prefix}NAME", "bodhsetu"),
             user=os.environ.get(f"{prefix}USER", "postgres"),
             password=os.environ.get(f"{prefix}PASSWORD", ""),
         )
@@ -168,7 +168,7 @@ def assert_is_test_url(url: str) -> None:
     """Refuse a URL that does not look like a disposable test database.
 
     Belt and braces over the separate variable above: even if someone pastes
-    the development URL into ``NIYAMSETU_TEST_DATABASE_URL``, the database name
+    the development URL into ``BODHSETU_TEST_DATABASE_URL``, the database name
     must still contain ``test`` before anything destructive runs.
     """
     database = url.rsplit("/", 1)[-1].split("?", 1)[0]

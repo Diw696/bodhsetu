@@ -1,4 +1,4 @@
-"""PostgreSQL persistence for NiyamSetu (Phase 3).
+"""PostgreSQL persistence for BodhSetu (Phase 3).
 
 SQLAlchemy Core plus plain ``.sql`` migrations, no ORM and no Alembic (D-4).
 See ``README.md`` in this directory for the schema rationale, and

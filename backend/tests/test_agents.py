@@ -153,7 +153,7 @@ def test_invalid_router_output_falls_back_to_rules(monkeypatch):
     for reply in ("not json", '{"intents": ["delete_everything"]}'):
         result, _ = classify_intents(vague, router=FakeRouter(reply))
         assert result.method == "rules"
-    monkeypatch.setenv("NIYAMSETU_AGENT_INTENT_LLM", "off")
+    monkeypatch.setenv("BODHSETU_AGENT_INTENT_LLM", "off")
     router = FakeRouter('{"intents": ["guidance"]}')
     classify_intents(vague, router=router)
     assert router.calls == 0

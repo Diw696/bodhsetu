@@ -1,8 +1,8 @@
--- NiyamSetu — initial PostgreSQL schema
+-- BodhSetu — initial PostgreSQL schema
 --
 -- STATUS: APPLIED.  See backend/app/db/README.md.
 --
--- Applied 2026-11-12 to PostgreSQL 18.6 (database 'niyamsetu'), after the
+-- Applied 2026-11-12 to PostgreSQL 18.6 (database 'bodhsetu'), after the
 -- owner approved Phase 3 and D-8/D-11 were answered. SQLAlchemy and psycopg
 -- are now pinned dependencies.
 --

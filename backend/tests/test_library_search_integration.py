@@ -5,7 +5,7 @@ artefacts into the throwaway test database, then asserts the properties a
 search must have — the full-text index is used, the ranking is ordered,
 pagination is stable, filters restrict, and **every hit is citable**.
 
-It needs ``NIYAMSETU_TEST_DATABASE_URL`` and the artefacts in
+It needs ``BODHSETU_TEST_DATABASE_URL`` and the artefacts in
 ``data/processed/``, and skips with a stated reason when either is missing. On
 a fresh clone that means:
 
@@ -67,7 +67,7 @@ def search_db() -> str:
     """
     url = resolve_test_database_url()
     if not url:
-        pytest.skip("NIYAMSETU_TEST_DATABASE_URL is not set; see .env.example")
+        pytest.skip("BODHSETU_TEST_DATABASE_URL is not set; see .env.example")
     assert_is_test_url(url)
 
     if not PROCESSED_DIR.exists() or not any(PROCESSED_DIR.iterdir()):

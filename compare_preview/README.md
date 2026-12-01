@@ -18,7 +18,7 @@ Three terminals, or two if the backend is already up.
 ```
 # 1. the backend, pointed at the version-pair corpus
 .venv\Scripts\python -m backend.scripts.setup_compare_database      # once
-set NIYAMSETU_DB_NAME=niyamsetu_compare
+set BODHSETU_DB_NAME=bodhsetu_compare
 .venv\Scripts\python -m uvicorn backend.app.api.main:app --port 8010
 
 # 2. this preview
@@ -27,8 +27,8 @@ set NIYAMSETU_DB_NAME=niyamsetu_compare
 
 Then open <http://127.0.0.1:5174>.
 
-`NIYAMSETU_DB_NAME=niyamsetu_compare` is the important part: the development
-database `niyamsetu` and the search sample `niyamsetu_sample` both have **zero
+`BODHSETU_DB_NAME=bodhsetu_compare` is the important part: the development
+database `bodhsetu` and the search sample `bodhsetu_sample` both have **zero
 version pairs**, so pointed at either of those this page correctly shows its
 empty state and there is nothing to compare.
 

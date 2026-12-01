@@ -119,7 +119,7 @@ def comparison_id_for(
             "compare": compare_fingerprint,
             "method": method,
             "config": config.to_dict(),
-            "algorithm": "niyamsetu-compare-1",
+            "algorithm": "bodhsetu-compare-1",
         },
         sort_keys=True,
         separators=(",", ":"),

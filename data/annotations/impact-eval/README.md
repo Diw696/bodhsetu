@@ -5,7 +5,7 @@ expected change type, direction, directly affected groups, and an impact verdict
 for four test personas. Run it with:
 
 ```
-python -m evaluation.impact_eval --db niyamsetu_hackathon --out evaluation/impact-eval/<date>.json
+python -m evaluation.impact_eval --db bodhsetu_hackathon --out evaluation/impact-eval/<date>.json
 ```
 
 | Pair | Source PDFs (git-ignored) | Changes labelled |

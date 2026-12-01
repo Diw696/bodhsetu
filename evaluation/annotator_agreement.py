@@ -380,7 +380,7 @@ def run_agreement(
 
 def format_report(payload: Dict[str, object]) -> str:
     lines = [
-        "NiyamSetu inter-annotator agreement (E1)",
+        "BodhSetu inter-annotator agreement (E1)",
         f"generated : {payload['generated_at']}",
         f"tolerance : +/-{payload['tolerance_chars']} characters",
         "",

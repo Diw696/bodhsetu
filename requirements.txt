@@ -1,4 +1,4 @@
-# NiyamSetu backend - Phase 1 (PDF ingestion) + Phase 2 (segmentation)
+# BodhSetu backend - Phase 1 (PDF ingestion) + Phase 2 (segmentation)
 #
 # Deliberately minimal. Every line is pinned so the five of us run the same
 # code. Add a package only with a written justification (CLAUDE.md §24 rule 5),

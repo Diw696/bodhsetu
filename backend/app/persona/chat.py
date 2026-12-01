@@ -23,7 +23,7 @@ from backend.app.persona.rules import SCHEMES, Known, evaluate, known_values, sc
 from rag_module.followup import contextualize
 from rag_module.personalization import occupation_key
 
-logger = logging.getLogger("niyamsetu.persona")
+logger = logging.getLogger("bodhsetu.persona")
 
 __all__ = ["PersonaTurn", "persona_turn", "is_eligibility_question"]
 

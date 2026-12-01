@@ -1,7 +1,7 @@
 """The API against a **real PostgreSQL database and the real pipeline**.
 
 Everything here is marked ``@pytest.mark.integration`` and skips when
-``NIYAMSETU_TEST_DATABASE_URL`` is unset. That marker is the answer to "was
+``BODHSETU_TEST_DATABASE_URL`` is unset. That marker is the answer to "was
 this verified against a database, or mocked?" — ``test_api.py`` carries it
 nowhere, this module carries it everywhere.
 
@@ -14,7 +14,7 @@ What these tests cover that the mocked ones cannot:
 * that a clause retrieved over HTTP still resolves from its stored offsets,
   which is the project's load-bearing guarantee carried one layer further out.
 
-They run against the throwaway ``niyamsetu_test`` database, which is truncated
+They run against the throwaway ``bodhsetu_test`` database, which is truncated
 at the start of the module. ``assert_is_test_url`` refuses a database whose
 name lacks ``test``, so this cannot touch the development corpus.
 """
@@ -87,7 +87,7 @@ def api_db() -> str:
     """A migrated, empty throwaway database."""
     url = resolve_test_database_url()
     if not url:
-        pytest.skip("NIYAMSETU_TEST_DATABASE_URL is not set; see .env.example")
+        pytest.skip("BODHSETU_TEST_DATABASE_URL is not set; see .env.example")
     assert_is_test_url(url)
     _create_database_if_missing(url)
     try:
