@@ -619,17 +619,17 @@ Honest and load-bearing — see `backend/docs/final-backend-evaluation.md` §9 f
 <a href="https://github.com/Shivambharti28">
   <img src="https://img.shields.io/badge/Shivam%20Bharti-34d399?style=for-the-badge&logo=github&logoColor=white" alt="Shivam Bharti"/>
 </a>
-<a href="https://github.com/Rajat6125">
+<!-- <a href="https://github.com/Rajat6125">
   <img src="https://img.shields.io/badge/Rajat-f59e0b?style=for-the-badge&logo=github&logoColor=white" alt="Rajat"/>
 </a>
 <a href="https://github.com/mechapaia">
   <img src="https://img.shields.io/badge/Mechapaia-f43f5e?style=for-the-badge&logo=github&logoColor=white" alt="Mechapaia"/>
-</a>
+</a> -->
 <br/>
 
-| Rohit Sharma | Diwarka Kaushik | Shivam Bharti | Rajat | Mechapaia |
-|:---:|:---:|:---:|:---:|:---:|
-| 🧑‍💻 | 🧑‍💻 | 🧑‍💻 | 🧑‍💻 | 🧑‍💻 |
+| Rohit Sharma | Diwarka Kaushik | Shivam Bharti |
+|:---:|:---:|:---:|
+| 🧑‍💻 | 🧑‍💻 | 🧑‍💻 |
 
 
 <p align="center">
