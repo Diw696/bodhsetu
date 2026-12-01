@@ -116,7 +116,8 @@ async def _warm_up_lifespan(_: FastAPI):
     # A background thread: the server accepts requests while this runs.
     if os.environ.get("NIYAMSETU_RAG_WARMUP", "1").strip().lower() not in {"0", "false", "no", "off"}:
         threading.Thread(target=_warm_up_ask, name="ask-warm-up", daemon=True).start()
-    # Off by default: checking official sites on a timer is a choice.
+    # Policy Watch is not a citizen-facing feature for now, so the background
+    # re-check is off unless NIYAMSETU_WATCH_INTERVAL_HOURS is set above 0.
     try:
         hours = float(os.environ.get("NIYAMSETU_WATCH_INTERVAL_HOURS", "0") or 0)
     except ValueError:

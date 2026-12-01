@@ -44,8 +44,11 @@ PAIRS = {
 }
 
 PERSONAS = {
+    # Land ownership deliberately unknown. Education and income are carried but no
+    # rule reads them yet: signup income is not family income (assessor.py).
     "rohit": ({"primary_occupation": "Farmer", "state": "Rajasthan", "district": "Jodhpur",
-               "residence_area": "Rural", "age_group": "18–25"}, {}),
+               "residence_area": "Rural", "age_group": "18–25", "education_level": "Higher secondary",
+               "income_band": "Below ₹1 lakh"}, {}),
     "rohit_no_nri_owns_land": ({"primary_occupation": "Farmer", "state": "Rajasthan", "district": "Jodhpur",
                                 "age_group": "18–25"}, {"nri_family": "no", "owns_farmland": "yes"}),
     "student_pb": ({"primary_occupation": "Student", "state": "Punjab", "age_group": "18–25"}, {}),

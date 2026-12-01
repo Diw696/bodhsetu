@@ -461,3 +461,75 @@ def test_compare_to_impact_to_stored_assessment_on_postgres(tmp_path):
             conn.execute(text("DELETE FROM impact_assessments WHERE user_contact IN (:a, :b)"), {"a": a, "b": b})
             conn.execute(text("DELETE FROM change_impacts WHERE base_version_id=:x AND compare_version_id=:y"),
                          {"x": base, "y": compare})
+
+
+# --------------------------------------------------------------------------- #
+# H. The orchestrator: stages in order, evidence gate, graceful failure
+# --------------------------------------------------------------------------- #
+
+ROHIT = Person({"primary_occupation": "Farmer", "state": "Rajasthan", "district": "Jodhpur",
+                "residence_area": "Rural", "age_group": "18–25"}, {})
+
+
+def test_evidence_gate_downgrades_a_claim_whose_evidence_did_not_verify():
+    from backend.app.impact.pipeline import evidence_gate
+
+    impact = one(BENEFIT_RJ)
+    a = assess(impact, ROHIT, scheme_groups=impact.scheme_groups)
+    assert a.verdict in ("DIRECT_IMPACT", "POSSIBLE_IMPACT")
+    kept, stats = evidence_gate([(impact, a)])
+    assert kept[0].verdict == a.verdict and stats["downgraded"] == 0
+
+    broken = impact.model_copy(update={"evidence": [e.model_copy(update={"verified": False}) for e in impact.evidence]})
+    gated, stats = evidence_gate([(broken, a)])
+    assert gated[0].verdict == "INSUFFICIENT_EVIDENCE" and stats["downgraded"] == 1
+    assert gated[0].evidence_ids == [] and "could not be verified" in gated[0].reason
+
+
+def test_the_orchestrator_runs_every_stage_in_order_and_explains_last():
+    from backend.app.impact.pipeline import evidence_gate, run_pipeline
+
+    impacts = impacts_of(BENEFIT_RJ, NRI)
+
+    class Service:
+        provider = None
+        usage = {"llm_calls": 0, "prompt_tokens": 0, "completion_tokens": 0}
+        timings = {"extract_ms": 3.0, "assess_ms": 1.0, "evidence_ms": 0.1}
+
+        def assess_pair(self, contact, person, base, compare, hidden=frozenset()):
+            out, gate = evidence_gate([(i, assess(i, person, scheme_groups=i.scheme_groups)) for i in impacts])
+            return impacts, out, {"cached": False, "evidence_check": gate}
+
+    _, assessments, _, explanation, trace = run_pipeline(Service(), "", ROHIT, "VER-1", "VER-2", explain=True,
+                                                         first_name="Rohit")
+    assert [s.name for s in trace.stages] == ["comparison+change_intelligence+affected_groups", "personal_impact",
+                                              "evidence_check", "explanation"]
+    assert trace.stages[1].detail["decided_by"] == "rules"
+    assert trace.stages[2].detail["changes"] == 2
+    assert explanation["status"] == "rules" and explanation["text"].startswith("Rohit, ")
+    assert trace.model_calls == 0                                       # no provider, no model call
+    # The NRI exclusion needs a fact Rohit has not given: possible, never direct.
+    nri = next(a for i, a in zip(impacts, assessments) if "Non-resident" in (i.evidence[0].quote if i.evidence else ""))
+    assert nri.verdict != "DIRECT_IMPACT"
+
+
+def test_a_failed_explanation_leaves_the_verdicts_standing(monkeypatch):
+    from backend.app.impact import pipeline
+
+    impacts = impacts_of(BENEFIT_RJ)
+
+    class Service:
+        provider = object()
+        usage = {"llm_calls": 0, "prompt_tokens": 0, "completion_tokens": 0}
+        timings = {}
+
+        def assess_pair(self, *a, **k):
+            return impacts, [assess(impacts[0], ROHIT, scheme_groups=impacts[0].scheme_groups)], {}
+
+    def boom(*a, **k):
+        raise RuntimeError("model down")
+
+    monkeypatch.setattr(pipeline, "explain_impacts", boom)
+    _, assessments, _, explanation, trace = pipeline.run_pipeline(Service(), "", ROHIT, "V", "W", explain=True)
+    assert explanation is None and trace.stages[-1].status == "failed"
+    assert assessments[0].verdict in ("DIRECT_IMPACT", "POSSIBLE_IMPACT")

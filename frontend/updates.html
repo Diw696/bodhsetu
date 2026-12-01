@@ -20,6 +20,17 @@
             box-shadow: 0 16px 40px -34px rgba(20,33,28,0.4); }
     .picker { display: grid; grid-template-columns: 1.4fr 1fr auto 1fr auto; gap: 12px; align-items: end; }
     .picker .arrow { padding-bottom: 10px; color: var(--muted); }
+    .upload-card { margin-top: 14px; }
+    .upload-card summary { cursor: pointer; font-weight: 600; }
+    .upload-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+    .upload-grid .full { grid-column: 1 / -1; }
+    .upload-grid label { display: block; font-size: 0.8rem; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+    .upload-side { border: 1px solid var(--line, #e3e1da); border-radius: 12px; padding: 12px; display: grid; gap: 8px; }
+    .pipeline-steps { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 4px; font-size: 0.88rem; }
+    .pipeline-steps li::before { content: '○ '; color: var(--muted); }
+    .pipeline-steps li.done::before { content: '✓ '; color: var(--accent, #1f5c46); }
+    .pipeline-steps li.active { font-weight: 600; }
+    @media (max-width: 720px) { .upload-grid { grid-template-columns: 1fr; } }
     .picker label { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
     .hint-line { color: var(--muted); font-size: 0.85rem; margin-top: 8px; }
 
@@ -213,10 +224,38 @@
       <div id="pairNote"></div>
     </div>
 
+    <details class="card upload-card" id="uploadCard">
+      <summary>Have two versions as PDFs? Upload them and compare</summary>
+      <form id="uploadForm">
+        <div class="upload-grid">
+          <div class="full"><label for="uName">Policy name</label>
+            <input id="uName" required maxlength="200" placeholder="e.g. PM-KISAN Operational Guidelines"></div>
+          <div class="upload-side">
+            <strong>Older version</strong>
+            <div><label for="uOld">PDF</label><input id="uOld" type="file" accept="application/pdf,.pdf" required></div>
+            <div><label for="uOldDate">Publication date (optional)</label><input id="uOldDate" type="date"></div>
+          </div>
+          <div class="upload-side">
+            <strong>Newer version</strong>
+            <div><label for="uNew">PDF</label><input id="uNew" type="file" accept="application/pdf,.pdf" required></div>
+            <div><label for="uNewDate">Publication date (optional)</label><input id="uNewDate" type="date"></div>
+          </div>
+        </div>
+        <div style="margin-top:14px"><button type="submit" id="uSubmit">Upload and compare</button></div>
+        <ol class="pipeline-steps" id="uSteps" hidden>
+          <li data-k="old">Reading the older version</li>
+          <li data-k="new">Reading the newer version</li>
+          <li data-k="cmp">Finding what changed</li>
+          <li data-k="you">Working out what it means for you</li>
+        </ol>
+        <div id="uResult"></div>
+      </form>
+    </details>
+
     <div id="emptyPanel" style="margin-top:22px">
       <div class="note">
         <h2>Choose two versions to compare</h2>
-        <p>Add the older version of a policy, then add the newer one as a new version of the same policy (Policy Watch → “A new issue arrived”, or the same document group in Add a policy).</p>
+        <p>Pick a policy above, or upload an older and a newer PDF of the same policy below.</p>
       </div>
     </div>
 
@@ -446,6 +485,9 @@
         $('pairHint').textContent = 'Each of your policies has only one version, so there is nothing to compare yet.';
         $('run').disabled = true;
       }
+      // A link with ?base=…&compare=… opens the policy that owns those versions.
+      const linked = param('base') && payload.documents.find((d) => (d.versions || []).some((v) => v.version_id === param('base')));
+      if (linked && !state.documentId) state.documentId = linked.document_id;
       const wanted = state.documentId && payload.documents.some((d) => d.document_id === state.documentId)
         ? state.documentId : (comparable.length ? comparable[0].document_id : payload.documents[0].document_id);
       picker.value = wanted;
@@ -1109,6 +1151,22 @@
         panel.appendChild(el('p', 'fine', ex.status === 'verified'
           ? 'Written by the AI model from the verdicts above, then checked: no unknown references, no unsupported figures, no claim stronger than its verdict.'
           : 'Written by fixed rules from the verdicts above' + (ex.status === 'rules_fallback' ? ' (the AI draft failed a check).' : '.')));
+        const pipe = data.pipeline;
+        if (pipe && pipe.stages) {
+          const names = { 'comparison+change_intelligence+affected_groups': 'Compare, read each change, find who it names',
+            personal_impact: 'Match against your profile (fixed rules)', evidence_check: 'Check every source passage',
+            explanation: 'Write the explanation' };
+          const how = el('details', 'fine');
+          how.appendChild(el('summary', null, `How this was worked out · ${(pipe.total_ms / 1000).toFixed(1)} s · ${plural(pipe.model_calls, 'AI call')}`));
+          const list = el('ol', 'pipeline-steps');
+          pipe.stages.forEach((st) => {
+            const li = el('li', st.status === 'failed' || st.status === 'skipped' ? '' : 'done',
+              `${names[st.name] || st.name} — ${st.status}, ${Math.round(st.ms)} ms` + (st.model_calls ? `, ${plural(st.model_calls, 'AI call')}` : ''));
+            list.appendChild(li);
+          });
+          how.appendChild(list);
+          panel.appendChild(how);
+        }
         box.appendChild(panel);
       } catch (err) {
         showError(box, err, 'the explanation');
@@ -1350,6 +1408,72 @@
     $('hideHeadings').addEventListener('change', (e) => { state.hideHeadings = e.target.checked; if (state.current) renderChanges(state.current); });
     $('hideSpacing').addEventListener('change', (e) => { state.hideSpacing = e.target.checked; if (state.current) renderChanges(state.current); });
     $('onlyUnsure').addEventListener('change', (e) => { state.onlyUnsure = e.target.checked; if (state.current) runComparison(0); });
+
+    // ---- Upload two versions, then compare them -----------------------------
+    function uStep(key, status) {
+      document.querySelectorAll('#uSteps li').forEach((li) => {
+        if (li.dataset.k === key) { li.className = status; }
+      });
+    }
+    async function ingestOne(file, name, group, label, date) {
+      const body = new FormData();
+      body.append('file', file);
+      body.append('title', name);
+      body.append('document_group', group);
+      body.append('version_label', label);
+      if (date) body.append('publication_date', date);
+      return api('/documents/ingest', { method: 'POST', body: body });
+    }
+    $('uploadForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const name = $('uName').value.trim();
+      const older = $('uOld').files[0];
+      const newer = $('uNew').files[0];
+      const out = $('uResult');
+      clear(out);
+      if (!name || !older || !newer) return;
+      if (older.name === newer.name && older.size === newer.size) {
+        out.appendChild(noteNode(null, 'These look like the same file', 'Choose the older and the newer version of the policy.'));
+        return;
+      }
+      const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'policy';
+      const group = 'cmp-' + slug + '-' + Date.now().toString(36);
+      const oldDate = $('uOldDate').value, newDate = $('uNewDate').value;
+      if (oldDate && newDate && oldDate > newDate) {
+        out.appendChild(noteNode(null, 'Dates are the wrong way round', 'The older version has a later date than the newer one.'));
+        return;
+      }
+      $('uSubmit').disabled = true;
+      $('uSteps').hidden = false;
+      document.querySelectorAll('#uSteps li').forEach((li) => { li.className = ''; });
+      try {
+        uStep('old', 'active');
+        const a = await ingestOne(older, name, group, oldDate || 'Older version', oldDate);
+        uStep('old', 'done'); uStep('new', 'active');
+        const b = await ingestOne(newer, name, group, newDate || 'Newer version', newDate);
+        uStep('new', 'done');
+        if (!a.version_id || !b.version_id) throw new Error('missing version');
+        if (a.status === 'skipped_duplicate' || b.status === 'skipped_duplicate' || a.document_id !== b.document_id) {
+          out.appendChild(noteNode(null, 'One of these files is already in your library',
+            'It belongs to another policy, so the two cannot be paired automatically. Pick that policy in the list above instead.'));
+          await loadOptions();
+          return;
+        }
+        uStep('cmp', 'active');
+        state.documentId = b.document_id;
+        await loadOptions();
+        $('fBase').value = a.version_id;
+        $('fCompare').value = b.version_id;
+        describePair();
+        $('uploadCard').open = false;
+        uStep('cmp', 'done'); uStep('you', 'done');
+        $('run').click();
+      } catch (err) {
+        showError(out, err, 'this upload');
+      } finally {
+        $('uSubmit').disabled = false;
+      }
+    });
 
     loadOptions();
   </script>

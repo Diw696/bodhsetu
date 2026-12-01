@@ -24,7 +24,7 @@ from backend.app.api.dependencies import Repository, get_repository
 from backend.app.api.errors import ApiError
 from backend.app.api.visibility import hidden_document_ids, viewer_contact
 from backend.app.impact.assessor import Person
-from backend.app.impact.explainer import explain_impacts
+from backend.app.impact.pipeline import run_pipeline
 from backend.app.impact.schemas import ChangeImpact, ImpactAssessment
 from backend.app.impact.service import ImpactNotFound, ImpactService, missing_summary, relevant, summarise_verdicts
 
@@ -79,7 +79,8 @@ def item_payload(impact: ChangeImpact, a: ImpactAssessment) -> Dict[str, Any]:
     }
 
 
-def _run(request: Request, repository: Repository, base: str, compare: str, *, with_model: bool = True):
+def _run(request: Request, repository: Repository, base: str, compare: str, *, with_model: bool = True,
+         explain: bool = False):
     url = getattr(repository, "url", None)
     contact, person = person_for(request, url)
     service = build_service(repository, with_model=with_model)
@@ -87,11 +88,14 @@ def _run(request: Request, repository: Repository, base: str, compare: str, *, w
     from backend.app.comparison.service import ComparisonNotFound, InvalidComparison
 
     try:
-        impacts, assessments, meta = service.assess_pair(contact, person, base, compare, hidden=hidden)
+        impacts, assessments, meta, explanation, trace = run_pipeline(
+            service, contact, person, base, compare, hidden=hidden, explain=explain,
+            first_name=get_first_name(request) if contact else None)
     except ImpactNotFound:
         raise ApiError("VERSION_NOT_FOUND", "No such version.", status.HTTP_404_NOT_FOUND) from None
     except (InvalidComparison, ComparisonNotFound) as exc:
         raise ApiError("VALIDATION_ERROR", str(exc), status.HTTP_422_UNPROCESSABLE_CONTENT) from None
+    meta = {**meta, "pipeline": trace.model_dump(), "explanation": explanation}
     return contact, person, service, impacts, assessments, meta
 
 
@@ -121,7 +125,8 @@ def pair_impact(
         "items": items, "profile": _profile_view(person, assessments),
         "meta": {**{k: v for k, v in meta.items() if k in ("cached", "reused_assessments", "new_assessments", "rejected")},
                  "timings_ms": {**service.timings, "total": round((time.perf_counter() - started) * 1000, 1)},
-                 "usage": service.usage, "stored": bool(contact) and service.store.ready},
+                 "usage": service.usage, "stored": bool(contact) and service.store.ready,
+                 "pipeline": meta.get("pipeline")},
     }
 
 
@@ -133,12 +138,10 @@ class PairIn(BaseModel):
 
 @impact_router.post("/explain", summary="The verified verdicts, explained in plain words")
 def explain(body: PairIn, request: Request, repository: Repository = Depends(get_repository)) -> Dict[str, Any]:
-    contact, person, service, impacts, assessments, _ = _run(request, repository, body.base_version_id,
-                                                             body.compare_version_id)
-    result = explain_impacts(list(zip(impacts, assessments)), service.provider,
-                             first_name=get_first_name(request) if contact else None,
-                             profile=person.profile, missing=missing_summary(assessments))
-    return {"explanation": result, "counts": summarise_verdicts(assessments)}
+    contact, person, service, impacts, assessments, meta = _run(request, repository, body.base_version_id,
+                                                                body.compare_version_id, explain=True)
+    return {"explanation": meta.get("explanation") or {"text": "", "status": "failed", "markers": {}},
+            "counts": summarise_verdicts(assessments), "pipeline": meta.get("pipeline")}
 
 
 class DismissIn(PairIn):

@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import logging
+import os
+from urllib.parse import urlparse
 from datetime import date
 from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile, status
 from pydantic import BaseModel, ConfigDict, Field
 
+from backend.app.api.auth import get_ask_profile
 from backend.app.api.dependencies import Repository, Settings, get_repository, get_settings
 from backend.app.api.errors import ApiError
 from backend.app.api.visibility import can_modify, can_see, hidden_document_ids
@@ -42,11 +45,38 @@ def _summary(document_id: str, contact: str, url: Optional[str]) -> Optional[Dic
     except LookupError:
         return None
     versions = document["versions"]
+    source = document["source_url"]
     return {"document_id": document_id, "title": document["title"], "version_count": len(versions),
             "current_version": versions[0]["version_id"] if versions else None,
             "current_date": versions[0]["publication_date"] if versions else None,
-            "has_official_source": bool(document["source_url"]),
+            "category": document.get("document_type") or None,
+            "department": document.get("department") or None,
+            "has_official_source": bool(source),
+            # Plain monitoring status: only an allowlisted official address is
+            # checked automatically. Never claim a check that does not happen.
+            "monitoring": "automatic" if source and _interval_hours() > 0 else
+                          "official_source_manual" if source else "manual",
+            "source_host": urlparse(source).hostname if source else None,
             "can_add_issue": can_modify(document_id, contact, url)}
+
+
+def _interval_hours() -> float:
+    try:
+        return float(os.environ.get("NIYAMSETU_WATCH_INTERVAL_HOURS", "0") or 0)
+    except ValueError:
+        return 0.0
+
+
+def _why_relevant(title: str, profile: Dict[str, str]) -> Optional[str]:
+    """'About farmers, like you' -- from the title's words and the signup occupation."""
+    from backend.app.impact.lexicon import find_groups, label_of, occupation_groups
+    from rag_module.personalization import occupation_key
+
+    if not profile.get("primary_occupation"):
+        return None
+    mine = set(occupation_groups(occupation_key(profile)))
+    named = [k for k, _, inter in find_groups(title or "") if not inter and k in mine]
+    return f"About {label_of(named[0]).lower()}, like you" if named else None
 
 
 @watch_router.get("", summary="Followed documents, alerts and recent runs")
@@ -65,11 +95,17 @@ def overview(request: Request, repository: Repository = Depends(get_repository))
                 followed.append({**item, "last_checked_at": row["last_checked_at"]})
         taken = {f["document_id"] for f in followed}
         listing = repository.list_documents(limit=100, offset=0, sort="public_id")
-        available = [{"document_id": d["document_id"], "title": d.get("title")}
+        profile = get_ask_profile(request)
+        available = [{"document_id": d["document_id"], "title": d.get("title"),
+                      "category": d.get("document_type"), "department": d.get("department"),
+                      "version_count": d.get("version_count"),
+                      "why": _why_relevant(f"{d.get('title') or ''} {d.get('department') or ''}", profile)}
                      for d in listing.get("items", [])
                      if d["document_id"] not in hidden and d["document_id"] not in taken]
+        available.sort(key=lambda d: d["why"] is None)
         alerts = [a for a in store.alerts(contact) if a["document_public_id"] not in hidden]
         return {"agents": list(AGENTS), "following": followed, "available": available,
+                "check_interval_hours": _interval_hours(),
                 "alerts": alerts, "unread": sum(1 for a in alerts if not a["read_at"]),
                 "runs": store.runs(contact)}
     except Exception as exc:  # noqa: BLE001

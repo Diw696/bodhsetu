@@ -159,7 +159,13 @@ class ImpactService:
         if contact:
             self.store.save_assessments(contact, fresh)
         self.timings["assess_ms"] = round((time.perf_counter() - started) * 1000, 1)
-        meta.update({"reused_assessments": reused, "new_assessments": len(fresh)})
+        # Evidence check: no relevance claim may rest on an unverified passage.
+        from backend.app.impact.pipeline import evidence_gate
+
+        gate_started = time.perf_counter()
+        out, gate = evidence_gate(list(zip(impacts, out)))
+        self.timings["evidence_ms"] = round((time.perf_counter() - gate_started) * 1000, 1)
+        meta.update({"reused_assessments": reused, "new_assessments": len(fresh), "evidence_check": gate})
         return impacts, out, meta
 
     # ------------------------------------------------------------ briefing

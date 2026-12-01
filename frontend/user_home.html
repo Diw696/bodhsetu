@@ -143,11 +143,6 @@
 
       <div class="stack">
         <div class="panel">
-          <h2>Policies you watch</h2>
-          <p class="sub">When a new issue of one of these arrives, BodhSetu compares it and tells you here.</p>
-          <div id="watching"><p class="empty">Loading…</p></div>
-        </div>
-        <div class="panel">
           <h2>Your impact summary</h2>
           <p class="sub">Across the latest version of each of your policies.</p>
           <div id="impactSummary"><p class="empty">Loading…</p></div>
@@ -234,12 +229,6 @@
       const rows = [];
       let briefing = null;
       try {
-        const watch = await api('/watch');
-        renderWatching(watch.following || []);
-      } catch (err) {
-        renderWatching(null, err);
-      }
-      try {
         briefing = await api('/impact/briefing');
       } catch (err) { briefing = null; }
       clear(box);
@@ -262,7 +251,7 @@
         'updates.html?base=' + encodeURIComponent(p.base_version_id) + '&compare=' + encodeURIComponent(p.compare_version_id),
         'New version', p.title, 'None of its changes is shown to concern your profile · see what changed')));
       if (!rows.length) {
-        emptyNote(box, 'No policy in your collection has a second version yet. Add a policy, then add its newer issue under Policy Watch, and what it means for you appears here.',
+        emptyNote(box, 'No policy in your collection has a second version yet. Upload an older and a newer version of a policy under What changed, and what it means for you appears here.',
           'Add a policy', 'add-document.html');
         return;
       }
@@ -298,22 +287,6 @@
       }
     }
 
-    function renderWatching(items, err) {
-      const box = $('watching');
-      clear(box);
-      if (err) {
-        emptyNote(box, err.status === 401 ? 'Sign in to watch policies.' : 'Policy Watch could not be reached.',
-          err.status === 401 ? 'Sign in' : null, 'login.html');
-        return;
-      }
-      if (!items.length) {
-        emptyNote(box, 'You are not watching any policy yet.', 'Choose policies to watch', 'watch.html');
-        return;
-      }
-      items.slice(0, 5).forEach((f) => box.appendChild(changeRow(
-        'watch.html', 'Watching', f.title || f.document_id,
-        f.last_checked_at ? 'Last checked ' + fmtDate(f.last_checked_at) : 'Not checked yet')));
-    }
 
     (async function collection() {
       const box = $('stats');

@@ -171,6 +171,10 @@ def _run(job: WatchJob, tools: WatchTools, trace: _Trace) -> Dict[str, Any]:
     if not table["rows"]:
         return trace.end("no_change", {"reason": "no substantive change", "old_version_id": old_id,
                                        "new_version_id": new_id})
+    if all(r.get("tier") == "minor" for r in table["rows"]):
+        # Spelling, capitalisation, web addresses: stored and comparable, but nobody is alerted.
+        return trace.end("no_change", {"reason": "only wording or formatting changed",
+                                       "old_version_id": old_id, "new_version_id": new_id})
 
     # 5. Impact extractor: who each verified change concerns, and how (rules first).
     trace.start("Impact extractor", "Working out whom each change concerns")

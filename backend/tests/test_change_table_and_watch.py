@@ -411,3 +411,27 @@ def test_with_the_impact_engine_followers_hear_why_and_holders_only_when_it_conc
     assert told["farmer@x.in"]["surfaced_because"].startswith("a change may concern")
     assert told["student@x.in"]["mentions_you"] == 0 and told["student@x.in"]["surfaced_because"] == "you follow this policy"
     assert "may concern you" in [a[3] for a in world.alerts if a[0] == "farmer@x.in"][0]
+
+
+def test_a_new_issue_with_only_wording_changes_alerts_nobody():
+    """Spelling, capitalisation or a web address is stored and comparable, never an alert."""
+    world = World(items=[modified("Visit (http://pmkisan.nic.in) for the farmer list.",
+                                  "Visit (http://pmkisan.gov.in) for the farmer list.")])
+    outcome = run_watch(job(), world.tools())
+    assert outcome["status"] == "no_change"
+    assert outcome["result"]["reason"] in ("only wording or formatting changed", "no substantive change")
+    assert world.alerts == []
+
+
+def test_my_policies_relevance_hint_and_check_interval(monkeypatch):
+    from backend.app.watch.api import _interval_hours, _why_relevant
+
+    farmer = {"primary_occupation": "Farmer"}
+    assert _why_relevant("Operational guidelines for farmers", farmer) == "About farmers, like you"
+    assert _why_relevant("Operational guidelines for farmers", {"primary_occupation": "Student"}) is None
+    assert _why_relevant("Lead Bank Scheme", farmer) is None           # a bank is not the reader's group
+    assert _why_relevant("Anything", {}) is None
+    monkeypatch.delenv("NIYAMSETU_WATCH_INTERVAL_HOURS", raising=False)
+    assert _interval_hours() == 0.0                                   # Watch is off by default (not citizen-facing)
+    monkeypatch.setenv("NIYAMSETU_WATCH_INTERVAL_HOURS", "24")
+    assert _interval_hours() == 24.0                                  # and can be switched back on

@@ -334,7 +334,6 @@ function removeSaved(item) {
 const NAV = [
   { href: 'user_home.html', label: 'Briefing', key: 'home' },
   { href: 'updates.html', label: 'What changed', key: 'updates' },
-  { href: 'watch.html', label: 'Policy Watch', key: 'watch' },
   { href: 'explore.html', label: 'Library', key: 'explore' },
   { href: 'chat.html', label: 'Ask', key: 'ask' },
   { href: 'persona.html', label: 'My profile', key: 'persona' },
