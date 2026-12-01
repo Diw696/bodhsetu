@@ -539,3 +539,69 @@ def describe_configuration(settings: Any) -> Dict[str, Any]:
             set(_OPENAI_COMPATIBLE_DEFAULTS) | {"ollama", "auto", "none"}
         ),
     }
+
+
+# --------------------------------------------------------------------------- #
+# Fallback: a second provider used only when the first one fails.
+# --------------------------------------------------------------------------- #
+
+#: Gemini's OpenAI-compatible endpoint: same request shape, same client, no SDK.
+GEMINI_OPENAI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
+DEFAULT_FALLBACK_MODEL = "gemini-2.5-flash"
+
+
+class FallbackProvider(BaseLLMProvider):
+    """Try ``primary``; on a provider failure (quota, outage, timeout) try ``fallback`` once.
+
+    An invalid *answer* is not retried on the other model: that is a content
+    problem for the caller's own checks, not an availability problem. The
+    returned ``LLMResult.provider``/``model`` say which one actually answered.
+    """
+
+    name = "fallback"
+
+    def __init__(self, primary: BaseLLMProvider, fallback: BaseLLMProvider) -> None:
+        self.primary = primary
+        self.fallback = fallback
+        self.last_failover: Optional[str] = None
+
+    @property
+    def model(self) -> str:  # what callers display as "the model"
+        return getattr(self.primary, "model", "")
+
+    def complete(self, system_prompt: str, user_prompt: str, *, temperature: float = 0.0,
+                 max_tokens: int = 800, timeout_seconds: float = 60.0) -> LLMResult:
+        try:
+            self.last_failover = None
+            return self.primary.complete(system_prompt, user_prompt, temperature=temperature,
+                                         max_tokens=max_tokens, timeout_seconds=timeout_seconds)
+        except (ProviderUnavailable, GenerationTimeout) as exc:
+            self.last_failover = type(exc).__name__
+            logger.warning("primary model failed (%s); using the fallback model", type(exc).__name__)
+            return self.fallback.complete(system_prompt, user_prompt, temperature=temperature,
+                                          max_tokens=max_tokens, timeout_seconds=timeout_seconds)
+
+    def health(self) -> bool:
+        return self.primary.health() or self.fallback.health()
+
+
+def fallback_from_env() -> Optional[BaseLLMProvider]:
+    """The optional second provider: Gemini when ``GEMINI_API_KEY`` is set, else None."""
+    if os.environ.get("NIYAMSETU_FALLBACK_PROVIDER", "gemini").strip().lower() in {"", "none", "off"}:
+        return None
+    key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not key:
+        return None
+    return OpenAICompatibleProvider(api_key=key,
+                                    model=os.environ.get("NIYAMSETU_FALLBACK_MODEL", "").strip() or DEFAULT_FALLBACK_MODEL,
+                                    base_url=GEMINI_OPENAI_BASE_URL)
+
+
+def with_fallback(primary: Optional[BaseLLMProvider]) -> Optional[BaseLLMProvider]:
+    """Wrap the configured provider with the optional fallback (or use the fallback alone)."""
+    second = fallback_from_env()
+    if second is None or isinstance(primary, (MockProvider, FallbackProvider)):
+        return primary
+    if primary is None:
+        return second
+    return FallbackProvider(primary, second)

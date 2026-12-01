@@ -208,6 +208,10 @@ class AskService:
             except LLMError as exc:
                 self._provider_error = str(exc)
                 provider = None
+            # The optional second provider (Gemini), used only when the first fails.
+            from rag_module.generation.providers import with_fallback
+
+            provider = with_fallback(provider)
 
         if provider is None:
             self._provider = None

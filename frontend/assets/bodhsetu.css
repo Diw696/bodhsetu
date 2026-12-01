@@ -505,3 +505,42 @@ del { background: #f2e2de; color: var(--removed); }
   .change-table td::before { content: attr(data-label); display: block; font-size: 0.68rem; text-transform: uppercase; color: var(--muted); }
 }
 
+
+/* ------------------------------------------------------------------ motion
+ * Subtle, palette-only motion. Everything below is switched off for people
+ * who ask their system for reduced motion. No new colours are introduced:
+ * every value is a token from :root above. */
+
+@keyframes bs-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes bs-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes bs-spin { to { transform: rotate(360deg); } }
+@keyframes bs-pulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+
+main.site, main.wide, main.cmp { animation: bs-fade .35s ease-out both; }
+.card, .panel, .note { animation: bs-rise .4s cubic-bezier(.2,.7,.2,1) both; }
+.card:nth-child(2), .panel:nth-child(2) { animation-delay: .04s; }
+.card:nth-child(3), .panel:nth-child(3) { animation-delay: .08s; }
+.card:nth-child(4), .panel:nth-child(4) { animation-delay: .12s; }
+.card:nth-child(n+5) { animation-delay: .16s; }
+.card { transition: box-shadow .2s ease, transform .2s ease, border-color .2s ease; }
+a.card:hover, .card.hoverable:hover { transform: translateY(-2px); box-shadow: 0 10px 24px -18px rgba(20, 33, 28, .45); }
+button, .btn { transition: background-color .15s ease, color .15s ease, box-shadow .15s ease, transform .1s ease; }
+button:active:not(:disabled), .btn:active { transform: translateY(1px); }
+details > summary { cursor: pointer; }
+details[open] > *:not(summary) { animation: bs-rise .25s ease-out both; }
+.spinner { display: inline-block; width: 14px; height: 14px; border-radius: 50%; vertical-align: -2px;
+  border: 2px solid var(--line); border-top-color: var(--accent); animation: bs-spin .8s linear infinite; }
+.pulse { animation: bs-pulse 1.4s ease-in-out infinite; }
+.reveal { animation: bs-rise .45s cubic-bezier(.2,.7,.2,1) both; }
+
+/* Status chips for discovered documents and citation checks. */
+.status-chip { display: inline-flex; align-items: center; gap: 6px; font-size: .78rem; font-weight: 600;
+  padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); background: #fff; }
+.status-chip::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.status-chip.ok { color: var(--accent); border-color: rgba(31, 90, 69, .35); background: rgba(31, 90, 69, .06); }
+.status-chip.warn { color: var(--modified); border-color: rgba(138, 106, 31, .35); background: rgba(138, 106, 31, .06); }
+.status-chip.bad { color: var(--removed); border-color: rgba(138, 59, 47, .35); background: rgba(138, 59, 47, .06); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

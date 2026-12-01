@@ -112,6 +112,9 @@ def save_fact(body: FactIn, request: Request, store: FactStore = Depends(get_fac
                       source="chat" if from_chat else "manual",
                       said=offered["said"] if from_chat else None)
         _invalidate_impacts(store, contact)
+        from backend.app.supervisor.audit import record_event
+
+        record_event("profile_updated", contact, store._url, reason=body.key)  # the key, never the value
         return _payload(store, contact)
     except Exception as exc:  # noqa: BLE001
         raise _storage_failed(exc) from exc

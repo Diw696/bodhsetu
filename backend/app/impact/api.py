@@ -96,7 +96,33 @@ def _run(request: Request, repository: Repository, base: str, compare: str, *, w
     except (InvalidComparison, ComparisonNotFound) as exc:
         raise ApiError("VALIDATION_ERROR", str(exc), status.HTTP_422_UNPROCESSABLE_CONTENT) from None
     meta = {**meta, "pipeline": trace.model_dump(), "explanation": explanation}
+    _audit(contact, url, trace, explanation, base, compare)
     return contact, person, service, impacts, assessments, meta
+
+
+def _audit(contact: str, url: Optional[str], trace, explanation, base: str, compare: str) -> None:
+    from backend.app.supervisor.audit import RunRecord, StepRecord, account_ref, new_request_id, record_event, record_run
+
+    stages = trace.stages
+    evidence = next((s.detail for s in stages if s.name == "evidence_check"), {}) or {}
+    run = RunRecord(
+        request_id=new_request_id(), account_ref=account_ref(contact), operation="impact",
+        intents=["impact"] + (["explain"] if explanation is not None else []),
+        steps=[StepRecord(name=s.name, agent="Impact pipeline", status=s.status, ms=s.ms, llm_calls=s.model_calls,
+                          output_schema={"personal_impact": "ImpactAssessment[]",
+                                         "explanation": "Explanation"}.get(s.name, "ChangeImpact[]"))
+               for s in stages],
+        models=[m for m in [(explanation or {}).get("model")] if m],
+        status="failed" if any(s.status == "failed" for s in stages) else "ok",
+        verification={"evidence_verified": evidence.get("evidence_verified"),
+                      "evidence_unverified": evidence.get("evidence_unverified"),
+                      "downgraded": evidence.get("downgraded"),
+                      "explanation": (explanation or {}).get("status")},
+        duration_ms=trace.total_ms, llm_calls=trace.model_calls, prompt_tokens=trace.prompt_tokens,
+        completion_tokens=trace.completion_tokens)
+    record_run(run, url)
+    record_event("impact_requested", contact, url, request_id=run.request_id, base_version_id=base,
+                 compare_version_id=compare)
 
 
 def _profile_view(person: Person, assessments) -> Dict[str, Any]:

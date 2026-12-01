@@ -196,6 +196,11 @@ async def ingest(
     owner = viewer_contact(request)
     if owner and outcome.document_public_id:
         link_document_owner(owner, outcome.document_public_id, repository.url)
+    if outcome.document_public_id:
+        from backend.app.supervisor.audit import record_event
+
+        record_event("document_uploaded", owner, repository.url, document_id=outcome.document_public_id,
+                     version_id=outcome.version_public_id, status=outcome.status, pages=result.page_count)
 
     return IngestResponse(
         status=outcome.status,  # type: ignore[arg-type]

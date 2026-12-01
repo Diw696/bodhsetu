@@ -100,6 +100,9 @@
     .step p { color: var(--muted); font-size: 0.84rem; line-height: 1.45; }
 
     footer.site { max-width: 1180px; }
+    .findbar { display: flex; gap: 8px; margin-top: 10px; }
+    .findbar input { flex: 1; min-width: 0; height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font: inherit; }
+    .findbar button { height: 44px; padding: 0 18px; }
 
     @media (max-width: 900px) {
       .grid { grid-template-columns: 1fr; }
@@ -148,12 +151,21 @@
           <div id="impactSummary"><p class="empty">Loading…</p></div>
         </div>
         <div class="panel">
-          <h2>Your collection</h2>
-          <p class="sub">Read from the database just now.</p>
-          <div class="stats" id="stats"></div>
+          <h2>Find an official policy</h2>
+          <p class="sub">Search government sites. Each document is checked before it enters your Library.</p>
+          <form class="findbar" id="findForm" role="search">
+            <input id="findQ" type="text" maxlength="200" autocomplete="off" aria-label="Search official government sources"
+                   placeholder="e.g. PM-KISAN latest guidelines">
+            <button type="submit">Find</button>
+          </form>
+        </div>
+        <div class="panel">
+          <h2>Recently opened</h2>
+          <p class="sub">Documents you opened in this browser.</p>
+          <div id="recent"><p class="empty">Nothing opened yet.</p></div>
           <div class="link-row">
-            <a href="explore.html">Open the library →</a>
-            <a href="add-document.html">Add a policy →</a>
+            <a href="explore.html">Open the Library →</a>
+            <a href="updates.html">Compare two versions →</a>
           </div>
         </div>
       </div>
@@ -288,20 +300,20 @@
     }
 
 
-    (async function collection() {
-      const box = $('stats');
-      try {
-        const f = await api('/library/facets');
-        const clauses = (f.segments && f.segments.clause_aware) || 0;
-        [[f.documents || 0, 'policies'], [f.pages || 0, 'pages'], [clauses, 'clauses']].forEach(([n, k]) => {
-          const s = el('div', 'stat');
-          s.appendChild(el('div', 'n', Number(n).toLocaleString('en-IN')));
-          s.appendChild(el('div', 'k', k));
-          box.appendChild(s);
-        });
-      } catch (err) {
-        box.appendChild(el('p', 'empty', 'The collection could not be reached — is the backend running?'));
-      }
+    $('findForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const q = $('findQ').value.trim();
+      window.location.href = 'discover.html' + (q ? '?' + new URLSearchParams({ q }) : '');
+    });
+
+    (function recent() {
+      const box = $('recent');
+      const items = recentDocuments();
+      if (!items.length) return;
+      clear(box);
+      items.slice(0, 5).forEach((d) => box.appendChild(changeRow(
+        'document.html?' + new URLSearchParams({ document_id: d.document_id }), 'Opened', d.title || d.document_id,
+        d.opened_at ? fmtDate(d.opened_at) : '')));
     })();
   </script>
 </body>

@@ -278,6 +278,14 @@ def test_the_api_exposes_exactly_the_documented_paths():
         "/api/impact/dismiss",
         "/api/impact/briefing",
         "/api/impact/facts",
+        # Policy Discovery, added by backend/app/discovery/.
+        "/api/discover",
+        "/api/discover/verify",
+        "/api/discover/add",
+        "/api/discover/status",
+        # The Supervisor's audit trail (admins only), added by backend/app/supervisor/.
+        "/api/admin/supervisor",
+        "/api/admin/whoami",
     }
 
 

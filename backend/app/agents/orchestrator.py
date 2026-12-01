@@ -294,6 +294,8 @@ class Supervisor:
             jobs["narrative"] = lambda: self._narrative(state, req, doc, narrative_q)
         if "updates" in intents:
             jobs["updates"] = lambda: self._updates(state, doc)
+        if "discover" in intents:
+            jobs["discovery"] = lambda: self._discovery(state)
         with ThreadPoolExecutor(max_workers=max(1, len(jobs))) as pool:
             futures = {k: pool.submit(fn) for k, fn in jobs.items()}
             for key, future in futures.items():
@@ -424,6 +426,25 @@ class Supervisor:
                         "rules_fallback": "the model's draft failed a check; rules wrote it instead"}.get(
                             explanation.get("status"), explanation.get("status") or ""))
         return {"assessed": assessed, "explanation": explanation}
+
+    def _discovery(self, state: WorkflowState):
+        """Search official government sites. Finds candidates only: nothing is verified or added here."""
+        done = self._step(state, "discover", "Discovery", "Searching official government sites", "discover_documents")
+        from backend.app.discovery.service import DiscoveryError, DiscoveryService
+
+        query = re.sub(r"\b(?:please|can you|could you|find|search(?: for)?|look(?:ing)? for|look up|get me|"
+                       r"download|me|the|official|pdf)\b", " ", state.user_query, flags=re.I)
+        query = re.sub(r"\s+", " ", query).strip(" ?.") or state.user_query
+        try:
+            result = DiscoveryService(self.ctx.url).discover(query[:200], self.ctx.contact)
+        except DiscoveryError as exc:
+            done("failed", exc.code)
+            return {"error": exc.message, "results": []}
+        if "discover_documents" not in state.selected_tools:
+            state.selected_tools.append("discover_documents")
+        done(detail=f"{len(result['results'])} official documents found")
+        return {"query": result["query"], "results": result["results"][:6], "providers": result["providers"],
+                "note": result["note"]}
 
     def _updates(self, state: WorkflowState, doc: Optional[DocumentRef]):
         done = self._step(state, "updates", "Policy Watch", "Checking policy updates", "check_policy_updates")
@@ -559,8 +580,26 @@ class Supervisor:
                 parts.append(comparison.message or "The versions could not be compared.")
         if isinstance(updates, dict):
             unread = updates.get("unread", 0)
-            parts.append(f"Policy Watch: you follow {len(updates.get('follows') or [])} document(s) and have "
-                         f"{unread} unread alert(s)." + (" Open Policy Watch to read them." if unread else ""))
+            parts.append(f"You have {unread} unread policy update(s)." + (" Open What changed to read them."
+                                                                        if unread else ""))
+        discovery = state.agent_results.get("discovery")
+        if isinstance(discovery, dict):
+            found = discovery.get("results") or []
+            if discovery.get("error"):
+                parts.append(discovery["error"])
+            elif found:
+                in_lib = sum(1 for r in found if r.get("in_library"))
+                parts.append(f"I found {len(found)} document{'s' if len(found) != 1 else ''} on official government "
+                             "sites (listed below with their source). Being found is not the same as verified: "
+                             "choose one and BodhSetu will check the file itself before adding it to your Library."
+                             + (f" {in_lib} of them {'is' if in_lib == 1 else 'are'} already in your Library."
+                                if in_lib else ""))
+            else:
+                web = (discovery.get("providers") or {}).get("tavily")
+                parts.append("I could not find a matching document on the official sites I can search"
+                             + ("." if web in ("ok", "cached") else
+                                " (only BodhSetu's curated list of official sources was searched).")
+                             + " You can also upload a PDF you already have.")
         questions = [q for q in state.missing_information if q.endswith("?")]
         if questions:
             parts.append("To finish the eligibility check, tell me: " + questions[0])
@@ -568,7 +607,8 @@ class Supervisor:
             parts.append("I could not answer that from your documents.")
 
         cards = [_eligibility_card(eligibility, doc)] if isinstance(eligibility, EligibilityResult) else []
-        sufficient = bool(narrative.get("sufficient_evidence")) or bool(cards) or (
+        sufficient = bool(narrative.get("sufficient_evidence")) or bool(cards) or bool(
+            isinstance(discovery, dict) and discovery.get("results")) or (
             isinstance(comparison, ComparisonResult) and comparison.status == "compared") or bool(
             isinstance(guidance, GuidanceResult) and guidance.items)
         return {
@@ -588,6 +628,7 @@ class Supervisor:
             "memory": memory,
             "personalization": narrative.get("personalization") or {},
             "external": narrative.get("external") or {},
+            "discovery": discovery if isinstance(discovery, dict) else None,
         }
 
 
@@ -680,8 +721,11 @@ def _plan(intents: List[str], doc: Optional[DocumentRef]) -> List[PlanStep]:
         steps.append(PlanStep(id="impact_explain", agent="Impact", tool="explain_policy_impact",
                               purpose="Explain the verdicts in plain words (checked)", depends_on=["impact"]))
     if "updates" in intents:
-        steps.append(PlanStep(id="updates", agent="Policy Watch", tool="check_policy_updates",
-                              purpose="Read your alerts"))
+        steps.append(PlanStep(id="updates", agent="Updates", tool="check_policy_updates",
+                              purpose="Read your policy updates"))
+    if "discover" in intents:
+        steps.append(PlanStep(id="discover", agent="Discovery", tool="discover_documents",
+                              purpose="Search official government sites (found, not yet verified)"))
     steps.append(PlanStep(id="verify", agent="Verification", tool="verify_citations",
                           purpose="Re-check every citation and quote against the stored clauses",
                           depends_on=[s.id for s in steps if s.id not in ("understand", "document")]))

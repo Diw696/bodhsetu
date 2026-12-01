@@ -105,6 +105,34 @@ def build_context(http_request: Request, body: AgentAskRequest, service: AskServ
     return ctx
 
 
+def audit_agent_run(ctx: ToolContext, result: Dict[str, Any]) -> None:
+    """Hand the finished Ask run to the Supervisor audit trail (no question text, no profile)."""
+    from backend.app.supervisor.audit import (RunRecord, account_ref, new_request_id, record_event, record_run,
+                                              steps_from_agent_trace)
+
+    agent = result.get("agent") or {}
+    metrics = agent.get("metrics") or {}
+    verification = agent.get("verification") or {}
+    failed = [s for s in agent.get("trace") or [] if s.get("status") == "failed"]
+    model = result.get("generation_model")
+    run = RunRecord(
+        request_id=new_request_id(), account_ref=account_ref(ctx.contact), operation="ask",
+        intents=list(agent.get("intents") or []), steps=steps_from_agent_trace(agent.get("trace")),
+        models=[m for m in (model, metrics.get("router_model")) if m],
+        status="degraded" if failed or metrics.get("tool_errors") else "ok",
+        verification={k: verification.get(k) for k in ("status", "checked", "valid") if k in verification}
+        | {"generation_mode": result.get("generation_mode")},
+        failure=", ".join(sorted({str(e) for e in metrics.get("tool_errors") or []})) or None,
+        duration_ms=float(metrics.get("total_ms") or result.get("took_ms") or 0),
+        llm_calls=int(metrics.get("llm_calls") or 0), prompt_tokens=int(metrics.get("prompt_tokens") or 0),
+        completion_tokens=int(metrics.get("completion_tokens") or 0))
+    record_run(run, ctx.url)
+    record_event("question_asked", ctx.contact, ctx.url, request_id=run.request_id, intents=run.intents)
+    if verification and verification.get("status") in ("unverified", "partially_verified")             and (verification.get("checked") or 0) > (verification.get("valid") or 0):
+        record_event("citation_check_failed", ctx.contact, ctx.url, request_id=run.request_id,
+                     count=(verification.get("checked") or 0) - (verification.get("valid") or 0))
+
+
 @agent_router.post("/ask", summary="Ask anything: intents are detected and the needed agents run")
 def agent_ask(
     http_request: Request,
@@ -120,7 +148,9 @@ def agent_ask(
 
     router = get_router_provider()
     if not stream:
-        return JSONResponse(Supervisor(ctx, answer=answer, router=router).run(body))
+        result = Supervisor(ctx, answer=answer, router=router).run(body)
+        audit_agent_run(ctx, result)
+        return JSONResponse(result)
 
     events: "queue.Queue[Optional[Dict[str, Any]]]" = queue.Queue()
 
@@ -128,6 +158,7 @@ def agent_ask(
         try:
             result = Supervisor(ctx, answer=answer, router=router, emit=events.put).run(body)
             events.put({"type": "result", "response": result})
+            audit_agent_run(ctx, result)
         except ApiError as exc:
             events.put({"type": "error", "code": exc.code, "message": exc.message})
         except Exception:  # noqa: BLE001 - never a traceback to the browser

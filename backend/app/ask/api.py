@@ -214,6 +214,17 @@ def ask(
         ) from None
 
     payload = _to_response(result, include_passages=request.include_passages)
+    try:
+        from backend.app.ask.evidence import enrich_citations
+
+        clause_text, ranges = {}, {}
+        for p in result.retrieved_passages:
+            clause_text[p.segment.clause_id] = p.segment.text
+            ranges[p.segment.clause_id] = [p.segment.page_start, p.segment.page_end]
+        enrich_citations(payload.citations, payload.answer or "", clause_text,
+                         getattr(service.repository, "url", None), ranges)
+    except Exception as exc:  # noqa: BLE001 - the checks are additive; the answer stands
+        logger.warning("ask: evidence checks skipped (%s)", type(exc).__name__)
     if turn is not None and turn.proposed:
         payload.memory = {"proposed": turn.proposed}
     return payload

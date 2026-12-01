@@ -55,8 +55,10 @@ def _model_provider() -> Optional[Any]:
         from rag_module.config.settings import Settings as RagSettings
         from rag_module.generation.providers import resolve_provider
 
+        from rag_module.generation.providers import with_fallback
+
         load_dotenv()
-        return resolve_provider(RagSettings.from_env())
+        return with_fallback(resolve_provider(RagSettings.from_env()))
     except Exception as exc:  # noqa: BLE001 - the workflow runs without a model
         logger.info("watch: no language model (%s)", type(exc).__name__)
         return None

@@ -794,11 +794,55 @@
             + (c.page_end !== c.page_start ? '–' + c.page_end : '')
             + verified));
 
+        if (!external && (c.publisher || c.publication_date)) {
+          body.appendChild(el('div', 'where', [c.publisher, c.publication_date ? 'dated ' + fmtDate(c.publication_date) : '']
+            .filter(Boolean).join(' · ')));
+        }
         const quote = el('blockquote', null, c.quote + (c.quote_truncated ? '…' : ''));
         body.appendChild(quote);
+        const checks = c.checks || {};
+        if (Object.keys(checks).length) {
+          const line = el('div', 'where');
+          const said = {
+            source_exists: { yes: 'source on record' },
+            location_verified: { yes: 'page confirmed', no: 'page not confirmed' },
+            quote_verified: { verbatim: 'exact quote', normalised: 'quote matched (spacing normalised)' },
+            claim_supported: { supported: 'claim matches the passage', partial: 'claim partly matches the passage',
+                               weak: 'claim only loosely matches — read the passage' },
+          };
+          line.textContent = Object.entries(said).map(([k, m]) => m[checks[k]]).filter(Boolean).join(' · ');
+          if (line.textContent) body.appendChild(line);
+        }
+        if (!external && c.source_url) {
+          const orig = el('a', 'where', 'Open the original document ↗');
+          orig.href = c.source_url; orig.target = '_blank'; orig.rel = 'noopener noreferrer';
+          body.appendChild(orig);
+        }
         row.appendChild(body);
         box.appendChild(row);
       });
+    }
+
+    function renderDiscovery(bubble, discovery) {
+      if (!discovery || !(discovery.results || []).length) return;
+      const box = el('div', 'disc');
+      discovery.results.slice(0, 5).forEach((r) => {
+        const row = el('div', 'srcrow');
+        const body = el('div', 'body');
+        const a = el('a', null, r.title || r.url);
+        a.href = r.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        body.appendChild(a);
+        body.appendChild(el('span', 'pill ' + (r.in_library ? 'good' : 'warn'),
+          r.in_library ? 'in your Library' : (r.status === 'VERIFIED' ? 'verified' : 'found — not checked yet')));
+        body.appendChild(el('div', 'where', [r.host, r.authority].filter(Boolean).join(' · ')));
+        row.appendChild(body);
+        box.appendChild(row);
+      });
+      const more = el('a', 'btn ghost', 'Check and add on the Find a policy page →');
+      more.href = 'discover.html?' + new URLSearchParams({ q: discovery.query || '' });
+      more.style.marginTop = '8px';
+      box.appendChild(more);
+      bubble.appendChild(box);
     }
 
     /**
@@ -1399,6 +1443,7 @@
       renderGuidance(slot.bubble, agent.guidance_items);
       renderComparison(slot.bubble, agent.comparison);
       renderImpact(slot.bubble, agent.impact);
+      renderDiscovery(slot.bubble, data.discovery);
       renderSources(slot.bubble, data.citations || []);
       // The model could not be reached but retrieval found relevant clauses:
       // show them, labelled as found-not-answered. When the documents simply

@@ -443,11 +443,12 @@ def test_the_api_surface_is_exactly_fourteen_paths():
     ``/api/compare/options``, ``/api/compare/entities`` and
     ``/api/compare/entities/labels``; sixteen since ``backend/app/ask/``
     added ``/api/ask`` and ``/api/ask/status``; seventeen since ``/api/ask/sources/{source_id}/import``;
-    twenty-eight with persona memory (3), the change table (1) and Policy Watch (7). The count is deliberately
+    twenty-eight with persona memory (3), the change table (1) and Policy Watch (7); forty-one with
+    Policy Discovery (4) and the Supervisor audit view (2). The count is deliberately
     exact rather than a lower bound, so a route added by accident still fails
     here. ``test_library_search_scaffold.py`` pins the full set by name.
     """
-    assert len(create_app().openapi()["paths"]) == 35
+    assert len(create_app().openapi()["paths"]) == 41
 
 
 def test_search_endpoints_document_the_error_envelope_in_openapi():

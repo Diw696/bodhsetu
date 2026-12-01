@@ -155,3 +155,14 @@ def pytest_collection_modifyitems(items):
     for item in items:
         if _DATABASE_FIXTURES & set(getattr(item, "fixturenames", ())):
             item.add_marker("integration")
+
+
+@pytest.fixture(autouse=True)
+def _no_paid_external_services(monkeypatch):
+    """Tests never call the web-search API or the fallback model, even when .env has their keys.
+
+    An empty variable wins over .env (``load_dotenv`` never overrides), so a
+    developer's keys cannot leak into, or bill, a test run.
+    """
+    monkeypatch.setenv("TAVILY_API_KEY", "")
+    monkeypatch.setenv("GEMINI_API_KEY", "")

@@ -21,11 +21,12 @@ Intent = Literal[
     "compare",           # what changed between versions
     "updates",           # Policy Watch alerts
     "impact",            # what a policy change means for this reader
+    "discover",          # find official documents on government sites
 ]
 
 ALL_INTENTS: tuple = (
     "conversation", "memory", "scheme_discovery", "question",
-    "eligibility", "guidance", "compare", "updates", "impact",
+    "eligibility", "guidance", "compare", "updates", "impact", "discover",
 )
 
 ConditionStatus = Literal["SATISFIED", "NOT_SATISFIED", "UNKNOWN", "NEEDS_VERIFICATION"]

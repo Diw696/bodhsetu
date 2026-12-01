@@ -294,6 +294,19 @@ function userInitial() {
  */
 const SAVED_KEY = 'bodhsetu_saved_v1';
 
+/* Recently opened documents: a per-browser convenience, nothing else. */
+const RECENT_KEY = 'bodhsetu_recent_documents';
+function recentDocuments() {
+  try { return JSON.parse(localStorage.getItem(RECENT_KEY) || '[]') || []; } catch (err) { return []; }
+}
+function rememberDocument(documentId, title) {
+  try {
+    const list = recentDocuments().filter((d) => d.document_id !== documentId);
+    list.unshift({ document_id: documentId, title: title, opened_at: new Date().toISOString() });
+    localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 10)));
+  } catch (err) { /* private mode or quota: nothing to remember */ }
+}
+
 function savedItems() {
   try {
     const raw = localStorage.getItem(SAVED_KEY);
@@ -415,6 +428,14 @@ function mountHeader(activeKey) {
     profile.type = 'button';
     profile.addEventListener('click', () => { window.location.href = 'persona.html'; });
     menu.appendChild(profile);
+    // Admins only (decided by the server): the Supervisor log.
+    api('/admin/whoami').then((who) => {
+      if (!who || !who.admin) return;
+      const log = el('button', 'account-item', 'Supervisor log');
+      log.type = 'button';
+      log.addEventListener('click', () => { window.location.href = 'admin.html'; });
+      profile.after(log);
+    }).catch(() => {});
 
     const about = el('div', 'account-item account-detail', user.about || user.residence_area || 'About information not added yet');
     menu.appendChild(about);
@@ -462,7 +483,7 @@ function mountHeader(activeKey) {
   }
 
   const add = el('a', 'header-cta' + (activeKey === 'add' ? ' active' : ''), '+ Add a policy');
-  add.href = 'add-document.html';
+  add.href = 'discover.html';
   right.appendChild(add);
   right.appendChild(select);
   right.appendChild(accountWrap);

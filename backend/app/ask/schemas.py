@@ -153,6 +153,14 @@ class CitationOut(BaseModel):
     publisher: Optional[str] = None
     as_of: Optional[str] = Field(None, description="External only: the date the source itself states.")
     accessed_at: Optional[str] = Field(None, description="External only: when BodhSetu fetched it (UTC).")
+    evidence_id: Optional[str] = Field(None, description="Stable evidence id: EV-<clause id>.")
+    publication_date: Optional[str] = Field(None, description="Stored only: the version's publication date, if stated.")
+    original_filename: Optional[str] = None
+    checks: Dict[str, str] = Field(
+        default_factory=dict,
+        description=("source_exists / location_verified / quote_verified / claim_supported -- deterministic "
+                     "checks; claim_supported is a word-overlap test, not proof."),
+    )
 
 
 class PassageOut(BaseModel):

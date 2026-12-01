@@ -91,8 +91,15 @@ _GROUP_OCCUPATION = (
     ("worker", "Daily-wage worker"), ("job seeker", "Job seeker"),
 )
 
+_DISCOVER = re.compile(
+    r"\b(?:find|search(?: for)?|look(?:ing)? for|look up|locate|fetch|download|get me)\b[^.?]{0,60}"
+    r"\b(?:guidelines?|notifications?|circulars?|gazette|official (?:documents?|pdfs?|sources?)|pdfs?|"
+    r"master directions?|orders?)\b|\b(?:latest|newest|current|official) (?:guidelines?|notification|circular|"
+    r"master circular|master direction|gazette)\b|\bdhundh\w*\b",
+    re.IGNORECASE,
+)
 RULES = {"eligibility": _ELIGIBILITY, "guidance": _GUIDANCE, "compare": _COMPARE, "updates": _UPDATES,
-         "impact": _IMPACT}
+         "impact": _IMPACT, "discover": _DISCOVER}
 
 
 def as_reader(question: str) -> Tuple[Optional[str], Optional[str]]:
@@ -116,6 +123,9 @@ def _rule_intents(raw: str, normalized: str) -> List[str]:
         found.remove("eligibility")
     # "what's new in the latest version" is a comparison, not a watch query.
     if "compare" in found and "updates" in found:
+        found.remove("updates")
+    # "Find the latest notification" is a search of official sites, not an alert query.
+    if "discover" in found and "updates" in found:
         found.remove("updates")
     # "How does this change affect me?" is an impact question; the impact step
     # reads the same verified changes, so the comparison is not run twice.
